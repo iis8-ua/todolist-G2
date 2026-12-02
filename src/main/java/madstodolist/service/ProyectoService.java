@@ -35,6 +35,10 @@ public class ProyectoService {
             Tarea tarea = tareaRepository.findById(tareaData.getId())
                     .orElseThrow(() -> new ProyectoServiceException(
                             "No existe la tarea con id " + tareaData.getId()));
+            if (tarea.getProyecto() != null) {
+                throw new ProyectoServiceException(
+                        "La tarea con id " + tareaData.getId() + " ya pertenece a un proyecto");
+            }
             proyecto.addTarea(tarea);
         }
 
