@@ -44,4 +44,9 @@ public class ProyectoService {
 
         proyectoRepository.save(proyecto);
     }
+
+    @Transactional
+    public void moverTarea(Long tareaId, Long proyectoDestinoId) {
+        throw new UnsupportedOperationException("Pendiente de implementar: mover tarea entre proyectos");
+    }
 }

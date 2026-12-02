@@ -10,10 +10,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
+import org.springframework.transaction.annotation.Transactional;
 
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.Proyecto;
+import madstodolist.model.Tarea;
 import madstodolist.repository.ProyectoRepository;
+import madstodolist.repository.TareaRepository;
 
 @SpringBootTest
 @Sql(scripts = "/clean-db.sql")
@@ -30,12 +34,19 @@ public class ProyectoServiceTest {
     @Autowired
     ProyectoRepository proyectoRepository;
 
-    private TareaData crearTareaBD() {
+    @Autowired
+    TareaRepository tareaRepository;
+
+    private UsuarioData crearUsuarioBD(String email) {
         UsuarioData usuario = new UsuarioData();
-        usuario.setEmail("user@ua");
+        usuario.setEmail(email);
         usuario.setPassword("123");
-        UsuarioData usuarioNuevo = usuarioService.registrar(usuario);
-        return tareaService.nuevaTareaUsuario(usuarioNuevo.getId(), "Tarea de prueba");
+        return usuarioService.registrar(usuario);
+    }
+
+    private TareaData crearTareaBD() {
+        UsuarioData usuario = crearUsuarioBD("user@ua");
+        return tareaService.nuevaTareaUsuario(usuario.getId(), "Tarea de prueba");
     }
 
     @Test 
@@ -72,5 +83,34 @@ public class ProyectoServiceTest {
         // Assert: se lanza una excepción y no se guarda el segundo proyecto
         assertThrows(ProyectoServiceException.class, () -> proyectoService.crearProyecto(tareas));
         assertThat(proyectoRepository.count()).isEqualTo(1);
+    }
+
+    @Test
+    @Transactional
+    public void moverTareaDeProyecto1AProyecto2() {
+        // Given: un usuario con dos tareas y un proyecto para cada tarea
+        UsuarioData usuario = crearUsuarioBD("user@ua");
+        TareaData tarea1 = tareaService.nuevaTareaUsuario(usuario.getId(), "Tarea 1");
+        TareaData tarea2 = tareaService.nuevaTareaUsuario(usuario.getId(), "Tarea 2");
+
+        List<TareaData> tareasProyecto1 = new ArrayList<TareaData>();
+        tareasProyecto1.add(tarea1);
+        proyectoService.crearProyecto(tareasProyecto1);
+        Long proyecto1Id = tareaRepository.findById(tarea1.getId()).orElse(null).getProyecto().getId();
+
+        List<TareaData> tareasProyecto2 = new ArrayList<TareaData>();
+        tareasProyecto2.add(tarea2);
+        proyectoService.crearProyecto(tareasProyecto2);
+        Long proyecto2Id = tareaRepository.findById(tarea2.getId()).orElse(null).getProyecto().getId();
+
+        // When: movemos la tarea del proyecto 1 al proyecto 2
+        proyectoService.moverTarea(tarea1.getId(), proyecto2Id);
+
+        // Then: la tarea ya no está en el proyecto 1 y sí está en el proyecto 2
+        Proyecto proyecto1 = proyectoRepository.findById(proyecto1Id).orElse(null);
+        Proyecto proyecto2 = proyectoRepository.findById(proyecto2Id).orElse(null);
+
+        assertThat(proyecto1.getTareas()).extracting(Tarea::getId).doesNotContain(tarea1.getId());
+        assertThat(proyecto2.getTareas()).extracting(Tarea::getId).contains(tarea1.getId());
     }
 }
