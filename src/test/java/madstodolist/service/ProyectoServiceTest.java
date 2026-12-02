@@ -113,4 +113,27 @@ public class ProyectoServiceTest {
         assertThat(proyecto1.getTareas()).extracting(Tarea::getId).doesNotContain(tarea1.getId());
         assertThat(proyecto2.getTareas()).extracting(Tarea::getId).contains(tarea1.getId());
     }
+
+    @Test
+    @Transactional
+    public void moverTareaAProyectoNuloSacaLaTareaDelProyecto() {
+        // Given: una tarea que forma parte de un proyecto
+        UsuarioData usuario = crearUsuarioBD("user@ua");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuario.getId(), "Tarea 1");
+
+        List<TareaData> tareas = new ArrayList<TareaData>();
+        tareas.add(tarea);
+        proyectoService.crearProyecto(tareas);
+        Long proyectoId = tareaRepository.findById(tarea.getId()).orElse(null).getProyecto().getId();
+
+        // When: movemos la tarea a ningún proyecto
+        proyectoService.moverTarea(tarea.getId(), null);
+
+        // Then: la tarea ya no pertenece a ningún proyecto ni aparece en el proyecto anterior
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+        Proyecto proyecto = proyectoRepository.findById(proyectoId).orElse(null);
+
+        assertThat(tareaBD.getProyecto()).isNull();
+        assertThat(proyecto.getTareas()).extracting(Tarea::getId).doesNotContain(tarea.getId());
+    }
 }
