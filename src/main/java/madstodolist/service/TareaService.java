@@ -1,5 +1,6 @@
 package madstodolist.service;
 
+import madstodolist.model.Estado;
 import madstodolist.model.Prioridad;
 import madstodolist.model.Tarea;
 import madstodolist.repository.TareaRepository;
@@ -69,7 +70,7 @@ public class TareaService {
     }
 
     @Transactional
-    public TareaData modificaTarea(Long idTarea, String nuevoTitulo, Prioridad nuevaPrioridad) {
+    public TareaData modificaTarea(Long idTarea, String nuevoTitulo, Prioridad nuevaPrioridad, Estado nuevoEstado) {
         logger.debug("Modificando tarea " + idTarea + " - " + nuevoTitulo);
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
@@ -77,8 +78,30 @@ public class TareaService {
         }
         tarea.setTitulo(nuevoTitulo);
         tarea.setPrioridad(nuevaPrioridad);
+        if (nuevoEstado != null) {
+            tarea.setEstado(nuevoEstado);
+        }
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
+    }
+
+    @Transactional
+    public TareaData cambiaEstadoTarea(Long idTarea, Estado nuevoEstado) {
+        logger.debug("Cambiando estado de la tarea " + idTarea + " a " + nuevoEstado);
+        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
+        if (tarea == null) {
+            throw new TareaServiceException("No existe tarea con id " + idTarea);
+        }
+        tarea.setEstado(nuevoEstado);
+        tarea = tareaRepository.save(tarea);
+        return modelMapper.map(tarea, TareaData.class);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TareaData> allTareasUsuarioPorEstado(Long idUsuario, Estado estado) {
+        return allTareasUsuario(idUsuario).stream()
+                .filter(tarea -> tarea.getEstado() == estado)
+                .collect(Collectors.toList());
     }
 
     @Transactional
