@@ -247,4 +247,73 @@ public class EquipoWebTest {
 
         assertThat(equipoService.equiposUsuario(ids.get("miembro1Id"))).isEmpty();
     }
+
+    private Map<String, Long> addEquipoConCreadorBD() {
+        UsuarioData creador = new UsuarioData();
+        creador.setEmail("creador@ua");
+        creador.setPassword("123");
+        creador.setNombre("Creador");
+        creador.setAdministrador(false);
+        creador = usuarioService.registrar(creador);
+
+        UsuarioData miembro = new UsuarioData();
+        miembro.setEmail("miembro@ua");
+        miembro.setPassword("123");
+        miembro.setNombre("Miembro");
+        miembro = usuarioService.registrar(miembro);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto Creador", creador.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+
+        Map<String, Long> ids = new HashMap<>();
+        ids.put("creadorId", creador.getId());
+        ids.put("miembroId", miembro.getId());
+        ids.put("equipoId", equipo.getId());
+        return ids;
+    }
+
+    @Test
+    public void creadorPuedeRenombrarEquipo() throws Exception {
+        Map<String, Long> ids = addEquipoConCreadorBD();
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("creadorId")); //usuario logueado es el creador
+
+        this.mockMvc.perform(post("/equipos/" + ids.get("equipoId") + "/editar")
+                        .param("nombre", "Proyecto Renombrado"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos"))
+                .andExpect(flash().attribute("mensaje", "Equipo renombrado correctamente")); //comprueba el mesnaje flash de exito
+
+        this.mockMvc.perform(get("/equipos"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Proyecto Renombrado")));
+    }
+
+    @Test
+    public void miembroNoPuedeRenombrarEquipo() throws Exception {
+        Map<String, Long> ids = addEquipoConCreadorBD();
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("miembroId")); //usuario logueado es un miembro normal
+
+        this.mockMvc.perform(post("/equipos/" + ids.get("equipoId") + "/editar")
+                        .param("nombre", "Proyecto Renombrado"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    public void creadorPuedeExpulsarMiembro() throws Exception {
+        Map<String, Long> ids = addEquipoConCreadorBD();
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("creadorId"));
+
+        this.mockMvc.perform(post("/equipos/" + ids.get("equipoId")
+                        + "/miembros/" + ids.get("miembroId") + "/expulsar"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + ids.get("equipoId")))
+                .andExpect(flash().attribute("mensaje", "Miembro expulsado correctamente"));
+
+        this.mockMvc.perform(get("/equipos/" + ids.get("equipoId")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("miembro@ua"))));
+    }
 }
