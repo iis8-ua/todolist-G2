@@ -106,9 +106,9 @@ public class Tarea implements Serializable {
 
     public void setProyecto(Proyecto proyecto) {
         if (this.proyecto != proyecto) {
-            // Una tarea que ya pertenece a un proyecto no puede asignarse a otro
-            if (this.proyecto != null && proyecto != null) {
-                throw new IllegalStateException("Una tarea sólo puede pertenecer a un proyecto");
+            Proyecto proyectoAnterior = this.proyecto;
+            if (proyectoAnterior != null) {
+                proyectoAnterior.getTareas().remove(this);
             }
             this.proyecto = proyecto;
             if (proyecto != null) {

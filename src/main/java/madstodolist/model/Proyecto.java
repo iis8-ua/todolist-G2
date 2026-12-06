@@ -1,6 +1,7 @@
 package madstodolist.model;
 
 import javax.persistence.*;
+import javax.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.util.HashSet;
 import java.util.Objects;
@@ -16,6 +17,9 @@ public class Proyecto implements Serializable {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotNull
+    private String nombre;
+
     // Un proyecto agrupa varias tareas. La clave ajena se guarda en la tabla
     // de tareas (atributo "proyecto" de la entidad Tarea).
     @OneToMany(mappedBy = "proyecto")
@@ -26,12 +30,24 @@ public class Proyecto implements Serializable {
     public Proyecto() {
     }
 
+    public Proyecto(String nombre) {
+        this.nombre = nombre;
+    }
+
     public Long getId() {
         return id;
     }
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public String getNombre() {
+        return nombre;
+    }
+
+    public void setNombre(String nombre) {
+        this.nombre = nombre;
     }
 
     public Set<Tarea> getTareas() {
