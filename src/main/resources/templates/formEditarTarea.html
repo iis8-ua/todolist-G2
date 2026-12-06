@@ -12,7 +12,7 @@
 
     <div class="page-header">
         <h2 th:text="'Modificación de la tarea ' + ${tarea.getId()}">Modificación de la tarea</h2>
-        <p class="page-subtitle mb-0">Actualiza el título o la prioridad de la tarea.</p>
+        <p class="page-subtitle mb-0">Actualiza el título, la prioridad o el estado de la tarea.</p>
     </div>
 
     <div class="form-card">
@@ -29,6 +29,15 @@
                     <option value="MEDIO">Media</option>
                     <option value="ALTO">Alta</option>
                     <option value="CRITICO">Crítica</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="estado">Estado:</label>
+                <select class="form-control" name="estado" id="estado" th:field="*{estado}">
+                    <option value="TODO">Por hacer</option>
+                    <option value="IN_PROGRESS">En progreso</option>
+                    <option value="DONE">Terminada</option>
                 </select>
             </div>
 
