@@ -3,6 +3,7 @@ package madstodolist.dto;
 import java.io.Serializable;
 import java.util.Objects;
 
+import madstodolist.model.Estado;
 import madstodolist.model.Prioridad;
 
 // Data Transfer Object para la clase Tarea
@@ -14,6 +15,7 @@ public class TareaData implements Serializable {
     private String titulo;
     private Long usuarioId; // Esta es la ID del usuario asociado
     private Prioridad prioridad = null;
+    private Estado estado = Estado.TODO;
 
     // Getters y setters
 
@@ -39,6 +41,14 @@ public class TareaData implements Serializable {
 
     public void setPrioridad(Prioridad prioridad) {
         this.prioridad = prioridad;
+    }
+
+    public Estado getEstado() {
+        return estado;
+    }
+
+    public void setEstado(Estado estado) {
+        this.estado = estado;
     }
 
     public Long getUsuarioId() {
