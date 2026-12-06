@@ -72,10 +72,7 @@ public class TareaService {
     @Transactional
     public TareaData modificaTarea(Long idTarea, String nuevoTitulo, Prioridad nuevaPrioridad, Estado nuevoEstado) {
         logger.debug("Modificando tarea " + idTarea + " - " + nuevoTitulo);
-        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
-        if (tarea == null) {
-            throw new TareaServiceException("No existe tarea con id " + idTarea);
-        }
+        Tarea tarea = findTareaOrThrow(idTarea);
         tarea.setTitulo(nuevoTitulo);
         tarea.setPrioridad(nuevaPrioridad);
         if (nuevoEstado != null) {
@@ -88,10 +85,7 @@ public class TareaService {
     @Transactional
     public TareaData cambiaEstadoTarea(Long idTarea, Estado nuevoEstado) {
         logger.debug("Cambiando estado de la tarea " + idTarea + " a " + nuevoEstado);
-        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
-        if (tarea == null) {
-            throw new TareaServiceException("No existe tarea con id " + idTarea);
-        }
+        Tarea tarea = findTareaOrThrow(idTarea);
         tarea.setEstado(nuevoEstado);
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
@@ -107,10 +101,7 @@ public class TareaService {
     @Transactional
     public void borraTarea(Long idTarea) {
         logger.debug("Borrando tarea " + idTarea);
-        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
-        if (tarea == null) {
-            throw new TareaServiceException("No existe tarea con id " + idTarea);
-        }
+        Tarea tarea = findTareaOrThrow(idTarea);
         tareaRepository.delete(tarea);
     }
 
@@ -122,5 +113,13 @@ public class TareaService {
             throw new TareaServiceException("No existe tarea o usuario id");
         }
         return usuario.getTareas().contains(tarea);
+    }
+
+    private Tarea findTareaOrThrow(Long idTarea) {
+        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
+        if (tarea == null) {
+            throw new TareaServiceException("No existe tarea con id " + idTarea);
+        }
+        return tarea;
     }
 }

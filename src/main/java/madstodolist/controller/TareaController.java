@@ -35,6 +35,17 @@ public class TareaController {
             throw new UsuarioNoLogeadoException();
     }
 
+    private TareaData comprobarTareaDeUsuario(Long idTarea) {
+        TareaData tarea = tareaService.findById(idTarea);
+        if (tarea == null) {
+            throw new TareaNotFoundException();
+        }
+
+        comprobarUsuarioLogeado(tarea.getUsuarioId());
+
+        return tarea;
+    }
+
     @GetMapping("/usuarios/{id}/tareas/nueva")
     public String formNuevaTarea(@PathVariable(value = "id") Long idUsuario,
             @ModelAttribute TareaData tareaData, Model model,
@@ -82,14 +93,9 @@ public class TareaController {
     public String formEditaTarea(@PathVariable(value = "id") Long idTarea, @ModelAttribute TareaData tareaData,
             Model model, HttpSession session) {
 
-        TareaData tarea = tareaService.findById(idTarea);
-        if (tarea == null) {
-            throw new TareaNotFoundException();
-        }
+        TareaData tarea = comprobarTareaDeUsuario(idTarea);
 
         UsuarioData usuarioLogueado = usuarioService.findById(tarea.getUsuarioId());
-
-        comprobarUsuarioLogeado(tarea.getUsuarioId());
 
         model.addAttribute("usuarioLogueado", usuarioLogueado);
         model.addAttribute("tarea", tarea);
@@ -102,14 +108,7 @@ public class TareaController {
     @PostMapping("/tareas/{id}/editar")
     public String grabaTareaModificada(@PathVariable(value = "id") Long idTarea, @ModelAttribute TareaData tareaData,
             Model model, RedirectAttributes flash, HttpSession session) {
-        TareaData tarea = tareaService.findById(idTarea);
-        if (tarea == null) {
-            throw new TareaNotFoundException();
-        }
-
-        Long idUsuario = tarea.getUsuarioId();
-
-        comprobarUsuarioLogeado(idUsuario);
+        TareaData tarea = comprobarTareaDeUsuario(idTarea);
 
         tareaService.modificaTarea(idTarea, tareaData.getTitulo(), tareaData.getPrioridad(), tareaData.getEstado());
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
@@ -120,18 +119,11 @@ public class TareaController {
     public String cambiaEstadoTarea(@PathVariable(value = "id") Long idTarea,
             @RequestParam(value = "estado") Estado estado,
             RedirectAttributes flash, HttpSession session) {
-        TareaData tarea = tareaService.findById(idTarea);
-        if (tarea == null) {
-            throw new TareaNotFoundException();
-        }
-
-        Long idUsuario = tarea.getUsuarioId();
-
-        comprobarUsuarioLogeado(idUsuario);
+        TareaData tarea = comprobarTareaDeUsuario(idTarea);
 
         tareaService.cambiaEstadoTarea(idTarea, estado);
         flash.addFlashAttribute("mensaje", "Estado de la tarea actualizado correctamente");
-        return "redirect:/usuarios/" + idUsuario + "/tareas";
+        return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
 
     @DeleteMapping("/tareas/{id}")
@@ -140,12 +132,7 @@ public class TareaController {
     // resupuesta
     // de la petición HTTP, en lugar de una plantilla thymeleaf
     public String borrarTarea(@PathVariable(value = "id") Long idTarea, RedirectAttributes flash, HttpSession session) {
-        TareaData tarea = tareaService.findById(idTarea);
-        if (tarea == null) {
-            throw new TareaNotFoundException();
-        }
-
-        comprobarUsuarioLogeado(tarea.getUsuarioId());
+        comprobarTareaDeUsuario(idTarea);
 
         tareaService.borraTarea(idTarea);
         return "";
