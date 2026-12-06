@@ -1,6 +1,7 @@
 package madstodolist.repository;
 
 
+import madstodolist.model.Estado;
 import madstodolist.model.Tarea;
 import madstodolist.model.Usuario;
 import org.junit.jupiter.api.Assertions;
@@ -45,6 +46,15 @@ public class TareaTest {
 
         assertThat(tarea.getTitulo()).isEqualTo("Práctica 1 de MADS");
         assertThat(tarea.getUsuario()).isEqualTo(usuario);
+    }
+
+    @Test
+    public void tareaNuevaSeCreaConEstadoTodo() {
+        Usuario usuario = new Usuario("juan.gutierrez@gmail.com");
+
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+
+        assertThat(tarea.getEstado()).isEqualTo(Estado.TODO);
     }
 
     @Test
@@ -244,5 +254,35 @@ public class TareaTest {
 
         Tarea tareaBD = tareaRepository.findById(tareaId).orElse(null);
         assertThat(tareaBD.getTitulo()).isEqualTo(tarea.getTitulo());
+    }
+
+    @Test
+    @Transactional
+    public void tareaSeGuardaEnBDConEstadoTodo() {
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+        tareaRepository.save(tarea);
+
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+
+        assertThat(tareaBD.getEstado()).isEqualTo(Estado.TODO);
+    }
+
+    @Test
+    @Transactional
+    public void cambiarEstadoDeTareaSePersisteEnBD() {
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+        tareaRepository.save(tarea);
+
+        tarea.setEstado(Estado.IN_PROGRESS);
+        tareaRepository.save(tarea);
+
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+        assertThat(tareaBD.getEstado()).isEqualTo(Estado.IN_PROGRESS);
     }
 }

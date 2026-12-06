@@ -3,6 +3,7 @@ package madstodolist.controller;
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.Estado;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
 import org.junit.jupiter.api.Test;
@@ -17,6 +18,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import static org.hamcrest.Matchers.*;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -199,5 +201,125 @@ public class TareaWebTest {
 
         this.mockMvc.perform(get(urlListado))
                 .andExpect(content().string(containsString("Limpiar cristales coche")));
+    }
+
+    @Test
+    public void tareaNuevaApareceConEstadoTodoEnListado() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Estudiar MADS"))
+                .andExpect(status().is3xxRedirection());
+
+        TareaData tarea = tareaService.allTareasUsuario(usuarioId).stream()
+                .filter(t -> t.getTitulo().equals("Estudiar MADS"))
+                .findFirst().orElse(null);
+
+        assertThat(tarea.getEstado()).isEqualTo(Estado.TODO);
+    }
+
+    @Test
+    public void formEditarTareaMuestraSelectorDeEstado() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("usuarioId"));
+
+        this.mockMvc.perform(get("/tareas/" + ids.get("tareaId") + "/editar"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("formEditarTarea"))
+                .andExpect(content().string(allOf(
+                        containsString("name=\"estado\""),
+                        containsString("value=\"TODO\""),
+                        containsString("value=\"IN_PROGRESS\""),
+                        containsString("value=\"DONE\""))));
+    }
+
+    @Test
+    public void editarTareaGuardaEstado() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Lavar coche")
+                        .param("estado", "IN_PROGRESS"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo(Estado.IN_PROGRESS);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(containsString("En progreso")));
+    }
+
+    @Test
+    public void cambiarEstadoDesdeListado() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/estado")
+                        .param("estado", "DONE"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo(Estado.DONE);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(containsString("Terminada")));
+    }
+
+    @Test
+    public void listadoMuestraBadgeDeEstado() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.cambiaEstadoTarea(ids.get("tareaId"), Estado.DONE);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(allOf(
+                        containsString("estado-todo"),
+                        containsString("estado-done"),
+                        containsString("Por hacer"),
+                        containsString("Terminada"))));
+    }
+
+    @Test
+    public void filtrarTareasPorEstado() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.cambiaEstadoTarea(ids.get("tareaId"), Estado.DONE);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas").param("estado", "DONE"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Lavar coche"),
+                        not(containsString("Renovar DNI")))));
+    }
+
+    @Test
+    public void filtrarTodasMuestraTodas() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.cambiaEstadoTarea(ids.get("tareaId"), Estado.DONE);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(allOf(
+                        containsString("Lavar coche"),
+                        containsString("Renovar DNI"),
+                        containsString("Todas"),
+                        containsString("Por hacer"),
+                        containsString("En progreso"),
+                        containsString("Terminada"))));
     }
 }

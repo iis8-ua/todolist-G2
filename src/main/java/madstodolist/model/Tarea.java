@@ -32,6 +32,10 @@ public class Tarea implements Serializable {
 
     private Prioridad prioridad = null;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private Estado estado = Estado.TODO;
+
     // Constructor vacío necesario para JPA/Hibernate.
     // No debe usarse desde la aplicación.
     public Tarea() {
@@ -67,6 +71,14 @@ public class Tarea implements Serializable {
 
     public void setPrioridad(Prioridad prioridad) {
         this.prioridad = prioridad;
+    }
+
+    public Estado getEstado() {
+        return estado;
+    }
+
+    public void setEstado(Estado estado) {
+        this.estado = estado;
     }
 
     // Getters y setters de la relación muchos-a-uno con Usuario
