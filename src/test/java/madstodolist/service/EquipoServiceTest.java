@@ -176,4 +176,19 @@ public class EquipoServiceTest {
                 .isInstanceOf(EquipoServiceException.class);
     }
 
+    @Test
+    public void crearEquipoConCreador() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("creador@ua");
+        usuario.setPassword("123");
+        usuario = usuarioService.registrar(usuario);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", usuario.getId());
+
+        assertThat(equipo.getCreadorId()).isEqualTo(usuario.getId());
+        assertThat(equipoService.puedeGestionarEquipo(equipo.getId(), usuario.getId())).isTrue();
+
+        List<UsuarioData> miembros = equipoService.usuariosEquipo(equipo.getId());
+        assertThat(miembros).extracting(UsuarioData::getId).contains(usuario.getId());
+    }
 }

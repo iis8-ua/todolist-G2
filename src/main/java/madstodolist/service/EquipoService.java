@@ -27,7 +27,12 @@ public class EquipoService {
     private ModelMapper modelMapper;
 
     @Transactional
-    public EquipoData crearEquipo(String nombre) {
+    public EquipoData crearEquipo(String nombre) { //para no romper llamadas anteriores a este metodo
+        return crearEquipo(nombre, null);
+    }
+
+    @Transactional
+    public EquipoData crearEquipo(String nombre, Long idCreador) {
         //si esta vacio o es nulo lanzamos la excepcion
         if (nombre == null || nombre.trim().isEmpty()) {
             throw new EquipoServiceException("El equipo no tiene nombre");
@@ -39,9 +44,25 @@ public class EquipoService {
             throw new EquipoServiceException("Ya existe un equipo con el nombre " + nombre.trim());
         }
 
+        Usuario creador = null;
+        if (idCreador != null) { //se asigna creador de equipo
+            creador = usuarioRepository.findById(idCreador).orElseThrow(() -> new EquipoServiceException("No existe el usuario con id " + idCreador));
+        }
         Equipo equipoNuevo = new Equipo(nombre);
+        if (creador != null) {
+            equipoNuevo.setCreador(creador);
+            equipoNuevo.addUsuario(creador);
+        }
         equipoNuevo = equipoRepository.save(equipoNuevo);
         return modelMapper.map(equipoNuevo, EquipoData.class);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean puedeGestionarEquipo(Long idEquipo, Long idUsuario) { //para comprobar que el usuario es el creador al gestionar equipo
+        Equipo equipo = equipoRepository.findById(idEquipo).orElseThrow(() -> new EquipoServiceException("No existe el equipo con id " + idEquipo));
+        Usuario usuario = usuarioRepository.findById(idUsuario).orElseThrow(() -> new EquipoServiceException("No existe el usuario con id " + idUsuario));
+
+        return usuario.isAdministrador() || (equipo.getCreador() != null && equipo.getCreador().getId().equals(idUsuario));
     }
 
     @Transactional(readOnly = true)
