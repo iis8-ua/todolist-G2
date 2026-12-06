@@ -131,6 +131,9 @@ public class EquipoService {
         if (!equipo.getUsuarios().contains(usuario)) {
             throw new EquipoServiceException("El usuario no pertenece al equipo");
         }
+        if (equipo.getCreador() != null && equipo.getCreador().getId().equals(id1)) {
+            equipo.setCreador(null);
+        }
         //al ser una relacion muchos a muchos tengo que actualizar las dos partes de la relacion
         equipo.getUsuarios().remove(usuario);
         usuario.getEquipos().remove(equipo);

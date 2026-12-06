@@ -191,4 +191,47 @@ public class EquipoServiceTest {
         List<UsuarioData> miembros = equipoService.usuariosEquipo(equipo.getId());
         assertThat(miembros).extracting(UsuarioData::getId).contains(usuario.getId());
     }
+
+    @Test
+    public void puedeGestionarEquipo() {
+        UsuarioData creador = new UsuarioData();
+        creador.setEmail("creador@ua");
+        creador.setPassword("123");
+        creador = usuarioService.registrar(creador);
+
+        UsuarioData miembro = new UsuarioData();
+        miembro.setEmail("miembro@ua");
+        miembro.setPassword("123");
+        miembro = usuarioService.registrar(miembro);
+
+        UsuarioData admin = new UsuarioData();
+        admin.setEmail("admin@ua");
+        admin.setPassword("123");
+        admin.setAdministrador(true);
+        admin = usuarioService.registrar(admin);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", creador.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+
+        assertThat(equipoService.puedeGestionarEquipo(equipo.getId(), creador.getId())).isTrue();
+        assertThat(equipoService.puedeGestionarEquipo(equipo.getId(), admin.getId())).isTrue();
+        assertThat(equipoService.puedeGestionarEquipo(equipo.getId(), miembro.getId())).isFalse();
+    }
+
+    @Test
+    public void creadorPuedeSalirYEquipoQuedaSinCreador() {
+        UsuarioData creador = new UsuarioData();
+        creador.setEmail("creador@ua");
+        creador.setPassword("123");
+        creador = usuarioService.registrar(creador);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", creador.getId());
+
+        equipoService.eliminarUsuarioDeEquipo(equipo.getId(), creador.getId());
+
+        EquipoData equipoBD = equipoService.recuperarEquipo(equipo.getId());
+        assertThat(equipoBD.getCreadorId()).isNull();
+        assertThat(equipoService.usuariosEquipo(equipo.getId())).isEmpty();
+        assertThat(equipoService.puedeGestionarEquipo(equipo.getId(), creador.getId())).isFalse();
+    }
+
 }
