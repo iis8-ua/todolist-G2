@@ -12,6 +12,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.annotation.Transactional;
 
+import madstodolist.dto.ProyectoData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.Proyecto;
@@ -116,6 +117,44 @@ public class ProyectoServiceTest {
 
     @Test
     @Transactional
+    public void moverTareaAProyectoNuloEliminaElProyectoSiQuedaVacio() {
+        // Given: un proyecto con una única tarea
+        UsuarioData usuario = crearUsuarioBD("user@ua");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuario.getId(), "Tarea 1");
+        ProyectoData proyecto = proyectoService.crearProyectoConNombre("Proyecto temporal");
+        proyectoService.moverTarea(tarea.getId(), proyecto.getId());
+
+        // When: movemos la tarea a ningún proyecto
+        proyectoService.moverTarea(tarea.getId(), null);
+
+        // Then: la tarea se queda sin proyecto y el proyecto vacío se elimina
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+        assertThat(tareaBD.getProyecto()).isNull();
+        assertThat(proyectoRepository.findById(proyecto.getId())).isEmpty();
+    }
+
+    @Test
+    @Transactional
+    public void moverTareaAProyectoNuloMantieneElProyectoSiTieneMasTareas() {
+        // Given: un proyecto con dos tareas
+        UsuarioData usuario = crearUsuarioBD("user@ua");
+        TareaData tarea1 = tareaService.nuevaTareaUsuario(usuario.getId(), "Tarea 1");
+        TareaData tarea2 = tareaService.nuevaTareaUsuario(usuario.getId(), "Tarea 2");
+        ProyectoData proyecto = proyectoService.crearProyectoConNombre("Proyecto compartido");
+        proyectoService.moverTarea(tarea1.getId(), proyecto.getId());
+        proyectoService.moverTarea(tarea2.getId(), proyecto.getId());
+
+        // When: sacamos una de las tareas del proyecto
+        proyectoService.moverTarea(tarea1.getId(), null);
+
+        // Then: el proyecto se mantiene porque todavía tiene la otra tarea
+        Proyecto proyectoBD = proyectoRepository.findById(proyecto.getId()).orElse(null);
+        assertThat(proyectoBD).isNotNull();
+        assertThat(proyectoBD.getTareas()).extracting(Tarea::getId).containsExactly(tarea2.getId());
+    }
+
+    @Test
+    @Transactional
     public void moverTareaAProyectoNuloSacaLaTareaDelProyecto() {
         // Given: una tarea que forma parte de un proyecto
         UsuarioData usuario = crearUsuarioBD("user@ua");
@@ -129,11 +168,10 @@ public class ProyectoServiceTest {
         // When: movemos la tarea a ningún proyecto
         proyectoService.moverTarea(tarea.getId(), null);
 
-        // Then: la tarea ya no pertenece a ningún proyecto ni aparece en el proyecto anterior
+        // Then: la tarea se queda sin proyecto y el proyecto vacío se elimina
         Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
-        Proyecto proyecto = proyectoRepository.findById(proyectoId).orElse(null);
 
         assertThat(tareaBD.getProyecto()).isNull();
-        assertThat(proyecto.getTareas()).extracting(Tarea::getId).doesNotContain(tarea.getId());
+        assertThat(proyectoRepository.findById(proyectoId)).isEmpty();
     }
 }

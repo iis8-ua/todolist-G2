@@ -76,8 +76,12 @@ public class ProyectoService {
                 .orElseThrow(() -> new ProyectoServiceException("No existe la tarea con id " + tareaId));
 
         if (proyectoDestinoId == null) {
+            Proyecto proyectoAnterior = tarea.getProyecto();
             tarea.setProyecto(null);
             tareaRepository.save(tarea);
+            if (proyectoAnterior != null && proyectoAnterior.getTareas().isEmpty()) {
+                proyectoRepository.delete(proyectoAnterior);
+            }
             return;
         }
 

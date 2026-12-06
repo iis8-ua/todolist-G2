@@ -1,9 +1,11 @@
 package madstodolist.controller;
 
 import madstodolist.authentication.ManagerUserSession;
+import madstodolist.dto.ProyectoData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.Estado;
+import madstodolist.service.ProyectoService;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
 import org.junit.jupiter.api.Test;
@@ -38,7 +40,9 @@ public class TareaWebTest {
     @Autowired
     private UsuarioService usuarioService;
 
-    // Moqueamos el managerUserSession para poder moquear el usuario logeado
+    @Autowired
+    private ProyectoService proyectoService;
+
     @MockBean
     private ManagerUserSession managerUserSession;
 
@@ -272,6 +276,23 @@ public class TareaWebTest {
 
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
                 .andExpect(content().string(containsString("Terminada")));
+    }
+
+    @Test
+    public void listadoMuestraProyectoDeCadaTarea() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+
+        ProyectoData proyecto = proyectoService.crearProyectoConNombre("Proyecto MADS");
+        proyectoService.moverTarea(ids.get("tareaId"), proyecto.getId());
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Proyecto MADS"),
+                        containsString("Sin proyecto"))));
     }
 
     @Test

@@ -48,6 +48,7 @@
                 <tr>
                     <th class="col-id">Id</th>
                     <th>Tarea</th>
+                    <th>Proyecto</th>
                     <th class="col-central">Prioridad</th>
                     <th class="col-central">Estado</th>
                     <th class="col-central">Acciones</th>
@@ -57,6 +58,11 @@
                 <tr th:each="tarea: ${tareas}">
                     <td class="col-id" th:text="${tarea.id}"></td>
                     <td th:text="${tarea.titulo}"></td>
+                    <td>
+                        <span class="proyecto-tarea" th:if="${tarea.proyecto != null}"
+                              th:text="${tarea.proyecto.nombre}">Proyecto</span>
+                        <span class="texto-sin-proyecto" th:if="${tarea.proyecto == null}">Sin proyecto</span>
+                    </td>
                     <td class="col-central" th:text="${tarea.prioridad}"></td>
                     <td class="col-central">
                         <span class="badge"

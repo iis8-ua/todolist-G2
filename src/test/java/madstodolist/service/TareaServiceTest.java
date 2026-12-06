@@ -4,6 +4,7 @@ import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.Estado;
 import madstodolist.model.Prioridad;
+import madstodolist.dto.ProyectoData;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,9 +33,9 @@ public class TareaServiceTest {
     @Autowired
     TareaService tareaService;
 
-    // Método para inicializar los datos de prueba en la BD
-    // Devuelve un mapa con los identificadores del usuario y de la primera tarea
-    // añadida
+    @Autowired
+    ProyectoService proyectoService;
+
     Map<String, Long> addUsuarioTareasBD() {
         UsuarioData usuario = new UsuarioData();
         usuario.setEmail("user@ua");
@@ -234,6 +235,34 @@ public class TareaServiceTest {
 
         assertThat(tareas).hasSize(1);
         assertThat(tareas.get(0).getTitulo()).isEqualTo("Tarea en progreso");
+    }
+
+    @Test
+    public void allTareasUsuarioSeOrdenaPorProyecto() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaLavarCocheId = ids.get("tareaId");
+
+        TareaData tareaRenovarDni = tareaService.allTareasUsuario(usuarioId).stream()
+                .filter(tarea -> tarea.getTitulo().equals("Renovar DNI"))
+                .findFirst()
+                .orElseThrow(IllegalStateException::new);
+
+        ProyectoData proyectoZeta = proyectoService.crearProyectoConNombre("Zeta");
+        proyectoService.moverTarea(tareaRenovarDni.getId(), proyectoZeta.getId());
+
+        ProyectoData proyectoAlfa = proyectoService.crearProyectoConNombre("Alfa");
+        proyectoService.moverTarea(tareaLavarCocheId, proyectoAlfa.getId());
+
+        tareaService.nuevaTareaUsuario(usuarioId, "Tarea sin proyecto");
+
+        List<TareaData> tareas = tareaService.allTareasUsuario(usuarioId);
+
+        assertThat(tareas).extracting(TareaData::getTitulo)
+                .containsExactly("Lavar coche", "Renovar DNI", "Tarea sin proyecto");
+        assertThat(tareas)
+                .extracting(tarea -> tarea.getProyecto() != null ? tarea.getProyecto().getNombre() : null)
+                .containsExactly("Alfa", "Zeta", null);
     }
 
 }

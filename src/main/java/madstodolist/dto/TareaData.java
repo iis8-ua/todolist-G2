@@ -13,7 +13,8 @@ public class TareaData implements Serializable {
 
     private Long id;
     private String titulo;
-    private Long usuarioId; // Esta es la ID del usuario asociado
+    private Long usuarioId;
+    private ProyectoData proyecto;
     private Prioridad prioridad = null;
     private Estado estado = Estado.TODO;
 
@@ -59,8 +60,13 @@ public class TareaData implements Serializable {
         this.usuarioId = usuarioId;
     }
 
-    // Sobreescribimos equals y hashCode para que dos tareas sean iguales
-    // si tienen el mismo ID (ignoramos el resto de atributos)
+    public ProyectoData getProyecto() {
+        return proyecto;
+    }
+
+    public void setProyecto(ProyectoData proyecto) {
+        this.proyecto = proyecto;
+    }
 
     @Override
     public boolean equals(Object o) {
