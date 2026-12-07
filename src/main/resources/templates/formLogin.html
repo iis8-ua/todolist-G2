@@ -15,6 +15,8 @@
             <p class="page-subtitle mb-0">Accede a tu listado de tareas.</p>
         </div>
 
+        <div class="alert alert-success mt-3" th:if="${mensaje != null}" th:text="${mensaje}"></div>
+
         <form method="post" th:action="@{/login}" th:object="${loginData}">
             <div class="form-group">
                 <label for="eMail">Usuario</label>
@@ -44,6 +46,9 @@
                     </svg>
                     Ir a registro
                 </a>
+                <a class="btn btn-link" href="/confirmar/reenviar">
+                    Reenviar confirmación
+                </a>
                 <a class="btn btn-link" href="/about">
                     <svg class="icono" aria-hidden="true" focusable="false">
                         <use href="#icono-acerca"></use>
@@ -53,7 +58,12 @@
             </div>
         </form>
 
-        <div class="alert alert-danger mt-3" th:if="${error != null}" th:text="${error}"></div>
+        <div class="alert alert-danger mt-3" th:if="${error != null}">
+            <span th:text="${error}"></span>
+            <div class="mt-2" th:if="${mostrarReenviarConfirmacion}">
+                <a th:href="@{/confirmar/reenviar(email=${emailConfirmacion})}">Reenviar correo de confirmación</a>
+            </div>
+        </div>
 
     </div>
 </div>
