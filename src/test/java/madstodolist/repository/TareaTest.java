@@ -68,6 +68,15 @@ public class TareaTest {
     }
 
     @Test
+    public void tareaNuevaNoEstaArchivada() {
+        Usuario usuario = new Usuario("juan.gutierrez@gmail.com");
+
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+
+        assertThat(tarea.isArchivada()).isFalse();
+    }
+
+    @Test
     public void laListaDeTareasDeUnUsuarioSeActualizaEnMemoriaConUnaNuevaTarea() {
         // GIVEN
         // Un usuario nuevo creado en memoria, sin conexión con la BD,
@@ -326,5 +335,37 @@ public class TareaTest {
 
         Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
         assertThat(tareaBD.getColor()).isNull();
+    }
+
+    @Test
+    @Transactional
+    public void tareaSeGuardaArchivadaEnBD() {
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+        tarea.setArchivada(true);
+        tareaRepository.save(tarea);
+
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+
+        assertThat(tareaBD.isArchivada()).isTrue();
+    }
+
+    @Test
+    @Transactional
+    public void desarchivarTareaSePersisteEnBD() {
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+        tarea.setArchivada(true);
+        tareaRepository.save(tarea);
+
+        tarea.setArchivada(false);
+        tareaRepository.save(tarea);
+
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+        assertThat(tareaBD.isArchivada()).isFalse();
     }
 }
