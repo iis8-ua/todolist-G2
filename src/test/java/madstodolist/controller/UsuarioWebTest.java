@@ -69,6 +69,78 @@ public class UsuarioWebTest {
     }
 
     @Test
+    public void servicioLoginUsuarioNoConfirmado() throws Exception {
+        when(usuarioService.login("ana.garcia@gmail.com", "12345678"))
+                .thenReturn(UsuarioService.LoginStatus.USER_NOT_CONFIRMED);
+
+        this.mockMvc.perform(post("/login")
+                        .param("eMail", "ana.garcia@gmail.com")
+                        .param("password", "12345678"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Debes confirmar tu correo")))
+                .andExpect(content().string(containsString("Reenviar correo de confirmaci")));
+    }
+
+    @Test
+    public void servicioRegistroUsuarioMuestraMensajeConfirmacion() throws Exception {
+        when(usuarioService.existeAdministrador()).thenReturn(false);
+        when(usuarioService.findByEmail("nuevo@ua")).thenReturn(null);
+
+        this.mockMvc.perform(post("/registro")
+                        .param("eMail", "nuevo@ua")
+                        .param("password", "1234")
+                        .param("nombre", "Nuevo"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"))
+                .andExpect(flash().attribute("mensaje",
+                        containsString("correo de confirmación")));
+    }
+
+    @Test
+    public void confirmarCuentaValidaRedirigeALoginConMensaje() throws Exception {
+        when(usuarioService.confirmarCuenta("tok-ok"))
+                .thenReturn(new UsuarioService.ConfirmResult(UsuarioService.ConfirmStatus.OK, "a@ua"));
+
+        this.mockMvc.perform(get("/confirmar").param("token", "tok-ok"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"))
+                .andExpect(flash().attribute("mensaje", containsString("confirmada correctamente")));
+    }
+
+    @Test
+    public void confirmarCuentaCaducadaMuestraErrorYReenviar() throws Exception {
+        when(usuarioService.confirmarCuenta("tok-exp"))
+                .thenReturn(new UsuarioService.ConfirmResult(UsuarioService.ConfirmStatus.EXPIRED, "a@ua"));
+
+        this.mockMvc.perform(get("/confirmar").param("token", "tok-exp"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"))
+                .andExpect(flash().attribute("error", containsString("caducado")))
+                .andExpect(flash().attribute("mostrarReenviarConfirmacion", true))
+                .andExpect(flash().attribute("emailConfirmacion", "a@ua"));
+    }
+
+    @Test
+    public void confirmarCuentaInvalidaMuestraError() throws Exception {
+        when(usuarioService.confirmarCuenta("tok-bad"))
+                .thenReturn(new UsuarioService.ConfirmResult(UsuarioService.ConfirmStatus.INVALID, null));
+
+        this.mockMvc.perform(get("/confirmar").param("token", "tok-bad"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"))
+                .andExpect(flash().attribute("error", containsString("no es válido")));
+    }
+
+    @Test
+    public void reenviarConfirmacionEnviaCorreo() throws Exception {
+        this.mockMvc.perform(post("/confirmar/reenviar").param("email", "a@ua"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"))
+                .andExpect(flash().attribute("mensaje", containsString("nuevo correo de confirmación")));
+    }
+
+
+    @Test
     public void servicioLoginUsuarioNotFound() throws Exception {
         // GIVEN
         // Moqueamos el método usuarioService.login para que devuelva
