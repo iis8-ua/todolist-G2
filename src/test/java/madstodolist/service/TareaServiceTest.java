@@ -331,4 +331,30 @@ public class TareaServiceTest {
                 .doesNotContain("Con prioridad");
     }
 
+    @Test
+    public void ordenarTareasPorPrioridad() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        TareaData baja = tareaService.nuevaTareaUsuario(usuarioId, "Baja");
+        tareaService.modificaTarea(baja.getId(), "Baja", Prioridad.BAJO, Estado.TODO, null);
+
+        TareaData media = tareaService.nuevaTareaUsuario(usuarioId, "Media");
+        tareaService.modificaTarea(media.getId(), "Media", Prioridad.MEDIO, Estado.TODO, null);
+
+        TareaData alta = tareaService.nuevaTareaUsuario(usuarioId, "Alta");
+        tareaService.modificaTarea(alta.getId(), "Alta", Prioridad.ALTO, Estado.TODO, null);
+
+        TareaData critica = tareaService.nuevaTareaUsuario(usuarioId, "Crítica");
+        tareaService.modificaTarea(critica.getId(), "Crítica", Prioridad.CRITICO, Estado.TODO, null);
+
+        List<TareaData> tareas = tareaService.allTareasUsuarioFiltradas(
+                usuarioId, null, null, "PRIORIDAD");
+
+        assertThat(tareas.get(0).getPrioridad()).isEqualTo(Prioridad.CRITICO);
+        assertThat(tareas.get(1).getPrioridad()).isEqualTo(Prioridad.ALTO);
+        assertThat(tareas.get(2).getPrioridad()).isEqualTo(Prioridad.MEDIO);
+        assertThat(tareas.get(3).getPrioridad()).isEqualTo(Prioridad.BAJO);
+        assertThat(tareas.get(4).getPrioridad()).isNull();
+        assertThat(tareas.get(5).getPrioridad()).isNull();
+    }
 }

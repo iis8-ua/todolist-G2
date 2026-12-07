@@ -83,6 +83,13 @@ public class TareaService {
             }
         }
 
+        if (orden != null && !orden.isEmpty()) { //ordenado de las tareas
+            if ("PRIORIDAD".equals(orden)) { //por prioridad (de mas critico a menos)
+                Comparator<Prioridad> prioridadOrden = Comparator.nullsLast(Comparator.reverseOrder());
+                tareas.sort(Comparator.comparing(TareaData::getPrioridad, prioridadOrden));
+            }
+        }
+
         return tareas;
     }
 
