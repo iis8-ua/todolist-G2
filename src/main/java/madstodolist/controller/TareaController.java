@@ -18,7 +18,18 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpSession;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 @Controller
 public class TareaController {
@@ -68,12 +79,21 @@ public class TareaController {
 
     @PostMapping("/usuarios/{id}/tareas/nueva")
     public String nuevaTarea(@PathVariable(value = "id") Long idUsuario, @ModelAttribute TareaData tareaData,
-            Model model, RedirectAttributes flash,
+            org.springframework.validation.BindingResult result, Model model, RedirectAttributes flash,
             HttpSession session) {
 
         comprobarUsuarioLogeado(idUsuario);
 
-        tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo(), tareaData.getColor());
+        if (result.hasErrors()) {
+            UsuarioData usuario = usuarioService.findById(idUsuario);
+            model.addAttribute("usuario", usuario);
+            model.addAttribute("usuarioLogueado", usuario);
+            model.addAttribute("colores", ColorTarea.values());
+            model.addAttribute("errorFecha", "La fecha límite no tiene un formato válido (dd/mm/aaaa).");
+            return "formNuevaTarea";
+        }
+
+        tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo(), tareaData.getColor(), tareaData.getFechaLimite());
         flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
         return "redirect:/usuarios/" + idUsuario + "/tareas";
     }
@@ -116,16 +136,27 @@ public class TareaController {
         tareaData.setPrioridad(tarea.getPrioridad());
         tareaData.setEstado(tarea.getEstado());
         tareaData.setColor(tarea.getColor());
+        tareaData.setFechaLimite(tarea.getFechaLimite());
         return "formEditarTarea";
     }
 
     @PostMapping("/tareas/{id}/editar")
     public String grabaTareaModificada(@PathVariable(value = "id") Long idTarea, @ModelAttribute TareaData tareaData,
-            Model model, RedirectAttributes flash, HttpSession session) {
+            org.springframework.validation.BindingResult result, Model model, RedirectAttributes flash,
+            HttpSession session) {
         TareaData tarea = comprobarTareaDeUsuario(idTarea);
 
+        if (result.hasErrors()) {
+            UsuarioData usuarioLogueado = usuarioService.findById(tarea.getUsuarioId());
+            model.addAttribute("usuarioLogueado", usuarioLogueado);
+            model.addAttribute("tarea", tarea);
+            model.addAttribute("colores", ColorTarea.values());
+            model.addAttribute("errorFecha", "La fecha límite no tiene un formato válido (dd/mm/aaaa).");
+            return "formEditarTarea";
+        }
+
         tareaService.modificaTarea(idTarea, tareaData.getTitulo(), tareaData.getPrioridad(), tareaData.getEstado(),
-                tareaData.getColor());
+                tareaData.getColor(), tareaData.getFechaLimite(), true);
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
@@ -159,6 +190,99 @@ public class TareaController {
         proyectoService.moverTarea(idTarea, destinoId);
         flash.addFlashAttribute("mensaje", "Tarea movida correctamente");
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
+    }
+
+    @GetMapping("/usuarios/{id}/calendario")
+    public String calendarioTareas(@PathVariable(value = "id") Long idUsuario,
+            @RequestParam(value = "mes", required = false) String mesParam,
+            Model model, HttpSession session) {
+
+        comprobarUsuarioLogeado(idUsuario);
+
+        YearMonth mes;
+        try {
+            mes = (mesParam == null || mesParam.isEmpty()) ? YearMonth.now() : YearMonth.parse(mesParam);
+        } catch (DateTimeParseException e) {
+            mes = YearMonth.now();
+        }
+
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+        List<TareaData> tareas = tareaService.allTareasUsuario(idUsuario);
+        List<TareaData> tareasConFecha = new ArrayList<>();
+        List<TareaData> tareasSinFecha = new ArrayList<>();
+
+        for (TareaData tarea : tareas) {
+            if (tarea.getFechaLimite() == null) {
+                tareasSinFecha.add(tarea);
+            } else {
+                tareasConFecha.add(tarea);
+            }
+        }
+
+        Map<LocalDate, List<TareaData>> tareasPorDia = new LinkedHashMap<>();
+        LocalDate primerDia = mes.atDay(1);
+        for (int i = 0; i < mes.lengthOfMonth(); i++) {
+            tareasPorDia.put(primerDia.plusDays(i), new ArrayList<>());
+        }
+
+        boolean hayTareasEnMes = false;
+        for (TareaData tarea : tareasConFecha) {
+            LocalDate fecha = toLocalDate(tarea.getFechaLimite());
+            if (YearMonth.from(fecha).equals(mes)) {
+                tareasPorDia.get(fecha).add(tarea);
+                hayTareasEnMes = true;
+            }
+        }
+
+        Comparator<TareaData> comparador = Comparator
+                .comparing((TareaData t) -> t.getPrioridad() == null ? 99 : t.getPrioridad().ordinal())
+                .thenComparing(TareaData::getId, Comparator.nullsLast(Long::compareTo));
+        for (List<TareaData> lista : tareasPorDia.values()) {
+            lista.sort(comparador);
+        }
+        tareasSinFecha.sort(comparador);
+
+        List<List<LocalDate>> semanas = new ArrayList<>();
+        List<LocalDate> semanaActual = new ArrayList<>();
+        int desplazamiento = primerDia.getDayOfWeek().getValue() - 1; // lunes=1
+        for (int i = 0; i < desplazamiento; i++) {
+            semanaActual.add(null);
+        }
+        for (int dia = 1; dia <= mes.lengthOfMonth(); dia++) {
+            semanaActual.add(mes.atDay(dia));
+            if (semanaActual.size() == 7) {
+                semanas.add(semanaActual);
+                semanaActual = new ArrayList<>();
+            }
+        }
+        if (!semanaActual.isEmpty()) {
+            while (semanaActual.size() < 7) {
+                semanaActual.add(null);
+            }
+            semanas.add(semanaActual);
+        }
+
+        DateTimeFormatter formatoTitulo = DateTimeFormatter.ofPattern("MMMM yyyy", new Locale("es", "ES"));
+        String tituloMes = formatoTitulo.format(mes.atDay(1));
+        tituloMes = Character.toUpperCase(tituloMes.charAt(0)) + tituloMes.substring(1);
+
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("usuarioLogueado", usuario);
+        model.addAttribute("mes", mes);
+        model.addAttribute("tituloMes", tituloMes);
+        model.addAttribute("mesAnterior", mes.minusMonths(1));
+        model.addAttribute("mesSiguiente", mes.plusMonths(1));
+        model.addAttribute("mesActual", YearMonth.now());
+        model.addAttribute("semanas", semanas);
+        model.addAttribute("tareasPorDia", tareasPorDia);
+        model.addAttribute("tareasSinFecha", tareasSinFecha);
+        model.addAttribute("hayTareasEnMes", hayTareasEnMes);
+        model.addAttribute("hoy", LocalDate.now());
+        return "calendarioTareas";
+    }
+
+    private LocalDate toLocalDate(Date date) {
+        return new java.util.Date(date.getTime()).toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
     }
 
     @DeleteMapping("/tareas/{id}")

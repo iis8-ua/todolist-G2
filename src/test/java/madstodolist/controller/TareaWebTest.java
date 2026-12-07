@@ -18,6 +18,9 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -463,6 +466,208 @@ public class TareaWebTest {
 
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
                 .andExpect(content().string(containsString("color-morado")));
+    }
+
+    private Date fecha(int anio, int mes, int dia) {
+        return Date.from(LocalDate.of(anio, mes, dia).atStartOfDay(ZoneId.systemDefault()).toInstant());
+    }
+
+    private String celdaDia(String html, int dia) {
+        java.util.regex.Matcher matcher = java.util.regex.Pattern
+                .compile("(?s)<td[^>]*calendario-dia[^>]*>\\s*<span class=\"calendario-numero\">"
+                        + dia + "</span>(.*?)</td>")
+                .matcher(html);
+        return matcher.find() ? matcher.group(1) : null;
+    }
+
+    @Test
+    public void formNuevaTareaMuestraCampoFecha() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas/nueva"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("name=\"fechaLimite\""),
+                        containsString("type=\"date\""))));
+    }
+
+    @Test
+    public void crearTareaConFechaLaMuestraEnListadoYCalendario() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Entrega con fecha")
+                        .param("fechaLimite", "2026-12-15"))
+                .andExpect(status().is3xxRedirection());
+
+        TareaData tarea = tareaService.allTareasUsuario(usuarioId).stream()
+                .filter(t -> t.getTitulo().equals("Entrega con fecha"))
+                .findFirst().orElse(null);
+        assertThat(tarea.getFechaLimite()).isNotNull();
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(containsString("15/12/2026")));
+
+        String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/calendario")
+                        .param("mes", "2026-12"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("calendarioTareas"))
+                .andExpect(content().string(allOf(
+                        containsString("Entrega con fecha"),
+                        containsString("Tareas sin fecha"))))
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(celdaDia(html, 15)).contains("Entrega con fecha");
+    }
+
+    @Test
+    public void calendarioMuestraTareasDelMesYLasQueNoTienenFecha() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.nuevaTareaUsuario(usuarioId, "Tarea de diciembre", null, fecha(2026, 12, 3));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/calendario")
+                        .param("mes", "2026-12"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Tarea de diciembre"),
+                        containsString("Lavar coche"),
+                        containsString("Renovar DNI"))))
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(celdaDia(html, 3)).contains("Tarea de diciembre");
+        assertThat(html).contains("Tareas sin fecha");
+    }
+
+    @Test
+    public void calendarioNavegaEntreMesesYNoMuestraOtrosMeses() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        tareaService.nuevaTareaUsuario(usuarioId, "Tarea de diciembre", null, fecha(2026, 12, 3));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/calendario")
+                        .param("mes", "2027-01"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("No hay tareas en este periodo."),
+                        not(containsString("Tarea de diciembre")),
+                        containsString("Mes anterior"),
+                        containsString("Mes siguiente"),
+                        containsString("Mes actual"))));
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/calendario")
+                        .param("mes", "2026-11"))
+                .andExpect(content().string(allOf(
+                        containsString("No hay tareas en este periodo."),
+                        not(containsString("Tarea de diciembre")))));
+    }
+
+    @Test
+    public void calendarioSoloMuestraTareasDelUsuario() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        UsuarioData otroUsuario = new UsuarioData();
+        otroUsuario.setEmail("otro@ua");
+        otroUsuario.setPassword("123");
+        otroUsuario = usuarioService.registrar(otroUsuario);
+        tareaService.nuevaTareaUsuario(otroUsuario.getId(), "Tarea privada de otro", null, fecha(2026, 12, 5));
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/calendario")
+                        .param("mes", "2026-12"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("Tarea privada de otro"))));
+    }
+
+    @Test
+    public void calendarioDeOtroUsuarioNoEsAccesible() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+
+        UsuarioData otroUsuario = new UsuarioData();
+        otroUsuario.setEmail("otro@ua");
+        otroUsuario.setPassword("123");
+        otroUsuario = usuarioService.registrar(otroUsuario);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + otroUsuario.getId() + "/calendario"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    public void editarTareaMueveYQuitaLaFechaDelCalendario() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.nuevaTareaUsuario(usuarioId, "Tarea que se mueve", null, fecha(2026, 12, 10));
+        Long tareaMueveId = tareaService.allTareasUsuario(usuarioId).stream()
+                .filter(t -> t.getTitulo().equals("Tarea que se mueve"))
+                .findFirst().get().getId();
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/tareas/" + tareaMueveId + "/editar")
+                        .param("titulo", "Tarea que se mueve")
+                        .param("estado", "TODO")
+                        .param("fechaLimite", "2026-12-20"))
+                .andExpect(status().is3xxRedirection());
+
+        String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/calendario")
+                        .param("mes", "2026-12"))
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(celdaDia(html, 10)).doesNotContain("Tarea que se mueve");
+        assertThat(celdaDia(html, 20)).contains("Tarea que se mueve");
+
+        this.mockMvc.perform(post("/tareas/" + tareaMueveId + "/editar")
+                        .param("titulo", "Tarea que se mueve")
+                        .param("estado", "TODO")
+                        .param("fechaLimite", ""))
+                .andExpect(status().is3xxRedirection());
+
+        String htmlSinFecha = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/calendario")
+                        .param("mes", "2026-12"))
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(celdaDia(htmlSinFecha, 20)).doesNotContain("Tarea que se mueve");
+        assertThat(tareaService.findById(tareaMueveId).getFechaLimite()).isNull();
+    }
+
+    @Test
+    public void fechaInvalidaMuestraErrorClaro() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Tarea con fecha inválida")
+                        .param("fechaLimite", "31-12-2026"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("formNuevaTarea"))
+                .andExpect(content().string(containsString("formato válido")));
+
+        assertThat(tareaService.allTareasUsuario(usuarioId).stream()
+                .noneMatch(t -> t.getTitulo().equals("Tarea con fecha inválida"))).isTrue();
+    }
+
+    @Test
+    public void fechaInvalidaAlEditarMuestraErrorClaro() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Lavar coche")
+                        .param("estado", "TODO")
+                        .param("fechaLimite", "2026-13-40"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("formEditarTarea"))
+                .andExpect(content().string(containsString("formato válido")));
     }
 
     @Test

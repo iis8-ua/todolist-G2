@@ -84,3 +84,6 @@ ALTER TABLE ONLY public.comentarios
 
 ALTER TABLE public.tareas
 ADD COLUMN IF NOT EXISTS archivada boolean NOT NULL DEFAULT false;
+
+ALTER TABLE public.tareas
+ADD COLUMN IF NOT EXISTS fecha_limite date;

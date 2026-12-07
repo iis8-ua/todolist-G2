@@ -3,6 +3,7 @@ package madstodolist.model;
 import javax.persistence.*;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
@@ -44,6 +45,10 @@ public class Tarea implements Serializable {
     @Enumerated(EnumType.STRING)
     @Column(length = 20)
     private ColorTarea color = null;
+
+    @Column(name = "fecha_limite")
+    @Temporal(TemporalType.DATE)
+    private Date fechaLimite;
 
     @Column(nullable = false)
     private boolean archivada = false;
@@ -103,6 +108,14 @@ public class Tarea implements Serializable {
 
     public void setColor(ColorTarea color) {
         this.color = color;
+    }
+
+    public Date getFechaLimite() {
+        return fechaLimite;
+    }
+
+    public void setFechaLimite(Date fechaLimite) {
+        this.fechaLimite = fechaLimite;
     }
 
     public boolean isArchivada() {

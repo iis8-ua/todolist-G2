@@ -88,6 +88,7 @@
                     <th class="col-id">Id</th>
                     <th>Tarea</th>
                     <th>Proyecto</th>
+                    <th class="col-central">Fecha límite</th>
                     <th class="col-central">Prioridad</th>
                     <th class="col-central">Estado</th>
                     <th class="col-central">Acciones</th>
@@ -104,6 +105,11 @@
                         <span class="proyecto-tarea" th:if="${tarea.proyecto != null}"
                               th:text="${tarea.proyecto.nombre}">Proyecto</span>
                         <span class="texto-sin-proyecto" th:if="${tarea.proyecto == null}">Sin proyecto</span>
+                    </td>
+                    <td class="col-central">
+                        <span th:if="${tarea.fechaLimite != null}"
+                              th:text="${#dates.format(tarea.fechaLimite, 'dd/MM/yyyy')}">15/12/2026</span>
+                        <span class="texto-sin-fecha" th:if="${tarea.fechaLimite == null}">Sin fecha</span>
                     </td>
                     <td class="col-central" th:text="${tarea.prioridad}"></td>
                     <td class="col-central">
@@ -182,6 +188,13 @@
                 <use href="#icono-nuevo"></use>
             </svg>
             Nueva tarea
+        </a>
+        <a class="btn btn-outline-primary"
+           th:href="@{/usuarios/{id}/calendario(id=${usuario.id})}">
+            <svg class="icono" aria-hidden="true" focusable="false">
+                <use href="#icono-calendario"></use>
+            </svg>
+            Ver calendario
         </a>
         <a class="btn btn-link" href="/logout">
             <svg class="icono" aria-hidden="true" focusable="false">

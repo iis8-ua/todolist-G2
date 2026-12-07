@@ -12,6 +12,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -305,6 +308,66 @@ public class TareaServiceTest {
         assertThat(tareaService.findById(tareaId).getColor()).isNull();
     }
 
+
+    private LocalDate aLocalDate(Date fecha) {
+        return new java.util.Date(fecha.getTime()).toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+    }
+
+    private Date fecha(int anio, int mes, int dia) {
+        return Date.from(LocalDate.of(anio, mes, dia).atStartOfDay(ZoneId.systemDefault()).toInstant());
+    }
+
+    @Test
+    public void nuevaTareaConFechaLimite() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        TareaData nuevaTarea = tareaService.nuevaTareaUsuario(usuarioId, "Preparar entrega", null, fecha(2026, 12, 15));
+
+        assertThat(nuevaTarea.getFechaLimite()).isNotNull();
+        TareaData tareaBD = tareaService.findById(nuevaTarea.getId());
+        assertThat(aLocalDate(tareaBD.getFechaLimite())).isEqualTo(LocalDate.of(2026, 12, 15));
+    }
+
+    @Test
+    public void nuevaTareaSinFechaLimite() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        TareaData nuevaTarea = tareaService.nuevaTareaUsuario(usuarioId, "Sin fecha", null, null);
+
+        assertThat(nuevaTarea.getFechaLimite()).isNull();
+        assertThat(tareaService.findById(nuevaTarea.getId()).getFechaLimite()).isNull();
+    }
+
+    @Test
+    public void modificarTareaActualizaFechaLimite() {
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+
+        tareaService.modificaTarea(tareaId, "Lavar coche", null, null, null, fecha(2027, 1, 10), true);
+
+        assertThat(aLocalDate(tareaService.findById(tareaId).getFechaLimite()))
+                .isEqualTo(LocalDate.of(2027, 1, 10));
+    }
+
+    @Test
+    public void modificarTareaQuitaFechaLimite() {
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+        tareaService.modificaTarea(tareaId, "Lavar coche", null, null, null, fecha(2027, 1, 10), true);
+
+        tareaService.modificaTarea(tareaId, "Lavar coche", null, null, null, null, true);
+
+        assertThat(tareaService.findById(tareaId).getFechaLimite()).isNull();
+    }
+
+    @Test
+    public void modificarTareaSinTocarFechaMantieneLaFecha() {
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+        tareaService.modificaTarea(tareaId, "Lavar coche", null, null, null, fecha(2027, 1, 10), true);
+
+        tareaService.modificaTarea(tareaId, "Limpiar coche", null, null, null);
+
+        assertThat(aLocalDate(tareaService.findById(tareaId).getFechaLimite()))
+                .isEqualTo(LocalDate.of(2027, 1, 10));
+    }
     @Test
     public void filtrarTareasPorPrioridadAlta() {
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");

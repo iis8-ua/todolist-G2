@@ -1,11 +1,13 @@
 package madstodolist.dto;
 
 import java.io.Serializable;
+import java.util.Date;
 import java.util.Objects;
 
 import madstodolist.model.ColorTarea;
 import madstodolist.model.Estado;
 import madstodolist.model.Prioridad;
+import org.springframework.format.annotation.DateTimeFormat;
 
 // Data Transfer Object para la clase Tarea
 public class TareaData implements Serializable {
@@ -19,6 +21,8 @@ public class TareaData implements Serializable {
     private Prioridad prioridad = null;
     private Estado estado = Estado.TODO;
     private ColorTarea color = null;
+    @DateTimeFormat(pattern = "yyyy-MM-dd")
+    private Date fechaLimite;
     private boolean archivada = false;
 
     // Getters y setters
@@ -85,6 +89,14 @@ public class TareaData implements Serializable {
 
     public void setProyecto(ProyectoData proyecto) {
         this.proyecto = proyecto;
+    }
+
+    public Date getFechaLimite() {
+        return fechaLimite;
+    }
+
+    public void setFechaLimite(Date fechaLimite) {
+        this.fechaLimite = fechaLimite;
     }
 
     @Override

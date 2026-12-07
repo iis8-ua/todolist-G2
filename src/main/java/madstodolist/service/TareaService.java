@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.modelmapper.ModelMapper;
 
 import java.util.Comparator;
+import java.util.Date;
 import java.util.List;
 
 import java.util.stream.Collectors;
@@ -39,6 +40,11 @@ public class TareaService {
 
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea, ColorTarea color) {
+        return nuevaTareaUsuario(idUsuario, tituloTarea, color, null);
+    }
+
+    @Transactional
+    public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea, ColorTarea color, Date fechaLimite) {
         logger.debug("Añadiendo tarea " + tituloTarea + " al usuario " + idUsuario);
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
         if (usuario == null) {
@@ -46,6 +52,7 @@ public class TareaService {
         }
         Tarea tarea = new Tarea(usuario, tituloTarea);
         tarea.setColor(color);
+        tarea.setFechaLimite(fechaLimite);
         tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }
@@ -117,6 +124,12 @@ public class TareaService {
     @Transactional
     public TareaData modificaTarea(Long idTarea, String nuevoTitulo, Prioridad nuevaPrioridad, Estado nuevoEstado,
             ColorTarea nuevoColor) {
+        return modificaTarea(idTarea, nuevoTitulo, nuevaPrioridad, nuevoEstado, nuevoColor, null, false);
+    }
+
+    @Transactional
+    public TareaData modificaTarea(Long idTarea, String nuevoTitulo, Prioridad nuevaPrioridad, Estado nuevoEstado,
+            ColorTarea nuevoColor, Date fechaLimite, boolean actualizarFechaLimite) {
         logger.debug("Modificando tarea " + idTarea + " - " + nuevoTitulo);
         Tarea tarea = findTareaOrThrow(idTarea);
         tarea.setTitulo(nuevoTitulo);
@@ -125,6 +138,9 @@ public class TareaService {
             tarea.setEstado(nuevoEstado);
         }
         tarea.setColor(nuevoColor);
+        if (actualizarFechaLimite) {
+            tarea.setFechaLimite(fechaLimite);
+        }
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }
