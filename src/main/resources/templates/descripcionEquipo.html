@@ -11,6 +11,9 @@
 <div class="container py-4">
 
     <div class="page-header">
+        <img class="team-logo team-logo-lg"
+             th:src="${!#strings.isEmpty(equipo.imagen)} ? @{/imagenes/{nombre}(nombre=${equipo.imagen})} : @{/img/equipo.svg}"
+             th:alt="'Imagen de ' + ${equipo.nombre}">
         <h2 th:text="'Equipo: ' + ${equipo.nombre}">Equipo</h2>
         <p class="page-subtitle mb-0">Consulta los datos del equipo y sus miembros.</p>
     </div>
@@ -66,7 +69,14 @@
                 <tbody>
                 <tr th:each="usuario : ${usuarios}">
                     <td class="col-id" th:text="${usuario.id}"></td>
-                    <td th:text="${usuario.email}"></td>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <img class="avatar avatar-sm mr-2"
+                                 th:src="${!#strings.isEmpty(usuario.imagen)} ? @{/imagenes/{nombre}(nombre=${usuario.imagen})} : @{/img/avatar-usuario.svg}"
+                                 th:alt="'Imagen de ' + ${usuario.email}">
+                            <span th:text="${usuario.email}"></span>
+                        </div>
+                    </td>
                     <td th:text="${usuario.nombre}"></td>
                     <td th:text="${equipo.creadorId != null and usuario.id == equipo.creadorId ? 'Administrador' : 'Miembro'}"></td>
                     <td th:if="${puedeGestionar}">

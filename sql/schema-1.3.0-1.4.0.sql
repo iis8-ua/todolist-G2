@@ -1,3 +1,8 @@
+ALTER TABLE public.usuarios
+    ADD COLUMN imagen character varying(255);
+
+ALTER TABLE public.equipos
+    ADD COLUMN imagen character varying(255);
 ALTER TABLE public.tareas
 ADD COLUMN estado character varying(20) NOT NULL DEFAULT 'TODO';
 

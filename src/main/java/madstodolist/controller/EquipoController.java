@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -30,8 +31,6 @@ public class EquipoController {
     @Autowired
     ManagerUserSession managerUserSession;
 
-    //esto lo que hace es comprobar si el usuario ha hecho el login
-    //igual que el de la tarea
     private UsuarioData comprobarUsuarioLogeado() {
         Long idUsuarioLogeado = managerUserSession.usuarioLogeado();
         if (idUsuarioLogeado == null) {
@@ -40,7 +39,6 @@ public class EquipoController {
         return usuarioService.findById(idUsuarioLogeado);
     }
 
-    //igual que para los usuarios pero para ver si es admin
     private UsuarioData comprobarAdministrador() {
         UsuarioData usuarioLogueado = comprobarUsuarioLogeado();
         if (!usuarioService.esAdministrador(usuarioLogueado.getId())) {
@@ -62,14 +60,15 @@ public class EquipoController {
         return usuarioLogueado;
     }
 
-    //lista todos los equipos ordenados por nombre
     @GetMapping("/equipos")
     public String listadoEquipos(Model model) {
         UsuarioData usuarioLogueado = comprobarUsuarioLogeado();
         List<EquipoData> equipos = equipoService.findAllOrdenadoPorNombre();
 
-        //lista con todos los usuarios del equipo, solo ids
-        List<Long> idsEquiposUsuario = equipoService.equiposUsuario(usuarioLogueado.getId()).stream().map(EquipoData::getId).collect(Collectors.toList());
+        List<Long> idsEquiposUsuario = equipoService.equiposUsuario(usuarioLogueado.getId())
+                .stream()
+                .map(EquipoData::getId)
+                .collect(Collectors.toList());
         boolean puedeGestionarAlgunEquipo = usuarioLogueado.isAdministrador()
                 || equipos.stream().anyMatch(e -> e.getCreadorId() != null && e.getCreadorId().equals(usuarioLogueado.getId()));
 
@@ -81,31 +80,35 @@ public class EquipoController {
     }
 
     @GetMapping("/equipos/nueva")
-    //manda a crear un equipo
     public String formNuevoEquipo(Model model) {
         UsuarioData usuarioLogueado = comprobarUsuarioLogeado();
         model.addAttribute("usuarioLogueado", usuarioLogueado);
         model.addAttribute("equipoData", new EquipoData());
+
         return "formNuevoEquipo";
     }
 
     @PostMapping("/equipos/nueva")
-    public String nuevoEquipo(@ModelAttribute EquipoData equipoData, Model model, RedirectAttributes flash) {
+    public String nuevoEquipo(@ModelAttribute EquipoData equipoData,
+                              @RequestParam(value = "archivoImagen", required = false) MultipartFile archivoImagen,
+                              Model model,
+                              RedirectAttributes flash) {
+
         UsuarioData usuarioLogueado = comprobarUsuarioLogeado();
+
         try {
-            equipoService.crearEquipo(equipoData.getNombre(), usuarioLogueado.getId());
+            equipoService.crearEquipo(equipoData.getNombre(), usuarioLogueado.getId(), archivoImagen);
         } catch (EquipoServiceException e) {
             model.addAttribute("usuarioLogueado", usuarioLogueado);
+            model.addAttribute("equipoData", equipoData);
             model.addAttribute("error", e.getMessage());
             return "formNuevoEquipo";
         }
 
-        //el mensaje que aparece abajo al confirmar
         flash.addFlashAttribute("mensaje", "Equipo creado correctamente");
         return "redirect:/equipos";
     }
 
-    //datos del equipo y los usuarios de este
     @GetMapping("/equipos/{id}")
     public String descripcionEquipo(@PathVariable(value = "id") Long idEquipo, Model model) {
         UsuarioData usuarioLogueado = comprobarUsuarioLogeado();
@@ -113,9 +116,7 @@ public class EquipoController {
         EquipoData equipo = equipoService.recuperarEquipo(idEquipo);
         List<UsuarioData> usuarios = equipoService.usuariosEquipo(idEquipo);
 
-        // para que salga en el detalle del equipo el boton de salir o el de unirse luego en la vista
         boolean pertenece = usuarios.stream().anyMatch(usuario -> usuario.getId().equals(usuarioLogueado.getId()));
-
         boolean esCreador = equipo.getCreadorId() != null && equipo.getCreadorId().equals(usuarioLogueado.getId());
         boolean puedeGestionar = equipoService.puedeGestionarEquipo(idEquipo, usuarioLogueado.getId());
 
@@ -129,7 +130,6 @@ public class EquipoController {
     }
 
     @PostMapping("/equipos/{id}/unirse")
-    //añade al usuario al equipo
     public String unirseEquipo(@PathVariable(value = "id") Long idEquipo, RedirectAttributes flash) {
         UsuarioData usuarioLogueado = comprobarUsuarioLogeado();
         try {
@@ -143,7 +143,6 @@ public class EquipoController {
     }
 
     @PostMapping("/equipos/{id}/salir")
-    //elimina al usaurio del equipo
     public String salirEquipo(@PathVariable(value = "id") Long idEquipo, RedirectAttributes flash) {
         UsuarioData usuarioLogueado = comprobarUsuarioLogeado();
         try {
@@ -155,16 +154,15 @@ public class EquipoController {
         return "redirect:/equipos";
     }
 
-    //devuelve la vista para editar el equipo
     @GetMapping("/equipos/{id}/editar")
     public String formEditarEquipo(@PathVariable(value = "id") Long idEquipo, Model model) {
         UsuarioData usuarioLogueado = comprobarGestionEquipo(idEquipo);
 
         EquipoData equipo = equipoService.recuperarEquipo(idEquipo);
-        //se crea el equipo nuevo con los datos para pasarselo al formulario para editar luego
         EquipoData equipoData = new EquipoData();
         equipoData.setId(equipo.getId());
         equipoData.setNombre(equipo.getNombre());
+        equipoData.setImagen(equipo.getImagen());
 
         model.addAttribute("usuarioLogueado", usuarioLogueado);
         model.addAttribute("equipo", equipo);
@@ -172,26 +170,42 @@ public class EquipoController {
         return "formEditarEquipo";
     }
 
-    //va a cambiar el nombre del equipo
     @PostMapping("/equipos/{id}/editar")
-    public String editarEquipo(@PathVariable(value = "id") Long idEquipo, @ModelAttribute EquipoData equipoData, Model model, RedirectAttributes flash) {
+    public String editarEquipo(@PathVariable(value = "id") Long idEquipo,
+                               @ModelAttribute EquipoData equipoData,
+                               @RequestParam(value = "archivoImagen", required = false) MultipartFile archivoImagen,
+                               @RequestParam(value = "eliminarImagen", required = false, defaultValue = "false") boolean eliminarImagen,
+                               Model model,
+                               RedirectAttributes flash) {
+
         UsuarioData usuarioLogueado = comprobarGestionEquipo(idEquipo);
 
         try {
-            equipoService.renombrarEquipo(idEquipo, equipoData.getNombre());
+            equipoService.renombrarEquipo(
+                    idEquipo,
+                    equipoData.getNombre(),
+                    archivoImagen,
+                    eliminarImagen
+            );
+
             flash.addFlashAttribute("mensaje", "Equipo renombrado correctamente");
             return "redirect:/equipos";
-        }
-        catch (EquipoServiceException e) {
+
+        } catch (EquipoServiceException e) {
+            EquipoData equipo = equipoService.recuperarEquipo(idEquipo);
+
             equipoData.setId(idEquipo);
+            equipoData.setImagen(equipo.getImagen());
+
             model.addAttribute("usuarioLogueado", usuarioLogueado);
+            model.addAttribute("equipo", equipo);
             model.addAttribute("equipoData", equipoData);
             model.addAttribute("error", e.getMessage());
+
             return "formEditarEquipo";
         }
     }
 
-    //va a eliminar el equipo
     @DeleteMapping("/equipos/{id}")
     @ResponseBody
     public String eliminarEquipo(@PathVariable(value = "id") Long idEquipo, RedirectAttributes flash) {
@@ -199,8 +213,7 @@ public class EquipoController {
         try {
             equipoService.eliminarEquipo(idEquipo);
             flash.addFlashAttribute("mensaje", "Equipo eliminado correctamente");
-        }
-        catch (EquipoServiceException e) {
+        } catch (EquipoServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
         return "";

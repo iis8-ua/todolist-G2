@@ -15,6 +15,7 @@ public class UsuarioData {
     private boolean bloqueado;
     private boolean confirmado;
 
+    private String imagen;
     // Getters y setters
 
     public Long getId() {
@@ -91,5 +92,12 @@ public class UsuarioData {
 
     public void setConfirmado(boolean confirmado) {
         this.confirmado = confirmado;
+    }
+    public String getImagen() {
+        return imagen;
+    }
+
+    public void setImagen(String imagen) {
+        this.imagen = imagen;
     }
 }
