@@ -27,6 +27,9 @@ public class Usuario implements Serializable {
     private boolean administrador;
     private boolean bloqueado;
 
+    @Column(name = "imagen")
+    private String imagen;
+
     // La relación es lazy por defecto,
     // es necesario acceder a la lista de tareas para que se carguen
     @OneToMany(mappedBy = "usuario")
@@ -140,5 +143,13 @@ public class Usuario implements Serializable {
     public int hashCode() {
         // Generamos un hash basado en los campos obligatorios
         return Objects.hash(email);
+    }
+
+    public String getImagen() {
+        return imagen;
+    }
+
+    public void setImagen(String imagen) {
+        this.imagen = imagen;
     }
 }

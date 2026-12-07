@@ -14,6 +14,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -73,21 +74,27 @@ public class EquipoController {
         UsuarioData usuarioLogueado = comprobarUsuarioLogeado();
         model.addAttribute("usuarioLogueado", usuarioLogueado);
         model.addAttribute("equipoData", new EquipoData());
+
         return "formNuevoEquipo";
     }
 
     @PostMapping("/equipos/nueva")
-    public String nuevoEquipo(@ModelAttribute EquipoData equipoData, Model model, RedirectAttributes flash) {
+    public String nuevoEquipo(@ModelAttribute EquipoData equipoData,
+                              @RequestParam(value = "archivoImagen", required = false) MultipartFile archivoImagen,
+                              Model model,
+                              RedirectAttributes flash) {
+
         UsuarioData usuarioLogueado = comprobarUsuarioLogeado();
+
         try {
-            equipoService.crearEquipo(equipoData.getNombre());
+            equipoService.crearEquipo(equipoData.getNombre(), archivoImagen);
         } catch (EquipoServiceException e) {
             model.addAttribute("usuarioLogueado", usuarioLogueado);
+            model.addAttribute("equipoData", equipoData);
             model.addAttribute("error", e.getMessage());
             return "formNuevoEquipo";
         }
 
-        //el mensaje que aparece abajo al confirmar
         flash.addFlashAttribute("mensaje", "Equipo creado correctamente");
         return "redirect:/equipos";
     }
@@ -147,6 +154,7 @@ public class EquipoController {
         EquipoData equipoData = new EquipoData();
         equipoData.setId(equipo.getId());
         equipoData.setNombre(equipo.getNombre());
+        equipoData.setImagen(equipo.getImagen());
 
         model.addAttribute("usuarioLogueado", usuarioLogueado);
         model.addAttribute("equipo", equipo);
@@ -156,19 +164,37 @@ public class EquipoController {
 
     //va a cambiar el nombre del equipo
     @PostMapping("/equipos/{id}/editar")
-    public String editarEquipo(@PathVariable(value = "id") Long idEquipo, @ModelAttribute EquipoData equipoData, Model model, RedirectAttributes flash) {
+    public String editarEquipo(@PathVariable(value = "id") Long idEquipo,
+                               @ModelAttribute EquipoData equipoData,
+                               @RequestParam(value = "archivoImagen", required = false) MultipartFile archivoImagen,
+                               @RequestParam(value = "eliminarImagen", required = false, defaultValue = "false") boolean eliminarImagen,
+                               Model model,
+                               RedirectAttributes flash) {
+
         UsuarioData usuarioLogueado = comprobarAdministrador();
 
         try {
-            equipoService.renombrarEquipo(idEquipo, equipoData.getNombre());
+            equipoService.renombrarEquipo(
+                    idEquipo,
+                    equipoData.getNombre(),
+                    archivoImagen,
+                    eliminarImagen
+            );
+
             flash.addFlashAttribute("mensaje", "Equipo renombrado correctamente");
             return "redirect:/equipos";
-        }
-        catch (EquipoServiceException e) {
+
+        } catch (EquipoServiceException e) {
+            EquipoData equipo = equipoService.recuperarEquipo(idEquipo);
+
             equipoData.setId(idEquipo);
+            equipoData.setImagen(equipo.getImagen());
+
             model.addAttribute("usuarioLogueado", usuarioLogueado);
+            model.addAttribute("equipo", equipo);
             model.addAttribute("equipoData", equipoData);
             model.addAttribute("error", e.getMessage());
+
             return "formEditarEquipo";
         }
     }

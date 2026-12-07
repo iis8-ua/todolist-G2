@@ -54,10 +54,16 @@
                     <td class="col-id" th:text="${equipo.id}"></td>
 
                     <td>
-                        <a th:href="@{/equipos/{id}(id=${equipo.id})}"
-                           th:text="${equipo.nombre}">
-                            Nombre del equipo
-                        </a>
+                        <div class="d-flex align-items-center">
+                            <img class="team-logo team-logo-sm mr-2"
+                                 th:src="${!#strings.isEmpty(equipo.imagen)} ? @{/imagenes/{nombre}(nombre=${equipo.imagen})} : @{/img/equipo.svg}"
+                                 th:alt="'Imagen de ' + ${equipo.nombre}">
+
+                            <a th:href="@{/equipos/{id}(id=${equipo.id})}"
+                               th:text="${equipo.nombre}">
+                                Nombre del equipo
+                            </a>
+                        </div>
                     </td>
 
                     <td class="col-central">

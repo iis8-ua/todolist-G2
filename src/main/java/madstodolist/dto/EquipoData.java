@@ -5,6 +5,7 @@ import java.util.Objects;
 public class EquipoData {
     private Long id;
     private String nombre;
+    private String imagen;
 
     public void setId(Long id) {
         this.id = id;
@@ -38,5 +39,13 @@ public class EquipoData {
     public int hashCode() {
         // Generamos un hash basado en los campos obligatorios
         return Objects.hash(nombre);
+    }
+
+    public String getImagen() {
+        return imagen;
+    }
+
+    public void setImagen(String imagen) {
+        this.imagen = imagen;
     }
 }

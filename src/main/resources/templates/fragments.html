@@ -73,9 +73,10 @@
                    data-toggle="dropdown"
                    aria-haspopup="true"
                    aria-expanded="false">
-                    <svg class="icono" aria-hidden="true" focusable="false">
-                        <use href="#icono-cuenta"></use>
-                    </svg>
+                    <img class="avatar avatar-navbar"
+                         th:src="${!#strings.isEmpty(usuarioLogueado.imagen)} ? @{/imagenes/{nombre}(nombre=${usuarioLogueado.imagen})} : @{/img/avatar-usuario.svg}"
+                         th:alt="${usuarioLogueado.nombre}">
+
                     <span th:text="${usuarioLogueado.nombre}">Usuario</span>
                 </a>
 
