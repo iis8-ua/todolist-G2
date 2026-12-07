@@ -53,6 +53,7 @@ public class InitDbService {
         Usuario usuario = new Usuario(email);
         usuario.setNombre(nombre);
         usuario.setPassword("123");
+        usuario.setConfirmado(true);
         return usuarioRepository.save(usuario);
     }
 

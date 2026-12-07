@@ -26,6 +26,8 @@ public class Usuario implements Serializable {
     private Date fechaNacimiento;
     private boolean administrador;
     private boolean bloqueado;
+    @Column(name = "confirmado")
+    private boolean confirmado = false;
 
     @Column(name = "imagen")
     private String imagen;
@@ -103,6 +105,14 @@ public class Usuario implements Serializable {
 
     public void setBloqueado(boolean bloqueado) {
         this.bloqueado = bloqueado;
+    }
+
+    public boolean isConfirmado() {
+        return confirmado;
+    }
+
+    public void setConfirmado(boolean confirmado) {
+        this.confirmado = confirmado;
     }
 
     // Getters y setters de la relación

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Reenviar confirmación')"></head>
+
+<body>
+
+<div th:replace="fragments :: iconos"></div>
+
+<div class="auth-wrapper">
+    <div class="auth-card">
+
+        <div class="page-header">
+            <h2>Reenviar confirmación</h2>
+            <p class="page-subtitle mb-0">Introduce tu correo y te enviaremos un nuevo enlace de activación.</p>
+        </div>
+
+        <form method="post" th:action="@{/confirmar/reenviar}">
+            <div class="form-group">
+                <label for="email">Correo electrónico</label>
+                <input id="email" class="form-control" name="email" type="email"
+                       th:value="${emailConfirmacion}" placeholder="Correo electrónico" required/>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Reenviar correo</button>
+            </div>
+
+            <div class="auth-links">
+                <a class="btn btn-link" href="/login">Volver al login</a>
+            </div>
+        </form>
+
+        <div class="alert alert-danger mt-3" th:if="${error != null}" th:text="${error}"></div>
+        <div class="alert alert-success mt-3" th:if="${mensaje != null}" th:text="${mensaje}"></div>
+
+    </div>
+</div>
+
+<div th:replace="fragments::javascript"/>
+
+</body>
+</html>

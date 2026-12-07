@@ -15,6 +15,18 @@
         <p class="page-subtitle mb-0">Organiza tus tareas y mantén al día tus prioridades.</p>
     </div>
 
+    <div class="progreso-tareas">
+        <div class="progress progreso-barra">
+            <div class="progress-bar"
+                 th:classappend="${porcentaje <= 30 ? 'bg-danger' : (porcentaje <= 60 ? 'bg-warning' : 'bg-success')}"
+                 role="progressbar"
+                 th:attr="aria-valuenow=${porcentaje}"
+                 aria-valuemin="0" aria-valuemax="100"
+                 th:style="'width: ' + ${porcentaje} + '%'"></div>
+        </div>
+        <span class="progreso-porcentaje" th:text="${porcentaje} + '%'">0%</span>
+    </div>
+
     <div class="flash-messages">
         <div class="alert alert-success alert-dismissible fade show" role="alert"
              th:if="${!#strings.isEmpty(mensaje)}">

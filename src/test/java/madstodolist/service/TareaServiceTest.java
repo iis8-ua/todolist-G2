@@ -390,4 +390,42 @@ public class TareaServiceTest {
         assertThat(tareas).extracting(TareaData::getTitulo).containsExactly("Tarea combinada");
         assertThat(tareas).extracting(TareaData::getTitulo).contains("Tarea combinada").doesNotContain("Pendiente alta");
     }
+  
+    @Test
+    public void porcentajeTareasCompletadas() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+
+        assertThat(tareaService.porcentajeTareasCompletadas(usuarioId)).isZero();
+
+        tareaService.cambiaEstadoTarea(ids.get("tareaId"), Estado.DONE);
+        assertThat(tareaService.porcentajeTareasCompletadas(usuarioId)).isEqualTo(50);
+
+        tareaService.cambiaEstadoTarea(ids.get("tareaId"), Estado.TODO);
+        tareaService.nuevaTareaUsuario(usuarioId, "Tercera tarea");
+        tareaService.cambiaEstadoTarea(ids.get("tareaId"), Estado.DONE);
+        assertThat(tareaService.porcentajeTareasCompletadas(usuarioId)).isEqualTo(33);
+    }
+
+    @Test
+    public void porcentajeTareasCompletadasSinTareasEsCien() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("sin-tareas@ua");
+        usuario.setPassword("123");
+        Long usuarioId = usuarioService.registrar(usuario).getId();
+
+        assertThat(tareaService.porcentajeTareasCompletadas(usuarioId)).isEqualTo(100);
+    }
+
+    @Test
+    public void porcentajeTareasCompletadasConTodasTerminadasEsCien() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+
+        tareaService.allTareasUsuario(usuarioId).forEach(tarea ->
+                tareaService.cambiaEstadoTarea(tarea.getId(), Estado.DONE));
+
+        assertThat(tareaService.porcentajeTareasCompletadas(usuarioId)).isEqualTo(100);
+    }
+
 }

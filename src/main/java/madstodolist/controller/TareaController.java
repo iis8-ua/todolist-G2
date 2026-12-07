@@ -89,6 +89,7 @@ public class TareaController {
         UsuarioData usuario = usuarioService.findById(idUsuario);
         List<TareaData> tareas = tareaService.allTareasUsuarioFiltradas(idUsuario, estado, prioridad, orden);
         List<ProyectoData> proyectos = proyectoService.findAll();
+        int porcentaje = tareaService.porcentajeTareasCompletadas(idUsuario);
         model.addAttribute("usuario", usuario);
         model.addAttribute("usuarioLogueado", usuario);
         model.addAttribute("tareas", tareas);
@@ -96,6 +97,7 @@ public class TareaController {
         model.addAttribute("estadoSeleccionado", estado);
         model.addAttribute("prioridadSeleccionada", prioridad);
         model.addAttribute("ordenSeleccionado", orden);
+        model.addAttribute("porcentaje", porcentaje);
         return "listaTareas";
     }
 

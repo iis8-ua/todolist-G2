@@ -13,6 +13,8 @@ public class UsuarioData {
     private Date fechaNacimiento;
     private boolean administrador;
     private boolean bloqueado;
+    private boolean confirmado;
+
     private String imagen;
     // Getters y setters
 
@@ -84,6 +86,13 @@ public class UsuarioData {
         return bloqueado;
     }
 
+    public boolean isConfirmado() {
+        return confirmado;
+    }
+
+    public void setConfirmado(boolean confirmado) {
+        this.confirmado = confirmado;
+    }
     public String getImagen() {
         return imagen;
     }
