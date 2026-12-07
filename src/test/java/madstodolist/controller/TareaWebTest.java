@@ -19,6 +19,7 @@ import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Date;
 import java.util.HashMap;
@@ -472,6 +473,11 @@ public class TareaWebTest {
         return Date.from(LocalDate.of(anio, mes, dia).atStartOfDay(ZoneId.systemDefault()).toInstant());
     }
 
+    private Date fechaHora(int anio, int mes, int dia, int hora, int minuto) {
+        return Date.from(LocalDateTime.of(anio, mes, dia, hora, minuto)
+                .atZone(ZoneId.systemDefault()).toInstant());
+    }
+
     private String celdaDia(String html, int dia) {
         java.util.regex.Matcher matcher = java.util.regex.Pattern
                 .compile("(?s)<td[^>]*calendario-dia[^>]*>\\s*<span class=\"calendario-numero\">"
@@ -489,7 +495,7 @@ public class TareaWebTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(allOf(
                         containsString("name=\"fechaLimite\""),
-                        containsString("type=\"date\""))));
+                        containsString("type=\"datetime-local\""))));
     }
 
     @Test
@@ -499,7 +505,7 @@ public class TareaWebTest {
 
         this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
                         .param("titulo", "Entrega con fecha")
-                        .param("fechaLimite", "2026-12-15"))
+                        .param("fechaLimite", "2026-12-15T10:30"))
                 .andExpect(status().is3xxRedirection());
 
         TareaData tarea = tareaService.allTareasUsuario(usuarioId).stream()
@@ -508,7 +514,7 @@ public class TareaWebTest {
         assertThat(tarea.getFechaLimite()).isNotNull();
 
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
-                .andExpect(content().string(containsString("15/12/2026")));
+                .andExpect(content().string(containsString("15/12/2026 10:30")));
 
         String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/calendario")
                         .param("mes", "2026-12"))
@@ -614,7 +620,7 @@ public class TareaWebTest {
         this.mockMvc.perform(post("/tareas/" + tareaMueveId + "/editar")
                         .param("titulo", "Tarea que se mueve")
                         .param("estado", "TODO")
-                        .param("fechaLimite", "2026-12-20"))
+                        .param("fechaLimite", "2026-12-20T09:00"))
                 .andExpect(status().is3xxRedirection());
 
         String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/calendario")
@@ -645,7 +651,7 @@ public class TareaWebTest {
 
         this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
                         .param("titulo", "Tarea con fecha inválida")
-                        .param("fechaLimite", "31-12-2026"))
+                        .param("fechaLimite", "31-12-2026T10:00"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("formNuevaTarea"))
                 .andExpect(content().string(containsString("formato válido")));
@@ -664,7 +670,7 @@ public class TareaWebTest {
         this.mockMvc.perform(post("/tareas/" + tareaId + "/editar")
                         .param("titulo", "Lavar coche")
                         .param("estado", "TODO")
-                        .param("fechaLimite", "2026-13-40"))
+                        .param("fechaLimite", "2026-13-40T10:00"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("formEditarTarea"))
                 .andExpect(content().string(containsString("formato válido")));
@@ -767,5 +773,87 @@ public class TareaWebTest {
                 .andExpect(content().string(allOf(
                         containsString("bg-success"),
                         containsString(">100%</span>"))));
+    }
+
+    @Test
+    public void listadoMuestraFechaYHora() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        tareaService.nuevaTareaUsuario(usuarioId, "Tarea con hora", null, fechaHora(2026, 12, 15, 14, 30));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(allOf(
+                        containsString("Tarea con hora"),
+                        containsString("15/12/2026 14:30"))));
+    }
+
+    @Test
+    public void tareaVencidaSeMuestraMarcada() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        tareaService.nuevaTareaUsuario(usuarioId, "Tarea pasada", null, fechaHora(2020, 1, 1, 10, 0));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(allOf(
+                        containsString("Tarea pasada"),
+                        containsString("Vencida"))));
+    }
+
+    @Test
+    public void tareaFuturaNoSeMuestraVencida() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        tareaService.nuevaTareaUsuario(usuarioId, "Tarea futura", null, fechaHora(2099, 1, 1, 10, 0));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(not(containsString("Vencida"))));
+    }
+
+    @Test
+    public void tareaFinalizadaConFechaPasadaNoSeMuestraVencida() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Tarea pasada terminada", null,
+                fechaHora(2020, 1, 1, 10, 0));
+        tareaService.cambiaEstadoTarea(tarea.getId(), Estado.DONE);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(not(containsString("Vencida"))));
+    }
+
+    @Test
+    public void detalleMuestraFechaYVencida() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Tarea pasada", null,
+                fechaHora(2020, 1, 1, 10, 0));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/tareas/" + tarea.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("01/01/2020 10:00"),
+                        containsString("Vencida"))));
+    }
+
+    @Test
+    public void listadoMuestraOpcionOrdenarPorVencimiento() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(containsString("value=\"VENCIMIENTO\"")));
+    }
+
+    @Test
+    public void fechaLimiteSeMantieneAlRecargar() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        tareaService.nuevaTareaUsuario(usuarioId, "Tarea persistente", null, fechaHora(2026, 12, 15, 14, 30));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(containsString("15/12/2026 14:30")));
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(containsString("15/12/2026 14:30")));
     }
 }
