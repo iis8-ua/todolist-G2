@@ -45,6 +45,9 @@ public class Tarea implements Serializable {
     @Column(length = 20)
     private ColorTarea color = null;
 
+    @Column(nullable = false)
+    private boolean archivada = false;
+
     @OneToMany(mappedBy = "tarea", cascade = CascadeType.ALL, orphanRemoval = true)
     @OnDelete(action = OnDeleteAction.CASCADE)
     private Set<Comentario> comentarios = new HashSet<>();
@@ -100,6 +103,14 @@ public class Tarea implements Serializable {
 
     public void setColor(ColorTarea color) {
         this.color = color;
+    }
+
+    public boolean isArchivada() {
+        return archivada;
+    }
+
+    public void setArchivada(boolean archivada) {
+        this.archivada = archivada;
     }
 
     public Set<Comentario> getComentarios() {

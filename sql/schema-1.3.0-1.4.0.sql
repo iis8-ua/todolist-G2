@@ -81,3 +81,6 @@ ALTER TABLE ONLY public.comentarios
 
 ALTER TABLE ONLY public.comentarios
     ADD CONSTRAINT comentarios_usuario_fkey FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id);
+
+ALTER TABLE public.tareas
+ADD COLUMN IF NOT EXISTS archivada boolean NOT NULL DEFAULT false;

@@ -428,4 +428,74 @@ public class TareaServiceTest {
         assertThat(tareaService.porcentajeTareasCompletadas(usuarioId)).isEqualTo(100);
     }
 
+    @Test
+    public void archivarTareaFinalizada() {
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+        tareaService.cambiaEstadoTarea(tareaId, Estado.DONE);
+
+        TareaData tarea = tareaService.archivaTarea(tareaId);
+
+        assertThat(tarea.isArchivada()).isTrue();
+        assertThat(tareaService.findById(tareaId).isArchivada()).isTrue();
+    }
+
+    @Test
+    public void archivarTareaNoFinalizadaLanzaExcepcion() {
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+
+        assertThatThrownBy(() -> tareaService.archivaTarea(tareaId))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
+    public void desarchivarTarea() {
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+        tareaService.cambiaEstadoTarea(tareaId, Estado.DONE);
+        tareaService.archivaTarea(tareaId);
+
+        TareaData tarea = tareaService.desarchivaTarea(tareaId);
+
+        assertThat(tarea.isArchivada()).isFalse();
+        assertThat(tareaService.findById(tareaId).isArchivada()).isFalse();
+    }
+
+    @Test
+    public void allTareasUsuarioFiltradasExcluyeArchivadas() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long tareaId = ids.get("tareaId");
+        tareaService.cambiaEstadoTarea(tareaId, Estado.DONE);
+        tareaService.archivaTarea(tareaId);
+
+        List<TareaData> tareas = tareaService.allTareasUsuarioFiltradas(
+                ids.get("usuarioId"), null, null, null);
+
+        assertThat(tareas).hasSize(1);
+        assertThat(tareas.get(0).getId()).isNotEqualTo(tareaId);
+    }
+
+    @Test
+    public void allTareasUsuarioArchivadas() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long tareaId = ids.get("tareaId");
+        tareaService.cambiaEstadoTarea(tareaId, Estado.DONE);
+        tareaService.archivaTarea(tareaId);
+
+        List<TareaData> archivadas = tareaService.allTareasUsuarioArchivadas(ids.get("usuarioId"));
+
+        assertThat(archivadas).hasSize(1);
+        assertThat(archivadas.get(0).getId()).isEqualTo(tareaId);
+    }
+
+    @Test
+    public void porcentajeTareasCompletadasExcluyeArchivadas() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long tareaId = ids.get("tareaId");
+        tareaService.cambiaEstadoTarea(tareaId, Estado.DONE);
+        tareaService.archivaTarea(tareaId);
+
+        int porcentaje = tareaService.porcentajeTareasCompletadas(ids.get("usuarioId"));
+
+        assertThat(porcentaje).isZero();
+    }
+
 }
