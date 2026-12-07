@@ -6,6 +6,7 @@ import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.ColorTarea;
 import madstodolist.model.Estado;
+import madstodolist.model.Prioridad;
 import madstodolist.service.ProyectoService;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
@@ -462,5 +463,59 @@ public class TareaWebTest {
 
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
                 .andExpect(content().string(containsString("color-morado")));
+    }
+
+    @Test
+    public void listadoFiltraPorPrioridad() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        TareaData alta = tareaService.nuevaTareaUsuario(usuarioId, "Tarea alta");
+        tareaService.modificaTarea(alta.getId(), "Tarea alta", Prioridad.ALTO, Estado.TODO, null);
+
+        TareaData baja = tareaService.nuevaTareaUsuario(usuarioId, "Tarea baja");
+        tareaService.modificaTarea(baja.getId(), "Tarea baja", Prioridad.BAJO, Estado.TODO, null);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas")
+                        .param("prioridad", "ALTO"))
+                .andExpect(content().string(containsString("Tarea alta")))
+                .andExpect(content().string(not(containsString("Tarea baja"))));
+    }
+
+    @Test
+    public void listadoOrdenaPorTitulo() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        tareaService.nuevaTareaUsuario(usuarioId, "Zeta");
+        tareaService.nuevaTareaUsuario(usuarioId, "Alfa");
+
+        String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas")
+                        .param("orden", "TITULO")).andReturn().getResponse().getContentAsString();
+
+        assertThat(html.indexOf("Alfa")).isLessThan(html.indexOf("Zeta"));
+    }
+
+    @Test
+    public void listadoCombinaEstadoYPrioridad() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Tarea combinada");
+        tareaService.modificaTarea(tarea.getId(), "Tarea combinada", Prioridad.ALTO, Estado.IN_PROGRESS, null);
+
+        TareaData baja = tareaService.nuevaTareaUsuario(usuarioId, "Baja en progreso");
+        tareaService.modificaTarea(baja.getId(), "Baja en progreso", Prioridad.BAJO, Estado.IN_PROGRESS, null);
+
+        TareaData pendiente = tareaService.nuevaTareaUsuario(usuarioId, "Pendiente alta");
+        tareaService.modificaTarea(pendiente.getId(), "Pendiente alta", Prioridad.ALTO, Estado.TODO, null);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas")
+                        .param("estado", "IN_PROGRESS")
+                        .param("prioridad", "ALTO"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Tarea combinada")))
+                .andExpect(content().string(not(containsString("Baja en progreso"))))
+                .andExpect(content().string(not(containsString("Pendiente alta"))));
     }
 }
