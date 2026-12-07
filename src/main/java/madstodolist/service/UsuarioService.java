@@ -9,6 +9,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+import java.util.Objects;
 
 import java.util.ArrayList;
 import java.util.Date;
@@ -26,6 +28,8 @@ public class UsuarioService {
     private UsuarioRepository usuarioRepository;
     @Autowired
     private ModelMapper modelMapper;
+    @Autowired
+    private AlmacenImagenesService almacenImagenesService;
 
     @Transactional(readOnly = true)
     public LoginStatus login(String eMail, String password) {
@@ -65,6 +69,13 @@ public class UsuarioService {
 
     @Transactional
     public UsuarioData actualizarPerfil(Long idUsuario, String email, String nombre, Date fechaNacimiento) {
+        return actualizarPerfil(idUsuario, email, nombre, fechaNacimiento, null, false);
+    }
+
+    @Transactional
+    public UsuarioData actualizarPerfil(Long idUsuario, String email, String nombre, Date fechaNacimiento,
+                                        MultipartFile archivoImagen, boolean eliminarImagen) {
+
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
 
         if (usuario == null) {
@@ -77,14 +88,41 @@ public class UsuarioService {
 
         String emailNormalizado = email.trim();
         Usuario usuarioConEmail = usuarioRepository.findByEmail(emailNormalizado).orElse(null);
+
         if (usuarioConEmail != null && !usuarioConEmail.getId().equals(idUsuario)) {
             throw new UsuarioServiceException("El correo " + emailNormalizado + " ya está registrado");
+        }
+
+        String imagenAnterior = usuario.getImagen();
+        String imagenNueva = imagenAnterior;
+
+        try {
+            if (archivoImagen != null && !archivoImagen.isEmpty()) {
+                imagenNueva = almacenImagenesService.guardar(archivoImagen);
+            } else if (eliminarImagen) {
+                imagenNueva = null;
+            }
+        } catch (ImagenServiceException e) {
+            throw new UsuarioServiceException(e.getMessage());
         }
 
         usuario.setEmail(emailNormalizado);
         usuario.setNombre(nombre);
         usuario.setFechaNacimiento(fechaNacimiento);
-        usuario = usuarioRepository.save(usuario);
+        usuario.setImagen(imagenNueva);
+
+        try {
+            usuario = usuarioRepository.save(usuario);
+        } catch (RuntimeException e) {
+            if (!Objects.equals(imagenAnterior, imagenNueva)) {
+                almacenImagenesService.eliminar(imagenNueva);
+            }
+            throw e;
+        }
+
+        if (!Objects.equals(imagenAnterior, imagenNueva)) {
+            almacenImagenesService.eliminar(imagenAnterior);
+        }
 
         return modelMapper.map(usuario, UsuarioData.class);
     }

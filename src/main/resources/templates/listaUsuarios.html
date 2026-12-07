@@ -29,7 +29,14 @@
                 <tbody>
                 <tr th:each="usuario : ${usuarios}">
                     <td class="col-id" th:text="${usuario.id}"></td>
-                    <td th:text="${usuario.email}"></td>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <img class="avatar avatar-sm mr-2"
+                                 th:src="${!#strings.isEmpty(usuario.imagen)} ? @{/imagenes/{nombre}(nombre=${usuario.imagen})} : @{/img/avatar-usuario.svg}"
+                                 th:alt="'Imagen de ' + ${usuario.email}">
+                            <span th:text="${usuario.email}"></span>
+                        </div>
+                    </td>
                     <td class="col-central">
                         <div class="table-actions">
                             <a class="btn btn-primary btn-xs"

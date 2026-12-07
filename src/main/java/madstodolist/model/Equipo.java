@@ -18,6 +18,8 @@ public class Equipo implements Serializable{
     private Long id;
     @NotNull
     private String nombre;
+    @Column(name = "imagen")
+    private String imagen;
 
     @ManyToOne
     @JoinColumn(name = "creador_id")
@@ -95,5 +97,13 @@ public class Equipo implements Serializable{
     @Override
     public int hashCode() {
         return Objects.hash(nombre);
+    }
+
+    public String getImagen() {
+        return imagen;
+    }
+
+    public void setImagen(String imagen) {
+        this.imagen = imagen;
     }
 }

@@ -19,6 +19,8 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import javax.validation.Valid;
 import java.util.List;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 
 @Controller
 public class UsuarioController {
@@ -132,7 +134,13 @@ public class UsuarioController {
     }
 
     @PostMapping("/cuenta/editar")
-    public String editarPerfil(@Valid @ModelAttribute PerfilData perfilData, BindingResult result, Model model, RedirectAttributes flash) {
+    public String editarPerfil(@Valid @ModelAttribute PerfilData perfilData,
+                               BindingResult result,
+                               @RequestParam(value = "archivoImagen", required = false) MultipartFile archivoImagen,
+                               @RequestParam(value = "eliminarImagen", required = false, defaultValue = "false") boolean eliminarImagen,
+                               Model model,
+                               RedirectAttributes flash) {
+
         Long idUsuario = managerUserSession.usuarioLogeado();
 
         if (idUsuario == null) {
@@ -144,13 +152,20 @@ public class UsuarioController {
             return "redirect:/login";
         }
 
-        if (result.hasErrors()) { //si la validacion de pefilData tuvo errores para no actualizar pero seguir mostranndo la plantilla de editar perfil
+        if (result.hasErrors()) {
             model.addAttribute("usuarioLogueado", usuario);
             return "formEditarPerfil";
         }
 
         try {
-            usuarioService.actualizarPerfil(idUsuario, perfilData.getEmail(), perfilData.getNombre(), perfilData.getFechaNacimiento());
+            usuarioService.actualizarPerfil(
+                    idUsuario,
+                    perfilData.getEmail(),
+                    perfilData.getNombre(),
+                    perfilData.getFechaNacimiento(),
+                    archivoImagen,
+                    eliminarImagen
+            );
         } catch (UsuarioServiceException e) {
             model.addAttribute("usuarioLogueado", usuario);
             model.addAttribute("error", e.getMessage());
