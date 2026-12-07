@@ -306,6 +306,92 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void filtrarTareasPorPrioridadAlta() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        TareaData alta = tareaService.nuevaTareaUsuario(usuarioId, "Tarea alta");
+        tareaService.modificaTarea(alta.getId(), "Tarea alta", Prioridad.ALTO, Estado.TODO, null);
+
+        List<TareaData> tareas = tareaService.allTareasUsuarioFiltradas(usuarioId, null, "ALTO", "ID");
+
+        assertThat(tareas).extracting(TareaData::getTitulo).contains("Tarea alta");
+    }
+
+    @Test
+    public void filtrarTareasSinPrioridad() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        TareaData conPrioridad = tareaService.nuevaTareaUsuario(usuarioId, "Con prioridad");
+        tareaService.modificaTarea(conPrioridad.getId(), "Con prioridad", Prioridad.ALTO, Estado.TODO, null);
+
+        List<TareaData> tareas = tareaService.allTareasUsuarioFiltradas(usuarioId, null, "SIN_PRIORIDAD", "ID");
+
+        assertThat(tareas).extracting(TareaData::getTitulo)
+                .contains("Lavar coche", "Renovar DNI")
+                .doesNotContain("Con prioridad");
+    }
+
+    @Test
+    public void ordenarTareasPorPrioridad() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        TareaData baja = tareaService.nuevaTareaUsuario(usuarioId, "Baja");
+        tareaService.modificaTarea(baja.getId(), "Baja", Prioridad.BAJO, Estado.TODO, null);
+
+        TareaData media = tareaService.nuevaTareaUsuario(usuarioId, "Media");
+        tareaService.modificaTarea(media.getId(), "Media", Prioridad.MEDIO, Estado.TODO, null);
+
+        TareaData alta = tareaService.nuevaTareaUsuario(usuarioId, "Alta");
+        tareaService.modificaTarea(alta.getId(), "Alta", Prioridad.ALTO, Estado.TODO, null);
+
+        TareaData critica = tareaService.nuevaTareaUsuario(usuarioId, "Crítica");
+        tareaService.modificaTarea(critica.getId(), "Crítica", Prioridad.CRITICO, Estado.TODO, null);
+
+        List<TareaData> tareas = tareaService.allTareasUsuarioFiltradas(
+                usuarioId, null, null, "PRIORIDAD");
+
+        assertThat(tareas.get(0).getPrioridad()).isEqualTo(Prioridad.CRITICO);
+        assertThat(tareas.get(1).getPrioridad()).isEqualTo(Prioridad.ALTO);
+        assertThat(tareas.get(2).getPrioridad()).isEqualTo(Prioridad.MEDIO);
+        assertThat(tareas.get(3).getPrioridad()).isEqualTo(Prioridad.BAJO);
+        assertThat(tareas.get(4).getPrioridad()).isNull();
+        assertThat(tareas.get(5).getPrioridad()).isNull();
+    }
+
+    @Test
+    public void ordenarTareasPorTituloEId() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        tareaService.nuevaTareaUsuario(usuarioId, "Zeta");
+        tareaService.nuevaTareaUsuario(usuarioId, "Alfa");
+
+        List<TareaData> porTitulo = tareaService.allTareasUsuarioFiltradas(usuarioId, null, null, "TITULO");
+        assertThat(porTitulo).extracting(TareaData::getTitulo).containsExactly("Alfa", "Lavar coche", "Renovar DNI", "Zeta");
+
+        List<TareaData> porId = tareaService.allTareasUsuarioFiltradas(usuarioId, null, null, "ID");
+        assertThat(porId).extracting(TareaData::getId).isSorted();
+    }
+
+    @Test
+    public void combinarEstadoPrioridadYOrden() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        TareaData alta = tareaService.nuevaTareaUsuario(usuarioId, "Tarea combinada");
+        tareaService.modificaTarea(alta.getId(), "Tarea combinada", Prioridad.ALTO, Estado.IN_PROGRESS, null);
+
+        TareaData baja = tareaService.nuevaTareaUsuario(usuarioId, "Otra en progreso");
+        tareaService.modificaTarea(baja.getId(), "Otra en progreso", Prioridad.BAJO, Estado.IN_PROGRESS, null);
+
+        TareaData pendienteAlta = tareaService.nuevaTareaUsuario(usuarioId, "Pendiente alta");
+        tareaService.modificaTarea(pendienteAlta.getId(), "Pendiente alta", Prioridad.ALTO, Estado.TODO, null);
+
+        List<TareaData> tareas = tareaService.allTareasUsuarioFiltradas(usuarioId, Estado.IN_PROGRESS, "ALTO", "TITULO");
+
+        assertThat(tareas).extracting(TareaData::getTitulo).containsExactly("Tarea combinada");
+        assertThat(tareas).extracting(TareaData::getTitulo).contains("Tarea combinada").doesNotContain("Pendiente alta");
+    }
+  
+    @Test
     public void porcentajeTareasCompletadas() {
         Map<String, Long> ids = addUsuarioTareasBD();
         Long usuarioId = ids.get("usuarioId");

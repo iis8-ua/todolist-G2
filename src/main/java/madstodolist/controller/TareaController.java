@@ -80,15 +80,14 @@ public class TareaController {
 
     @GetMapping("/usuarios/{id}/tareas")
     public String listadoTareas(@PathVariable(value = "id") Long idUsuario,
-            @RequestParam(value = "estado", required = false) Estado estado,
-            Model model, HttpSession session) {
+                                @RequestParam(value = "estado", required = false) Estado estado,
+                                @RequestParam(value = "prioridad", required = false) String prioridad,
+                                @RequestParam(value = "orden", required = false) String orden ,Model model,  HttpSession session){
 
         comprobarUsuarioLogeado(idUsuario);
 
         UsuarioData usuario = usuarioService.findById(idUsuario);
-        List<TareaData> tareas = estado == null
-                ? tareaService.allTareasUsuario(idUsuario)
-                : tareaService.allTareasUsuarioPorEstado(idUsuario, estado);
+        List<TareaData> tareas = tareaService.allTareasUsuarioFiltradas(idUsuario, estado, prioridad, orden);
         List<ProyectoData> proyectos = proyectoService.findAll();
         int porcentaje = tareaService.porcentajeTareasCompletadas(idUsuario);
         model.addAttribute("usuario", usuario);
@@ -96,6 +95,8 @@ public class TareaController {
         model.addAttribute("tareas", tareas);
         model.addAttribute("proyectos", proyectos);
         model.addAttribute("estadoSeleccionado", estado);
+        model.addAttribute("prioridadSeleccionada", prioridad);
+        model.addAttribute("ordenSeleccionado", orden);
         model.addAttribute("porcentaje", porcentaje);
         return "listaTareas";
     }
