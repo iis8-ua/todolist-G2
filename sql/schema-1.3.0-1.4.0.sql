@@ -1,6 +1,9 @@
 ALTER TABLE public.tareas
 ADD COLUMN estado character varying(20) NOT NULL DEFAULT 'TODO';
 
+ALTER TABLE public.tareas
+ADD COLUMN IF NOT EXISTS color character varying(20);
+
 ALTER TABLE public.equipos
 ADD COLUMN IF NOT EXISTS creador_id bigint;
 
