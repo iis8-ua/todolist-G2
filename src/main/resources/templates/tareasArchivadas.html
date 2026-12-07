@@ -51,10 +51,7 @@
                     th:classappend="${tarea.color != null ? 'fila-color-' + #strings.toLowerCase(tarea.color.name()) : ''}">
                     <td class="col-id" th:text="${tarea.id}"></td>
                     <td>
-                        <span class="color-dot" th:if="${tarea.color != null}"
-                              th:classappend="${'color-' + #strings.toLowerCase(tarea.color.name())}"></span>
-                        <span th:classappend="${tarea.estado.name() == 'DONE' ? 'tarea-finalizada' : ''}"
-                              th:text="${tarea.titulo}"></span>
+                        <span th:replace="fragments :: tituloTarea(tarea=${tarea})"></span>
                     </td>
                     <td>
                         <span th:if="${tarea.proyecto != null}" th:text="${tarea.proyecto.nombre}">Proyecto</span>
@@ -62,9 +59,7 @@
                     </td>
                     <td class="col-central" th:text="${tarea.prioridad}"></td>
                     <td class="col-central">
-                        <span class="badge"
-                              th:classappend="${'estado-' + #strings.replace(#strings.toLowerCase(tarea.estado.name()), '_', '-')}"
-                              th:text="${#messages.msg('estado.' + tarea.estado.name())}">Estado</span>
+                        <span th:replace="fragments :: badgeEstado(estado=${tarea.estado})"></span>
                     </td>
                     <td class="col-central">
                         <form method="post" th:action="@{/tareas/{id}/desarchivar(id=${tarea.id})}">

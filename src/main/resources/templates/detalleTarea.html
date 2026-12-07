@@ -12,9 +12,7 @@
 
     <div class="page-header">
         <h2>
-            <span class="color-dot" th:if="${tarea.color != null}"
-                  th:classappend="${'color-' + #strings.toLowerCase(tarea.color.name())}"></span>
-            <span th:text="${tarea.titulo}">Tarea</span>
+            <span th:replace="fragments :: tituloTarea(tarea=${tarea})"></span>
         </h2>
         <p class="page-subtitle mb-0">Consulta los datos de la tarea y sus comentarios.</p>
     </div>
@@ -44,9 +42,7 @@
 
             <dt class="col-sm-4">Estado</dt>
             <dd class="col-sm-8">
-                <span class="badge"
-                      th:classappend="${'estado-' + #strings.replace(#strings.toLowerCase(tarea.estado.name()), '_', '-')}"
-                      th:text="${#messages.msg('estado.' + tarea.estado.name())}">Estado</span>
+                <span th:replace="fragments :: badgeEstado(estado=${tarea.estado})"></span>
             </dd>
 
             <dt class="col-sm-4">Proyecto</dt>

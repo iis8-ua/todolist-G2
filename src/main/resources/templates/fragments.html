@@ -220,4 +220,15 @@
     </form>
 </div>
 
+<span th:fragment="badgeEstado(estado)" class="badge"
+      th:classappend="${'estado-' + #strings.replace(#strings.toLowerCase(estado.name()), '_', '-')}"
+      th:text="${#messages.msg('estado.' + estado.name())}">Estado</span>
+
+<span th:fragment="tituloTarea(tarea)">
+    <span class="color-dot" th:if="${tarea.color != null}"
+          th:classappend="${'color-' + #strings.toLowerCase(tarea.color.name())}"></span>
+    <span th:classappend="${tarea.estado.name() == 'DONE' ? 'tarea-finalizada' : ''}"
+          th:text="${tarea.titulo}"></span>
+</span>
+
 </html>
