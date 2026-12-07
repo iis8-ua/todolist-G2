@@ -317,4 +317,18 @@ public class TareaServiceTest {
         assertThat(tareas).extracting(TareaData::getTitulo).contains("Tarea alta");
     }
 
+    @Test
+    public void filtrarTareasSinPrioridad() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        TareaData conPrioridad = tareaService.nuevaTareaUsuario(usuarioId, "Con prioridad");
+        tareaService.modificaTarea(conPrioridad.getId(), "Con prioridad", Prioridad.ALTO, Estado.TODO, null);
+
+        List<TareaData> tareas = tareaService.allTareasUsuarioFiltradas(usuarioId, null, "SIN_PRIORIDAD", "ID");
+
+        assertThat(tareas).extracting(TareaData::getTitulo)
+                .contains("Lavar coche", "Renovar DNI")
+                .doesNotContain("Con prioridad");
+    }
+
 }
