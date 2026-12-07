@@ -98,7 +98,7 @@ public class EquipoController {
 
         try {
             // Asegúrate de tener este método combinado en EquipoService
-            equipoService.crearEquipo(equipoData.getNombre(), archivoImagen, usuarioLogueado.getId());
+            equipoService.crearEquipo(equipoData.getNombre(), archivoImagen, usuarioLogueado.getId(),archivoImagen);
         } catch (EquipoServiceException e) {
             model.addAttribute("usuarioLogueado", usuarioLogueado);
             model.addAttribute("equipoData", equipoData);
