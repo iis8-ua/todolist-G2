@@ -3,6 +3,7 @@ package madstodolist.dto;
 import java.io.Serializable;
 import java.util.Objects;
 
+import madstodolist.model.ColorTarea;
 import madstodolist.model.Estado;
 import madstodolist.model.Prioridad;
 
@@ -17,6 +18,7 @@ public class TareaData implements Serializable {
     private ProyectoData proyecto;
     private Prioridad prioridad = null;
     private Estado estado = Estado.TODO;
+    private ColorTarea color = null;
 
     // Getters y setters
 
@@ -50,6 +52,14 @@ public class TareaData implements Serializable {
 
     public void setEstado(Estado estado) {
         this.estado = estado;
+    }
+
+    public ColorTarea getColor() {
+        return color;
+    }
+
+    public void setColor(ColorTarea color) {
+        this.color = color;
     }
 
     public Long getUsuarioId() {

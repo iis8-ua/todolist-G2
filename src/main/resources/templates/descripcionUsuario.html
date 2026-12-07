@@ -15,6 +15,12 @@
         <p class="page-subtitle mb-0">Datos de la cuenta seleccionada.</p>
     </div>
 
+    <div class="text-center mb-3">
+        <img class="avatar avatar-lg"
+             th:src="${!#strings.isEmpty(usuario.imagen)} ? @{/imagenes/{nombre}(nombre=${usuario.imagen})} : @{/img/avatar-usuario.svg}"
+             th:alt="'Imagen de ' + ${usuario.nombre}">
+    </div>
+
     <div class="panel info-card">
         <dl class="row info-list mb-0">
             <dt class="col-sm-4">Identificador</dt>

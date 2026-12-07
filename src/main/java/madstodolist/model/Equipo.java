@@ -18,6 +18,12 @@ public class Equipo implements Serializable{
     private Long id;
     @NotNull
     private String nombre;
+    @Column(name = "imagen")
+    private String imagen;
+
+    @ManyToOne
+    @JoinColumn(name = "creador_id")
+    private Usuario creador;
 
     // Declaramos el tipo de recuperación como LAZY.
     // No haría falta porque es el tipo por defecto en una
@@ -61,6 +67,14 @@ public class Equipo implements Serializable{
         return usuarios;
     }
 
+    public Usuario getCreador() {
+        return creador;
+    }
+
+    public void setCreador(Usuario creador) {
+        this.creador = creador;
+    }
+
     public void addUsuario(Usuario usuario) {
         // Hay que actualiar ambas colecciones, porque
         // JPA/Hibernate no lo hace automáticamente
@@ -83,5 +97,13 @@ public class Equipo implements Serializable{
     @Override
     public int hashCode() {
         return Objects.hash(nombre);
+    }
+
+    public String getImagen() {
+        return imagen;
+    }
+
+    public void setImagen(String imagen) {
+        this.imagen = imagen;
     }
 }

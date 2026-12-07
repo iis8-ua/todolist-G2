@@ -6,6 +6,7 @@ import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.dto.ProyectoData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.ColorTarea;
 import madstodolist.model.Estado;
 import madstodolist.service.ProyectoService;
 import madstodolist.service.TareaService;
@@ -61,6 +62,7 @@ public class TareaController {
         UsuarioData usuario = usuarioService.findById(idUsuario);
         model.addAttribute("usuario", usuario);
         model.addAttribute("usuarioLogueado", usuario);
+        model.addAttribute("colores", ColorTarea.values());
         return "formNuevaTarea";
     }
 
@@ -71,7 +73,7 @@ public class TareaController {
 
         comprobarUsuarioLogeado(idUsuario);
 
-        tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo());
+        tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo(), tareaData.getColor());
         flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
         return "redirect:/usuarios/" + idUsuario + "/tareas";
     }
@@ -106,9 +108,11 @@ public class TareaController {
 
         model.addAttribute("usuarioLogueado", usuarioLogueado);
         model.addAttribute("tarea", tarea);
+        model.addAttribute("colores", ColorTarea.values());
         tareaData.setTitulo(tarea.getTitulo());
         tareaData.setPrioridad(tarea.getPrioridad());
         tareaData.setEstado(tarea.getEstado());
+        tareaData.setColor(tarea.getColor());
         return "formEditarTarea";
     }
 
@@ -117,7 +121,8 @@ public class TareaController {
             Model model, RedirectAttributes flash, HttpSession session) {
         TareaData tarea = comprobarTareaDeUsuario(idTarea);
 
-        tareaService.modificaTarea(idTarea, tareaData.getTitulo(), tareaData.getPrioridad(), tareaData.getEstado());
+        tareaService.modificaTarea(idTarea, tareaData.getTitulo(), tareaData.getPrioridad(), tareaData.getEstado(),
+                tareaData.getColor());
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }

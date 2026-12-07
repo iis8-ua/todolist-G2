@@ -1,6 +1,7 @@
 package madstodolist.repository;
 
 
+import madstodolist.model.ColorTarea;
 import madstodolist.model.Estado;
 import madstodolist.model.Tarea;
 import madstodolist.model.Usuario;
@@ -55,6 +56,15 @@ public class TareaTest {
         Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
 
         assertThat(tarea.getEstado()).isEqualTo(Estado.TODO);
+    }
+
+    @Test
+    public void tareaNuevaNoTieneColor() {
+        Usuario usuario = new Usuario("juan.gutierrez@gmail.com");
+
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+
+        assertThat(tarea.getColor()).isNull();
     }
 
     @Test
@@ -284,5 +294,37 @@ public class TareaTest {
 
         Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
         assertThat(tareaBD.getEstado()).isEqualTo(Estado.IN_PROGRESS);
+    }
+
+    @Test
+    @Transactional
+    public void tareaSeGuardaEnBDConColor() {
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+        tarea.setColor(ColorTarea.AZUL);
+        tareaRepository.save(tarea);
+
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+
+        assertThat(tareaBD.getColor()).isEqualTo(ColorTarea.AZUL);
+    }
+
+    @Test
+    @Transactional
+    public void quitarColorDeTareaSePersisteEnBD() {
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+        tarea.setColor(ColorTarea.VERDE);
+        tareaRepository.save(tarea);
+
+        tarea.setColor(null);
+        tareaRepository.save(tarea);
+
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+        assertThat(tareaBD.getColor()).isNull();
     }
 }

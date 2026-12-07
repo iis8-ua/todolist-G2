@@ -13,7 +13,7 @@ public class UsuarioData {
     private Date fechaNacimiento;
     private boolean administrador;
     private boolean bloqueado;
-
+    private String imagen;
     // Getters y setters
 
     public Long getId() {
@@ -82,5 +82,13 @@ public class UsuarioData {
 
     public boolean isBloqueado() {
         return bloqueado;
+    }
+
+    public String getImagen() {
+        return imagen;
+    }
+
+    public void setImagen(String imagen) {
+        this.imagen = imagen;
     }
 }

@@ -43,7 +43,7 @@
                     <th>Nombre</th>
                     <th class="col-central">Miembros</th>
                     <th class="col-central">Participación</th>
-                    <th class="col-central" th:if="${usuarioLogueado.administrador}">Gestión</th>
+                    <th class="col-central" th:if="${puedeGestionarAlgunEquipo}">Gestión</th>
                 </tr>
                 </thead>
 
@@ -54,10 +54,27 @@
                     <td class="col-id" th:text="${equipo.id}"></td>
 
                     <td>
+                        <div class="d-flex align-items-center">
+                            <img class="team-logo team-logo-sm mr-2"
+                                 th:src="${!#strings.isEmpty(equipo.imagen)} ? @{/imagenes/{nombre}(nombre=${equipo.imagen})} : @{/img/equipo.svg}"
+                                 th:alt="'Imagen de ' + ${equipo.nombre}">
+
+                            <a th:href="@{/equipos/{id}(id=${equipo.id})}"
+                               th:text="${equipo.nombre}">
+                                Nombre del equipo
+                            </a>
+                        </div>
                         <a th:href="@{/equipos/{id}(id=${equipo.id})}"
                            th:text="${equipo.nombre}">
                             Nombre del equipo
                         </a>
+                        <br/>
+                        <small th:if="${equipo.creadorNombre != null}"
+                               th:text="'Creador: ' + ${equipo.creadorNombre}">
+                        </small>
+                        <small th:if="${equipo.creadorNombre == null}">
+                            Sin creador
+                        </small>
                     </td>
 
                     <td class="col-central">
@@ -96,8 +113,8 @@
                         </form>
                     </td>
 
-                    <td class="col-central" th:if="${usuarioLogueado.administrador}">
-                        <div class="table-actions">
+                    <td class="col-central" th:if="${puedeGestionarAlgunEquipo}">
+                        <div class="table-actions" th:if="${usuarioLogueado.administrador or (equipo.creadorId != null and equipo.creadorId == usuarioLogueado.id)}">
                             <a class="btn btn-primary btn-xs"
                                th:href="@{/equipos/{id}/editar(id=${equipo.id})}">
                                 <svg class="icono" aria-hidden="true" focusable="false">
@@ -114,6 +131,10 @@
                                 Eliminar
                             </button>
                         </div>
+
+                        <span th:unless="${usuarioLogueado.administrador or (equipo.creadorId != null and equipo.creadorId == usuarioLogueado.id)}" class="text-muted">
+                            —
+                        </span>
                     </td>
 
                 </tr>

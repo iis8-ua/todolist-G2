@@ -1,5 +1,6 @@
 package madstodolist.service;
 
+import madstodolist.model.ColorTarea;
 import madstodolist.model.Estado;
 import madstodolist.model.Prioridad;
 import madstodolist.model.Tarea;
@@ -33,12 +34,18 @@ public class TareaService {
 
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea) {
+        return nuevaTareaUsuario(idUsuario, tituloTarea, null);
+    }
+
+    @Transactional
+    public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea, ColorTarea color) {
         logger.debug("Añadiendo tarea " + tituloTarea + " al usuario " + idUsuario);
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
         if (usuario == null) {
             throw new TareaServiceException("Usuario " + idUsuario + " no existe al crear tarea " + tituloTarea);
         }
         Tarea tarea = new Tarea(usuario, tituloTarea);
+        tarea.setColor(color);
         tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }
@@ -74,7 +81,8 @@ public class TareaService {
     }
 
     @Transactional
-    public TareaData modificaTarea(Long idTarea, String nuevoTitulo, Prioridad nuevaPrioridad, Estado nuevoEstado) {
+    public TareaData modificaTarea(Long idTarea, String nuevoTitulo, Prioridad nuevaPrioridad, Estado nuevoEstado,
+            ColorTarea nuevoColor) {
         logger.debug("Modificando tarea " + idTarea + " - " + nuevoTitulo);
         Tarea tarea = findTareaOrThrow(idTarea);
         tarea.setTitulo(nuevoTitulo);
@@ -82,6 +90,7 @@ public class TareaService {
         if (nuevoEstado != null) {
             tarea.setEstado(nuevoEstado);
         }
+        tarea.setColor(nuevoColor);
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }

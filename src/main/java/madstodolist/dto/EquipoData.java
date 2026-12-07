@@ -5,6 +5,9 @@ import java.util.Objects;
 public class EquipoData {
     private Long id;
     private String nombre;
+    private String imagen;
+    private Long creadorId;
+    private String creadorNombre;
 
     public void setId(Long id) {
         this.id = id;
@@ -22,6 +25,14 @@ public class EquipoData {
         return nombre;
     }
 
+    public void setCreadorId(Long creadorId){this.creadorId = creadorId; }
+
+    public Long getCreadorId(){return creadorId; }
+
+    public void setCreadorNombre(String creadorNombre){this.creadorNombre = creadorNombre; }
+
+    public String getCreadorNombre(){return creadorNombre; }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -38,5 +49,13 @@ public class EquipoData {
     public int hashCode() {
         // Generamos un hash basado en los campos obligatorios
         return Objects.hash(nombre);
+    }
+
+    public String getImagen() {
+        return imagen;
+    }
+
+    public void setImagen(String imagen) {
+        this.imagen = imagen;
     }
 }

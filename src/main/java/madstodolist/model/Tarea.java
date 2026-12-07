@@ -36,6 +36,10 @@ public class Tarea implements Serializable {
     @Column(nullable = false, length = 20)
     private Estado estado = Estado.TODO;
 
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private ColorTarea color = null;
+
     // Constructor vacío necesario para JPA/Hibernate.
     // No debe usarse desde la aplicación.
     public Tarea() {
@@ -79,6 +83,14 @@ public class Tarea implements Serializable {
 
     public void setEstado(Estado estado) {
         this.estado = estado;
+    }
+
+    public ColorTarea getColor() {
+        return color;
+    }
+
+    public void setColor(ColorTarea color) {
+        this.color = color;
     }
 
     // Getters y setters de la relación muchos-a-uno con Usuario
