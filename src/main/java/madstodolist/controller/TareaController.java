@@ -110,7 +110,8 @@ public class TareaController {
             Model model, RedirectAttributes flash, HttpSession session) {
         TareaData tarea = comprobarTareaDeUsuario(idTarea);
 
-        tareaService.modificaTarea(idTarea, tareaData.getTitulo(), tareaData.getPrioridad(), tareaData.getEstado());
+        tareaService.modificaTarea(idTarea, tareaData.getTitulo(), tareaData.getPrioridad(), tareaData.getEstado(),
+                tareaData.getColor());
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
