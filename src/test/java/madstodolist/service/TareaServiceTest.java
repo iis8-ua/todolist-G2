@@ -305,4 +305,16 @@ public class TareaServiceTest {
         assertThat(tareaService.findById(tareaId).getColor()).isNull();
     }
 
+    @Test
+    public void filtrarTareasPorPrioridadAlta() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        TareaData alta = tareaService.nuevaTareaUsuario(usuarioId, "Tarea alta");
+        tareaService.modificaTarea(alta.getId(), "Tarea alta", Prioridad.ALTO, Estado.TODO, null);
+
+        List<TareaData> tareas = tareaService.allTareasUsuarioFiltradas(usuarioId, null, "ALTO", "ID");
+
+        assertThat(tareas).extracting(TareaData::getTitulo).contains("Tarea alta");
+    }
+
 }

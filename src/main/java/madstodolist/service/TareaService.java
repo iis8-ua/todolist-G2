@@ -71,6 +71,18 @@ public class TareaService {
     }
 
     @Transactional(readOnly = true)
+    public List<TareaData> allTareasUsuarioFiltradas(Long idUsuario, Estado estado, String prioridad, String orden) {
+        List<TareaData> tareas = allTareasUsuario(idUsuario);
+
+        if (prioridad != null && !prioridad.isEmpty()) {
+            Prioridad p = Prioridad.valueOf(prioridad);
+            tareas = tareas.stream().filter(t -> t.getPrioridad() == p).collect(Collectors.toList());
+        }
+
+        return tareas;
+    }
+
+    @Transactional(readOnly = true)
     public TareaData findById(Long tareaId) {
         logger.debug("Buscando tarea " + tareaId);
         Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
