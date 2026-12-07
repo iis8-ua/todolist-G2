@@ -1,11 +1,13 @@
 package madstodolist.dto;
 
 import java.io.Serializable;
+import java.util.Date;
 import java.util.Objects;
 
 import madstodolist.model.ColorTarea;
 import madstodolist.model.Estado;
 import madstodolist.model.Prioridad;
+import org.springframework.format.annotation.DateTimeFormat;
 
 // Data Transfer Object para la clase Tarea
 public class TareaData implements Serializable {
@@ -14,10 +16,13 @@ public class TareaData implements Serializable {
 
     private Long id;
     private String titulo;
-    private Long usuarioId; // Esta es la ID del usuario asociado
+    private Long usuarioId;
+    private ProyectoData proyecto;
     private Prioridad prioridad = null;
     private Estado estado = Estado.TODO;
     private ColorTarea color = null;
+    @DateTimeFormat(pattern = "yyyy-MM-dd")
+    private Date fechaLimite;
 
     // Getters y setters
 
@@ -69,8 +74,21 @@ public class TareaData implements Serializable {
         this.usuarioId = usuarioId;
     }
 
-    // Sobreescribimos equals y hashCode para que dos tareas sean iguales
-    // si tienen el mismo ID (ignoramos el resto de atributos)
+    public ProyectoData getProyecto() {
+        return proyecto;
+    }
+
+    public void setProyecto(ProyectoData proyecto) {
+        this.proyecto = proyecto;
+    }
+
+    public Date getFechaLimite() {
+        return fechaLimite;
+    }
+
+    public void setFechaLimite(Date fechaLimite) {
+        this.fechaLimite = fechaLimite;
+    }
 
     @Override
     public boolean equals(Object o) {

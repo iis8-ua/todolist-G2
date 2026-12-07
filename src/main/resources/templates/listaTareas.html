@@ -48,6 +48,8 @@
                 <tr>
                     <th class="col-id">Id</th>
                     <th>Tarea</th>
+                    <th>Proyecto</th>
+                    <th class="col-central">Fecha límite</th>
                     <th class="col-central">Prioridad</th>
                     <th class="col-central">Estado</th>
                     <th class="col-central">Acciones</th>
@@ -62,6 +64,16 @@
                               th:if="${tarea.color != null}"
                               th:classappend="${'color-' + #strings.toLowerCase(tarea.color.name())}"></span>
                         <span th:text="${tarea.titulo}"></span>
+                    </td>
+                    <td>
+                        <span class="proyecto-tarea" th:if="${tarea.proyecto != null}"
+                              th:text="${tarea.proyecto.nombre}">Proyecto</span>
+                        <span class="texto-sin-proyecto" th:if="${tarea.proyecto == null}">Sin proyecto</span>
+                    </td>
+                    <td class="col-central">
+                        <span th:if="${tarea.fechaLimite != null}"
+                              th:text="${#dates.format(tarea.fechaLimite, 'dd/MM/yyyy')}">15/12/2026</span>
+                        <span class="texto-sin-fecha" th:if="${tarea.fechaLimite == null}">Sin fecha</span>
                     </td>
                     <td class="col-central" th:text="${tarea.prioridad}"></td>
                     <td class="col-central">
@@ -90,6 +102,11 @@
                                 </svg>
                                 Editar
                             </a>
+                            <button type="button" class="btn btn-secondary btn-xs"
+                                    data-toggle="modal" data-target="#moverProyectoModal"
+                                    th:attr="data-tarea-id=${tarea.id},data-tarea-titulo=${tarea.titulo}">
+                                Mover al proyecto
+                            </button>
                             <button class="btn btn-danger btn-xs"
                                     th:onclick="'del(\'/tareas/' + ${tarea.id} + '\')'">
                                 <svg class="icono" aria-hidden="true" focusable="false">
@@ -116,6 +133,13 @@
             </svg>
             Nueva tarea
         </a>
+        <a class="btn btn-outline-primary"
+           th:href="@{/usuarios/{id}/calendario(id=${usuario.id})}">
+            <svg class="icono" aria-hidden="true" focusable="false">
+                <use href="#icono-calendario"></use>
+            </svg>
+            Ver calendario
+        </a>
         <a class="btn btn-link" href="/logout">
             <svg class="icono" aria-hidden="true" focusable="false">
                 <use href="#icono-salir"></use>
@@ -124,6 +148,44 @@
         </a>
     </div>
 
+</div>
+
+<div class="modal fade" id="moverProyectoModal" tabindex="-1" role="dialog" aria-labelledby="moverProyectoModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <form id="moverProyectoForm" method="post">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="moverProyectoModalLabel">Mover al proyecto</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-3">Tarea: <strong id="moverProyectoTareaTitulo"></strong></p>
+                    <div class="form-group">
+                        <label for="buscarProyectoInput">Buscar proyecto</label>
+                        <input type="text" class="form-control" id="buscarProyectoInput"
+                               placeholder="Escribe para buscar o crear un proyecto">
+                    </div>
+                    <div class="form-group mb-0">
+                        <label for="proyectoSelect">Proyecto</label>
+                        <select class="form-control" id="proyectoSelect" name="proyectoId">
+                            <option value="none" data-nombre="">Ninguno</option>
+                            <option th:each="proyecto : ${proyectos}"
+                                    th:value="${proyecto.id}"
+                                    th:text="${proyecto.nombre}"
+                                    th:attr="data-nombre=${proyecto.nombre}"></option>
+                        </select>
+                    </div>
+                    <input type="hidden" id="nuevoProyectoNombre" name="nuevoProyectoNombre">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-link" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Mover</button>
+                </div>
+            </form>
+        </div>
+    </div>
 </div>
 
 <div th:replace="fragments::javascript"/>
@@ -138,6 +200,87 @@
             }).then((res) => location.reload());
         }
     }
+
+    (function () {
+        var proyectosBase = [];
+        $('#proyectoSelect option').each(function () {
+            var value = $(this).val();
+            if (value !== 'none' && value !== '__new__') {
+                proyectosBase.push({ id: value, nombre: $(this).attr('data-nombre') || $(this).text() });
+            }
+        });
+
+        function normaliza(texto) {
+            return (texto || '').toString().trim().toLowerCase();
+        }
+
+        function reconstruirOpciones(filtro) {
+            var select = $('#proyectoSelect');
+            var valorActual = select.val();
+            var filtroNorm = normaliza(filtro);
+            select.empty();
+            select.append($('<option>', { value: 'none', text: 'Ninguno', 'data-nombre': '' }));
+
+            var hayExacto = filtroNorm === '';
+            proyectosBase.forEach(function (proyecto) {
+                var nombreNorm = normaliza(proyecto.nombre);
+                if (!filtroNorm || nombreNorm.indexOf(filtroNorm) !== -1) {
+                    select.append($('<option>', {
+                        value: proyecto.id,
+                        text: proyecto.nombre,
+                        'data-nombre': proyecto.nombre
+                    }));
+                }
+                if (nombreNorm === filtroNorm) {
+                    hayExacto = true;
+                }
+            });
+
+            if (filtroNorm && !hayExacto) {
+                var texto = "Crear el proyecto '" + filtro + "'";
+                select.append($('<option>', {
+                    value: '__new__',
+                    text: texto,
+                    'data-nombre': filtro
+                }));
+                select.val('__new__');
+            } else if (select.find('option[value="' + valorActual + '"]').length) {
+                select.val(valorActual);
+            } else {
+                select.val('none');
+            }
+
+            actualizarNuevoNombre();
+        }
+
+        function actualizarNuevoNombre() {
+            var select = $('#proyectoSelect');
+            var valor = select.val();
+            if (valor === '__new__') {
+                $('#nuevoProyectoNombre').val($('#buscarProyectoInput').val().trim());
+            } else {
+                $('#nuevoProyectoNombre').val('');
+            }
+        }
+
+        $('#moverProyectoModal').on('show.bs.modal', function (event) {
+            var button = $(event.relatedTarget);
+            var tareaId = button.data('tarea-id');
+            var tareaTitulo = button.data('tarea-titulo');
+            $('#moverProyectoTareaTitulo').text(tareaTitulo || '');
+            $('#moverProyectoForm').attr('action', '/tareas/' + tareaId + '/mover');
+            $('#buscarProyectoInput').val('');
+            reconstruirOpciones('');
+        });
+
+        $('#buscarProyectoInput').on('input', function () {
+            reconstruirOpciones($(this).val());
+        });
+
+        $('#proyectoSelect').on('change', function () {
+            actualizarNuevoNombre();
+        });
+    })();
 </script>
 
 </body>
