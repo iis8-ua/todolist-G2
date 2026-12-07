@@ -5,6 +5,8 @@ import java.util.Objects;
 public class EquipoData {
     private Long id;
     private String nombre;
+    private Long creadorId;
+    private String creadorNombre;
 
     public void setId(Long id) {
         this.id = id;
@@ -21,6 +23,14 @@ public class EquipoData {
     public String getNombre() {
         return nombre;
     }
+
+    public void setCreadorId(Long creadorId){this.creadorId = creadorId; }
+
+    public Long getCreadorId(){return creadorId; }
+
+    public void setCreadorNombre(String creadorNombre){this.creadorNombre = creadorNombre; }
+
+    public String getCreadorNombre(){return creadorNombre; }
 
     @Override
     public boolean equals(Object o) {
