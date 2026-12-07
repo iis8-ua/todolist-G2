@@ -3,7 +3,12 @@ package madstodolist.model;
 import javax.persistence.*;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
+import java.util.HashSet;
 import java.util.Objects;
+import java.util.Set;
+
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 
 @Entity
 @Table(name = "tareas")
@@ -39,6 +44,10 @@ public class Tarea implements Serializable {
     @Enumerated(EnumType.STRING)
     @Column(length = 20)
     private ColorTarea color = null;
+
+    @OneToMany(mappedBy = "tarea", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OnDelete(action = OnDeleteAction.CASCADE)
+    private Set<Comentario> comentarios = new HashSet<>();
 
     // Constructor vacío necesario para JPA/Hibernate.
     // No debe usarse desde la aplicación.
@@ -91,6 +100,10 @@ public class Tarea implements Serializable {
 
     public void setColor(ColorTarea color) {
         this.color = color;
+    }
+
+    public Set<Comentario> getComentarios() {
+        return comentarios;
     }
 
     // Getters y setters de la relación muchos-a-uno con Usuario
