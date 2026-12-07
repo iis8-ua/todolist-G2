@@ -72,7 +72,9 @@ public class TareaService {
 
     @Transactional(readOnly = true)
     public List<TareaData> allTareasUsuarioFiltradas(Long idUsuario, Estado estado, String prioridad, String orden) {
-        List<TareaData> tareas = allTareasUsuario(idUsuario);
+        List<TareaData> tareas = allTareasUsuario(idUsuario).stream()
+                .filter(tarea -> !tarea.isArchivada())
+                .collect(Collectors.toList());
 
         if (estado != null) { //filtrado por estado
             tareas = tareas.stream().filter(t -> t.getEstado() == estado).collect(Collectors.toList());
@@ -136,6 +138,34 @@ public class TareaService {
         return modelMapper.map(tarea, TareaData.class);
     }
 
+    @Transactional
+    public TareaData archivaTarea(Long idTarea) {
+        logger.debug("Archivando tarea " + idTarea);
+        Tarea tarea = findTareaOrThrow(idTarea);
+        if (tarea.getEstado() != Estado.DONE) {
+            throw new TareaServiceException("Solo se pueden archivar tareas finalizadas");
+        }
+        tarea.setArchivada(true);
+        tarea = tareaRepository.save(tarea);
+        return modelMapper.map(tarea, TareaData.class);
+    }
+
+    @Transactional
+    public TareaData desarchivaTarea(Long idTarea) {
+        logger.debug("Desarchivando tarea " + idTarea);
+        Tarea tarea = findTareaOrThrow(idTarea);
+        tarea.setArchivada(false);
+        tarea = tareaRepository.save(tarea);
+        return modelMapper.map(tarea, TareaData.class);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TareaData> allTareasUsuarioArchivadas(Long idUsuario) {
+        return allTareasUsuario(idUsuario).stream()
+                .filter(TareaData::isArchivada)
+                .collect(Collectors.toList());
+    }
+
     @Transactional(readOnly = true)
     public List<TareaData> allTareasUsuarioPorEstado(Long idUsuario, Estado estado) {
         return allTareasUsuario(idUsuario).stream()
@@ -145,7 +175,9 @@ public class TareaService {
 
     @Transactional(readOnly = true)
     public int porcentajeTareasCompletadas(Long idUsuario) {
-        List<TareaData> tareas = allTareasUsuario(idUsuario);
+        List<TareaData> tareas = allTareasUsuario(idUsuario).stream()
+                .filter(tarea -> !tarea.isArchivada())
+                .collect(Collectors.toList());
         if (tareas.isEmpty()) {
             return 100;
         }
