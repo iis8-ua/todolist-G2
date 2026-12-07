@@ -99,6 +99,12 @@ public class TareaData implements Serializable {
         this.fechaLimite = fechaLimite;
     }
 
+    public boolean isVencida() {
+        return fechaLimite != null
+                && fechaLimite.before(new Date())
+                && estado != Estado.DONE;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o)
