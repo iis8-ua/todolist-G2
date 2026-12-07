@@ -242,4 +242,43 @@ public class EquipoService {
 
         String imagen = equipo.getImagen();
 
-        for (Usuario usuario : new HashSet
+        for (Usuario usuario : new HashSet<>(equipo.getUsuarios())) {
+            usuario.getEquipos().remove(equipo);
+        }
+
+        equipo.getUsuarios().clear();
+        equipoRepository.delete(equipo);
+
+        almacenImagenesService.eliminar(imagen);
+    }
+
+    @Transactional
+    public void expulsarUsuarioDeEquipo(Long idEquipo, Long idUsuarioExpulsado, Long idUsuarioAccion) {
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new EquipoServiceException("No existe el equipo con id " + idEquipo));
+
+        Usuario expulsado = usuarioRepository.findById(idUsuarioExpulsado)
+                .orElseThrow(() -> new EquipoServiceException("No existe el usuario con id " + idUsuarioExpulsado));
+
+        Usuario accion = usuarioRepository.findById(idUsuarioAccion)
+                .orElseThrow(() -> new EquipoServiceException("No existe el usuario con id " + idUsuarioAccion));
+
+        if (equipo.getCreador() != null && equipo.getCreador().getId().equals(idUsuarioExpulsado)) {
+            throw new EquipoServiceException("No se puede expulsar al creador del equipo");
+        }
+
+        boolean esCreador = equipo.getCreador() != null && equipo.getCreador().getId().equals(idUsuarioAccion);
+
+        if (!accion.isAdministrador() && !esCreador) {
+            throw new EquipoServiceException("No tienes permisos para expulsar miembros");
+        }
+
+        if (!equipo.getUsuarios().contains(expulsado)) {
+            throw new EquipoServiceException("El usuario no pertenece al equipo");
+        }
+
+        equipo.getUsuarios().remove(expulsado);
+        expulsado.getEquipos().remove(equipo);
+        equipoRepository.save(equipo);
+    }
+}
