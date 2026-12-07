@@ -304,6 +304,10 @@ label {
     font-weight: 500;
 }
 
+.estado-filter label {
+    margin-bottom: 0;
+}
+
 .form-control {
     color: var(--color-texto);
     background-color: var(--color-superficie);
