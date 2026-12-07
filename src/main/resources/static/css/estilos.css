@@ -779,6 +779,26 @@ select.form-control {
     font-weight: 600;
 }
 
+.progreso-tareas {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    max-width: 520px;
+    margin: 0 auto 1.5rem;
+}
+
+.progreso-barra {
+    flex: 1;
+    height: 1.1rem;
+}
+
+.progreso-porcentaje {
+    min-width: 3.5rem;
+    color: var(--color-secundario);
+    font-weight: 700;
+    text-align: right;
+}
+
 .badge[class*="estado-"] {
     display: inline-block;
     padding: 0.35em 0.65em;

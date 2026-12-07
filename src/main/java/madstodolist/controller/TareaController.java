@@ -90,11 +90,13 @@ public class TareaController {
                 ? tareaService.allTareasUsuario(idUsuario)
                 : tareaService.allTareasUsuarioPorEstado(idUsuario, estado);
         List<ProyectoData> proyectos = proyectoService.findAll();
+        int porcentaje = tareaService.porcentajeTareasCompletadas(idUsuario);
         model.addAttribute("usuario", usuario);
         model.addAttribute("usuarioLogueado", usuario);
         model.addAttribute("tareas", tareas);
         model.addAttribute("proyectos", proyectos);
         model.addAttribute("estadoSeleccionado", estado);
+        model.addAttribute("porcentaje", porcentaje);
         return "listaTareas";
     }
 
