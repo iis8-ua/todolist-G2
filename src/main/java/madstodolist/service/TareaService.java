@@ -87,6 +87,11 @@ public class TareaService {
             if ("PRIORIDAD".equals(orden)) { //por prioridad (de mas critico a menos)
                 Comparator<Prioridad> prioridadOrden = Comparator.nullsLast(Comparator.reverseOrder());
                 tareas.sort(Comparator.comparing(TareaData::getPrioridad, prioridadOrden));
+            } else if ("TITULO".equals(orden)) {
+                tareas.sort(Comparator.comparing(
+                        TareaData::getTitulo, String.CASE_INSENSITIVE_ORDER));
+            } else if ("ID".equals(orden)) {
+                tareas.sort(Comparator.comparing(TareaData::getId));
             }
         }
 

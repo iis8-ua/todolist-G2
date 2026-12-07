@@ -357,4 +357,18 @@ public class TareaServiceTest {
         assertThat(tareas.get(4).getPrioridad()).isNull();
         assertThat(tareas.get(5).getPrioridad()).isNull();
     }
+
+    @Test
+    public void ordenarTareasPorTituloEId() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        tareaService.nuevaTareaUsuario(usuarioId, "Zeta");
+        tareaService.nuevaTareaUsuario(usuarioId, "Alfa");
+
+        List<TareaData> porTitulo = tareaService.allTareasUsuarioFiltradas(usuarioId, null, null, "TITULO");
+        assertThat(porTitulo).extracting(TareaData::getTitulo).containsExactly("Alfa", "Lavar coche", "Renovar DNI", "Zeta");
+
+        List<TareaData> porId = tareaService.allTareasUsuarioFiltradas(usuarioId, null, null, "ID");
+        assertThat(porId).extracting(TareaData::getId).isSorted();
+    }
 }
