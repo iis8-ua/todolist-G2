@@ -86,4 +86,20 @@ ALTER TABLE public.tareas
 ADD COLUMN IF NOT EXISTS archivada boolean NOT NULL DEFAULT false;
 
 ALTER TABLE public.tareas
-ADD COLUMN IF NOT EXISTS fecha_limite date;
+ADD COLUMN IF NOT EXISTS fecha_limite timestamp without time zone;
+
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'tareas'
+          AND column_name = 'fecha_limite'
+          AND data_type = 'date'
+    ) THEN
+        ALTER TABLE public.tareas
+        ALTER COLUMN fecha_limite TYPE timestamp without time zone
+        USING fecha_limite::timestamp;
+    END IF;
+END $$;

@@ -47,7 +47,7 @@ public class Tarea implements Serializable {
     private ColorTarea color = null;
 
     @Column(name = "fecha_limite")
-    @Temporal(TemporalType.DATE)
+    @Temporal(TemporalType.TIMESTAMP)
     private Date fechaLimite;
 
     @Column(nullable = false)

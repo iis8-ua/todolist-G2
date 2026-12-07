@@ -47,6 +47,14 @@
 
             <dt class="col-sm-4">Proyecto</dt>
             <dd class="col-sm-8" th:text="${tarea.proyecto != null ? tarea.proyecto.nombre : 'Sin proyecto'}"></dd>
+
+            <dt class="col-sm-4">Fecha límite</dt>
+            <dd class="col-sm-8">
+                <span th:if="${tarea.fechaLimite != null}"
+                      th:text="${#dates.format(tarea.fechaLimite, 'dd/MM/yyyy HH:mm')}">15/12/2026 10:30</span>
+                <span th:if="${tarea.fechaLimite == null}">Sin fecha límite</span>
+                <span class="badge badge-vencida" th:if="${tarea.vencida}">Vencida</span>
+            </dd>
         </dl>
     </div>
 

@@ -12,6 +12,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.persistence.EntityManager;
+import java.util.Calendar;
+import java.util.Date;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -25,6 +28,9 @@ public class TareaTest {
 
     @Autowired
     TareaRepository tareaRepository;
+
+    @Autowired
+    EntityManager entityManager;
 
     //
     // Tests modelo Tarea en memoria, sin la conexión con la BD
@@ -367,5 +373,33 @@ public class TareaTest {
 
         Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
         assertThat(tareaBD.isArchivada()).isFalse();
+    }
+
+    @Test
+    @Transactional
+    public void tareaGuardaFechaYHoraEnBD() {
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+
+        Calendar calendario = Calendar.getInstance();
+        calendario.clear();
+        calendario.set(2026, Calendar.DECEMBER, 15, 14, 30, 0);
+        Date fechaHora = calendario.getTime();
+
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+        tarea.setFechaLimite(fechaHora);
+        tareaRepository.save(tarea);
+        entityManager.flush();
+        entityManager.clear();
+
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+
+        Calendar recuperado = Calendar.getInstance();
+        recuperado.setTime(tareaBD.getFechaLimite());
+        assertThat(recuperado.get(Calendar.YEAR)).isEqualTo(2026);
+        assertThat(recuperado.get(Calendar.MONTH)).isEqualTo(Calendar.DECEMBER);
+        assertThat(recuperado.get(Calendar.DAY_OF_MONTH)).isEqualTo(15);
+        assertThat(recuperado.get(Calendar.HOUR_OF_DAY)).isEqualTo(14);
+        assertThat(recuperado.get(Calendar.MINUTE)).isEqualTo(30);
     }
 }

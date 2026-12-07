@@ -89,7 +89,7 @@ public class TareaController {
             model.addAttribute("usuario", usuario);
             model.addAttribute("usuarioLogueado", usuario);
             model.addAttribute("colores", ColorTarea.values());
-            model.addAttribute("errorFecha", "La fecha límite no tiene un formato válido (dd/mm/aaaa).");
+            model.addAttribute("errorFecha", "La fecha límite no tiene un formato válido (dd/mm/aaaa hh:mm).");
             return "formNuevaTarea";
         }
 
@@ -151,7 +151,7 @@ public class TareaController {
             model.addAttribute("usuarioLogueado", usuarioLogueado);
             model.addAttribute("tarea", tarea);
             model.addAttribute("colores", ColorTarea.values());
-            model.addAttribute("errorFecha", "La fecha límite no tiene un formato válido (dd/mm/aaaa).");
+            model.addAttribute("errorFecha", "La fecha límite no tiene un formato válido (dd/mm/aaaa hh:mm).");
             return "formEditarTarea";
         }
 

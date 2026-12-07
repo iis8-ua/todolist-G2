@@ -561,4 +561,21 @@ public class TareaServiceTest {
         assertThat(porcentaje).isZero();
     }
 
+    @Test
+    public void ordenarTareasPorVencimiento() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        tareaService.nuevaTareaUsuario(usuarioId, "Sin fecha");
+        tareaService.nuevaTareaUsuario(usuarioId, "Lejana", null, fecha(2026, 12, 31));
+        tareaService.nuevaTareaUsuario(usuarioId, "Próxima", null, fecha(2026, 12, 10));
+
+        List<TareaData> tareas = tareaService.allTareasUsuarioFiltradas(usuarioId, null, null, "VENCIMIENTO");
+
+        assertThat(tareas.get(0).getTitulo()).isEqualTo("Próxima");
+        assertThat(tareas.get(1).getTitulo()).isEqualTo("Lejana");
+        assertThat(tareas.subList(2, tareas.size()))
+                .extracting(TareaData::getFechaLimite)
+                .containsOnlyNulls();
+    }
+
 }

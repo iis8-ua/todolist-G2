@@ -825,6 +825,16 @@ select.form-control {
     color: var(--color-exito-oscuro);
 }
 
+.badge.badge-vencida {
+    display: inline-block;
+    padding: 0.35em 0.65em;
+    border-radius: 999px;
+    font-weight: 600;
+    background-color: var(--color-peligro-suave);
+    color: var(--color-peligro-oscuro);
+    margin-left: 0.3rem;
+}
+
 .estado-form {
     margin-top: 0.4rem;
 }
