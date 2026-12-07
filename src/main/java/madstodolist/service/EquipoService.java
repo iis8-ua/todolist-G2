@@ -30,15 +30,12 @@ public class EquipoService {
     private AlmacenImagenesService almacenImagenesService;
 
     @Transactional
-    public EquipoData crearEquipo(String nombre) {
     public EquipoData crearEquipo(String nombre) { //para no romper llamadas anteriores a este metodo
         return crearEquipo(nombre, null);
     }
 
     @Transactional
-    public EquipoData crearEquipo(String nombre, MultipartFile archivoImagen) {
-
-    public EquipoData crearEquipo(String nombre, Long idCreador) {
+    public EquipoData crearEquipo(String nombre, Long idCreador,MultipartFile archivoImagen) {
         //si esta vacio o es nulo lanzamos la excepcion
         if (nombre == null || nombre.trim().isEmpty()) {
             throw new EquipoServiceException("El equipo no tiene nombre");
