@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head(titulo='Detalle de tarea')"></head>
+
+<body>
+
+<div th:replace="fragments :: iconos"></div>
+<div th:replace="fragments :: menu"></div>
+
+<div class="container py-4">
+
+    <div class="page-header">
+        <h2>
+            <span th:replace="fragments :: tituloTarea(tarea=${tarea})"></span>
+        </h2>
+        <p class="page-subtitle mb-0">Consulta los datos de la tarea y sus comentarios.</p>
+    </div>
+
+    <div id="flashMessages" class="flash-messages">
+        <div class="alert alert-success alert-dismissible fade show" role="alert"
+             th:if="${!#strings.isEmpty(mensaje)}">
+            <span th:text="${mensaje}"></span>
+            <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
+
+        <div class="alert alert-danger alert-dismissible fade show" role="alert"
+             th:if="${!#strings.isEmpty(error)}">
+            <span th:text="${error}"></span>
+            <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="panel info-card">
+        <dl class="row info-list mb-0">
+            <dt class="col-sm-4">Prioridad</dt>
+            <dd class="col-sm-8" th:text="${tarea.prioridad != null ? tarea.prioridad : 'Sin prioridad'}"></dd>
+
+            <dt class="col-sm-4">Estado</dt>
+            <dd class="col-sm-8">
+                <span th:replace="fragments :: badgeEstado(estado=${tarea.estado})"></span>
+            </dd>
+
+            <dt class="col-sm-4">Proyecto</dt>
+            <dd class="col-sm-8" th:text="${tarea.proyecto != null ? tarea.proyecto.nombre : 'Sin proyecto'}"></dd>
+        </dl>
+    </div>
+
+    <div class="page-actions mt-3">
+        <a class="btn btn-primary" th:href="@{/tareas/{id}/editar(id=${tarea.id})}">Editar tarea</a>
+        <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}">Volver al listado</a>
+    </div>
+
+    <div class="page-header mt-5">
+        <h3>Comentarios</h3>
+    </div>
+
+    <div id="listaComentarios" class="panel comentarios-panel">
+        <p th:if="${#lists.isEmpty(comentarios)}" class="empty-state mb-0">Todavía no hay comentarios.</p>
+
+        <th:block th:each="comentario : ${comentarios}">
+            <div th:replace="fragments :: comentario(comentario=${comentario}, usuarioLogueado=${usuarioLogueado})"></div>
+        </th:block>
+    </div>
+
+    <div class="form-card form-comentario">
+        <form id="formComentario" method="post" th:action="@{/tareas/{id}/comentarios(id=${tarea.id})}">
+            <div class="form-group">
+                <label for="texto">Nuevo comentario:</label>
+                <textarea class="form-control" id="texto" name="texto" rows="3" maxlength="500" required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Añadir comentario</button>
+        </form>
+    </div>
+
+</div>
+
+<div th:replace="fragments::javascript"/>
+
+<script type="text/javascript">
+    function toggleEdicionComentario(id) {
+        var form = document.getElementById('editarComentario' + id);
+        if (form) {
+            form.style.display = form.style.display === 'none' ? 'block' : 'none';
+        }
+    }
+
+    (function () {
+        var form = document.getElementById('formComentario');
+        if (!form) {
+            return;
+        }
+
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+
+            var textarea = form.querySelector('textarea[name="texto"]');
+            if (!textarea.value.trim()) {
+                alert('El comentario no puede estar vacío');
+                return;
+            }
+
+            fetch(form.action, { method: 'POST', body: new FormData(form) })
+                .then(function (response) {
+                    return response.text();
+                })
+                .then(function (html) {
+                    var doc = new DOMParser().parseFromString(html, 'text/html');
+                    var nuevaLista = doc.getElementById('listaComentarios');
+                    if (nuevaLista) {
+                        document.getElementById('listaComentarios').innerHTML = nuevaLista.innerHTML;
+                    }
+                    var nuevosMensajes = doc.getElementById('flashMessages');
+                    if (nuevosMensajes) {
+                        document.getElementById('flashMessages').innerHTML = nuevosMensajes.innerHTML;
+                    }
+                    form.reset();
+                });
+        });
+    })();
+</script>
+
+</body>
+</html>

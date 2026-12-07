@@ -62,6 +62,14 @@
                 Calendario
             </a>
 
+            <a class="nav-item nav-link"
+               th:href="@{/usuarios/{id}/tareas/archivadas(id=${usuarioLogueado.id})}">
+                <svg class="icono" aria-hidden="true" focusable="false">
+                    <use href="#icono-ver"></use>
+                </svg>
+                Archivadas
+            </a>
+
             <a class="nav-item nav-link" th:href="@{/equipos}">
                 <svg class="icono" aria-hidden="true" focusable="false">
                     <use href="#icono-equipos"></use>
@@ -190,5 +198,47 @@
     <option th:each="color : ${colores}" th:value="${color}"
             th:text="${#messages.msg('color.' + color.name())}"></option>
 </th:block>
+
+<div th:fragment="comentario(comentario, usuarioLogueado)" class="comentario">
+    <div class="comentario-cabecera">
+        <strong th:text="${comentario.autor}">Autor</strong>
+        <span th:text="${#dates.format(comentario.fechaCreacion, 'dd/MM/yyyy HH:mm')}">Fecha</span>
+    </div>
+
+    <p class="comentario-texto" th:text="${comentario.texto}">Texto</p>
+
+    <div class="comentario-acciones" th:if="${comentario.usuarioId == usuarioLogueado.id}">
+        <button type="button" class="btn btn-secondary btn-xs"
+                th:onclick="|toggleEdicionComentario(${comentario.id})|">Editar</button>
+        <form method="post" th:action="@{/comentarios/{id}/borrar(id=${comentario.id})}"
+              onsubmit="return confirm('¿Seguro que quieres borrar el comentario?');">
+            <button type="submit" class="btn btn-danger btn-xs">Borrar</button>
+        </form>
+    </div>
+
+    <form th:if="${comentario.usuarioId == usuarioLogueado.id}"
+          th:id="${'editarComentario' + comentario.id}"
+          th:action="@{/comentarios/{id}/editar(id=${comentario.id})}"
+          method="post" class="form-editar-comentario" style="display:none">
+        <textarea class="form-control" name="texto" maxlength="500" required
+                  th:text="${comentario.texto}"></textarea>
+        <div class="form-actions mt-2">
+            <button type="submit" class="btn btn-primary btn-sm">Guardar</button>
+            <button type="button" class="btn btn-link btn-sm"
+                    th:onclick="|toggleEdicionComentario(${comentario.id})|">Cancelar</button>
+        </div>
+    </form>
+</div>
+
+<span th:fragment="badgeEstado(estado)" class="badge"
+      th:classappend="${'estado-' + #strings.replace(#strings.toLowerCase(estado.name()), '_', '-')}"
+      th:text="${#messages.msg('estado.' + estado.name())}">Estado</span>
+
+<span th:fragment="tituloTarea(tarea)">
+    <span class="color-dot" th:if="${tarea.color != null}"
+          th:classappend="${'color-' + #strings.toLowerCase(tarea.color.name())}"></span>
+    <span th:classappend="${tarea.estado.name() == 'DONE' ? 'tarea-finalizada' : ''}"
+          th:text="${tarea.titulo}"></span>
+</span>
 
 </html>

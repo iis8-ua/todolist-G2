@@ -15,6 +15,18 @@
         <p class="page-subtitle mb-0">Organiza tus tareas y mantén al día tus prioridades.</p>
     </div>
 
+    <div class="progreso-tareas">
+        <div class="progress progreso-barra">
+            <div class="progress-bar"
+                 th:classappend="${porcentaje <= 30 ? 'bg-danger' : (porcentaje <= 60 ? 'bg-warning' : 'bg-success')}"
+                 role="progressbar"
+                 th:attr="aria-valuenow=${porcentaje}"
+                 aria-valuemin="0" aria-valuemax="100"
+                 th:style="'width: ' + ${porcentaje} + '%'"></div>
+        </div>
+        <span class="progreso-porcentaje" th:text="${porcentaje} + '%'">0%</span>
+    </div>
+
     <div class="flash-messages">
         <div class="alert alert-success alert-dismissible fade show" role="alert"
              th:if="${!#strings.isEmpty(mensaje)}">
@@ -23,23 +35,50 @@
                 <span aria-hidden="true">&times;</span>
             </button>
         </div>
+
+        <div class="alert alert-danger alert-dismissible fade show" role="alert"
+             th:if="${!#strings.isEmpty(error)}">
+            <span th:text="${error}"></span>
+            <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
     </div>
 
-    <div class="estado-filter">
-        <span class="estado-filter-label">Filtrar por estado:</span>
-        <a class="btn btn-sm"
-           th:classappend="${estadoSeleccionado == null ? 'btn-primary' : 'btn-outline-secondary'}"
-           th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Todas</a>
-        <a class="btn btn-sm"
-           th:classappend="${estadoSeleccionado != null and estadoSeleccionado.name() == 'TODO' ? 'btn-primary' : 'btn-outline-secondary'}"
-           th:href="@{/usuarios/{id}/tareas(id=${usuario.id}, estado='TODO')}">Por hacer</a>
-        <a class="btn btn-sm"
-           th:classappend="${estadoSeleccionado != null and estadoSeleccionado.name() == 'IN_PROGRESS' ? 'btn-primary' : 'btn-outline-secondary'}"
-           th:href="@{/usuarios/{id}/tareas(id=${usuario.id}, estado='IN_PROGRESS')}">En progreso</a>
-        <a class="btn btn-sm"
-           th:classappend="${estadoSeleccionado != null and estadoSeleccionado.name() == 'DONE' ? 'btn-primary' : 'btn-outline-secondary'}"
-           th:href="@{/usuarios/{id}/tareas(id=${usuario.id}, estado='DONE')}">Terminada</a>
-    </div>
+    <form method="get" th:action="@{/usuarios/{id}/tareas(id=${usuario.id})}" class="estado-filter">
+        <span class="estado-filter-label">Filtrado:</span>
+
+        <label for="filtroEstado">Estado</label>
+        <select id="filtroEstado" name="estado" class="form-control form-control-sm" style="width:auto">
+            <option value="" th:selected="${estadoSeleccionado == null}">Todos</option>
+            <option value="TODO" th:selected="${estadoSeleccionado != null and estadoSeleccionado.name() == 'TODO'}">Por hacer</option>
+            <option value="IN_PROGRESS" th:selected="${estadoSeleccionado != null and estadoSeleccionado.name() == 'IN_PROGRESS'}">En progreso</option>
+            <option value="DONE" th:selected="${estadoSeleccionado != null and estadoSeleccionado.name() == 'DONE'}">Terminada</option>
+        </select>
+
+        <label for="filtroPrioridad">Prioridad</label>
+        <select id="filtroPrioridad" name="prioridad" class="form-control form-control-sm" style="width:auto">
+            <option value="" th:selected="${prioridadSeleccionada == null or prioridadSeleccionada == ''}">Todas</option>
+            <option value="BAJO" th:selected="${prioridadSeleccionada == 'BAJO'}">Baja</option>
+            <option value="MEDIO" th:selected="${prioridadSeleccionada == 'MEDIO'}">Media</option>
+            <option value="ALTO" th:selected="${prioridadSeleccionada == 'ALTO'}">Alta</option>
+            <option value="CRITICO" th:selected="${prioridadSeleccionada == 'CRITICO'}">Crítica</option>
+            <option value="SIN_PRIORIDAD" th:selected="${prioridadSeleccionada == 'SIN_PRIORIDAD'}">Sin prioridad</option>
+        </select>
+
+        <span>-</span>
+
+        <label for="filtroOrden">Ordenar</label>
+        <select id="filtroOrden" name="orden" class="form-control form-control-sm" style="width:auto">
+            <option value="" th:selected="${ordenSeleccionado == null or ordenSeleccionado == ''}">Por defecto</option>
+            <option value="PRIORIDAD" th:selected="${ordenSeleccionado == 'PRIORIDAD'}">Prioridad</option>
+            <option value="TITULO" th:selected="${ordenSeleccionado == 'TITULO'}">Título</option>
+            <option value="ID" th:selected="${ordenSeleccionado == 'ID'}">Id</option>
+        </select>
+
+        <button type="submit" class="btn btn-primary btn-sm">Aplicar</button>
+        <a class="btn btn-link btn-sm" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Limpiar</a>
+    </form>
 
     <div class="panel table-panel" th:if="${!#lists.isEmpty(tareas)}">
         <div class="table-responsive">
@@ -60,10 +99,7 @@
                     th:classappend="${tarea.color != null ? 'fila-color-' + #strings.toLowerCase(tarea.color.name()) : ''}">
                     <td class="col-id" th:text="${tarea.id}"></td>
                     <td>
-                        <span class="color-dot"
-                              th:if="${tarea.color != null}"
-                              th:classappend="${'color-' + #strings.toLowerCase(tarea.color.name())}"></span>
-                        <span th:text="${tarea.titulo}"></span>
+                        <span th:replace="fragments :: tituloTarea(tarea=${tarea})"></span>
                     </td>
                     <td>
                         <span class="proyecto-tarea" th:if="${tarea.proyecto != null}"
@@ -77,9 +113,18 @@
                     </td>
                     <td class="col-central" th:text="${tarea.prioridad}"></td>
                     <td class="col-central">
-                        <span class="badge"
-                              th:classappend="${'estado-' + #strings.replace(#strings.toLowerCase(tarea.estado.name()), '_', '-')}"
-                              th:text="${#messages.msg('estado.' + tarea.estado.name())}">Estado</span>
+                        <form method="post"
+                              th:action="@{/tareas/{id}/estado(id=${tarea.id})}"
+                              class="form-finalizada">
+                            <input type="hidden" name="estado"
+                                   th:value="${tarea.estado.name() == 'DONE' ? 'TODO' : 'DONE'}"/>
+                            <label class="finalizada-label">
+                                <input type="checkbox" th:checked="${tarea.estado.name() == 'DONE'}"
+                                       onchange="this.form.submit()"/>
+                                Finalizada
+                            </label>
+                        </form>
+                        <span th:replace="fragments :: badgeEstado(estado=${tarea.estado})"></span>
                         <form method="post"
                               th:action="@{/tareas/{id}/estado(id=${tarea.id})}"
                               class="estado-form">
@@ -92,9 +137,20 @@
                                 <button class="btn btn-primary btn-xs" type="submit">Cambiar</button>
                             </noscript>
                         </form>
+                        <form method="post" th:if="${tarea.estado.name() == 'DONE'}"
+                              th:action="@{/tareas/{id}/archivar(id=${tarea.id})}" class="form-archivar">
+                            <button type="submit" class="btn btn-secondary btn-xs">Archivar</button>
+                        </form>
                     </td>
                     <td class="col-central">
                         <div class="table-actions">
+                            <a class="btn btn-secondary btn-xs"
+                               th:href="@{/tareas/{id}(id=${tarea.id})}">
+                                <svg class="icono" aria-hidden="true" focusable="false">
+                                    <use href="#icono-ver"></use>
+                                </svg>
+                                Ver
+                            </a>
                             <a class="btn btn-primary btn-xs"
                                th:href="@{/tareas/{id}/editar(id=${tarea.id})}">
                                 <svg class="icono" aria-hidden="true" focusable="false">

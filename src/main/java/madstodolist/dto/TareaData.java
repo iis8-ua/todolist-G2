@@ -23,6 +23,7 @@ public class TareaData implements Serializable {
     private ColorTarea color = null;
     @DateTimeFormat(pattern = "yyyy-MM-dd")
     private Date fechaLimite;
+    private boolean archivada = false;
 
     // Getters y setters
 
@@ -64,6 +65,14 @@ public class TareaData implements Serializable {
 
     public void setColor(ColorTarea color) {
         this.color = color;
+    }
+
+    public boolean isArchivada() {
+        return archivada;
+    }
+
+    public void setArchivada(boolean archivada) {
+        this.archivada = archivada;
     }
 
     public Long getUsuarioId() {

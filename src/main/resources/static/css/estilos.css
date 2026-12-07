@@ -304,6 +304,10 @@ label {
     font-weight: 500;
 }
 
+.estado-filter label {
+    margin-bottom: 0;
+}
+
 .form-control {
     color: var(--color-texto);
     background-color: var(--color-superficie);
@@ -779,6 +783,26 @@ select.form-control {
     font-weight: 600;
 }
 
+.progreso-tareas {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    max-width: 520px;
+    margin: 0 auto 1.5rem;
+}
+
+.progreso-barra {
+    flex: 1;
+    height: 1.1rem;
+}
+
+.progreso-porcentaje {
+    min-width: 3.5rem;
+    color: var(--color-secundario);
+    font-weight: 700;
+    text-align: right;
+}
+
 .badge[class*="estado-"] {
     display: inline-block;
     padding: 0.35em 0.65em;
@@ -865,6 +889,76 @@ select.form-control {
 
 .fila-color-morado {
     box-shadow: inset 4px 0 0 #6c3483;
+}
+
+.comentarios-panel {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 1.5rem 2rem;
+}
+
+.comentario {
+    border-bottom: 1px solid var(--color-borde-suave);
+    padding: 0.85rem 0;
+}
+
+.comentario:last-child {
+    border-bottom: none;
+}
+
+.comentario-cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem;
+    color: var(--color-texto-suave);
+    font-size: 0.9rem;
+}
+
+.comentario-texto {
+    margin: 0.45rem 0;
+    white-space: pre-wrap;
+}
+
+.comentario-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.comentario-acciones form {
+    margin: 0;
+}
+
+.form-editar-comentario {
+    margin-top: 0.6rem;
+}
+
+.form-comentario {
+    max-width: 820px;
+    margin: 1.5rem auto 0;
+}
+
+.tarea-finalizada {
+    text-decoration: line-through;
+    color: var(--color-texto-suave);
+}
+
+.form-finalizada {
+    margin-bottom: 0.35rem;
+}
+
+.finalizada-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-bottom: 0;
+    font-size: 0.85rem;
+    color: var(--color-texto-suave);
+}
+
+.form-archivar {
+    margin-top: 0.35rem;
 }
 
 @media (max-width: 575.98px) {
