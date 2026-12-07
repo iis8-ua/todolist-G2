@@ -105,6 +105,9 @@ public class TareaService {
                         TareaData::getTitulo, String.CASE_INSENSITIVE_ORDER));
             } else if ("ID".equals(orden)) {
                 tareas.sort(Comparator.comparing(TareaData::getId));
+            } else if ("VENCIMIENTO".equals(orden)) {
+                tareas.sort(Comparator.comparing(TareaData::getFechaLimite,
+                        Comparator.nullsLast(Comparator.naturalOrder())));
             }
         }
 
