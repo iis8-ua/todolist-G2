@@ -2,6 +2,7 @@ package madstodolist.service;
 
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.ColorTarea;
 import madstodolist.model.Estado;
 import madstodolist.model.Prioridad;
 
@@ -106,7 +107,7 @@ public class TareaServiceTest {
         // WHEN
         // modificamos la tarea correspondiente al identificador,
 
-        tareaService.modificaTarea(tareaId, "Limpiar los cristales del coche", null, Estado.IN_PROGRESS);
+        tareaService.modificaTarea(tareaId, "Limpiar los cristales del coche", null, Estado.IN_PROGRESS, null);
 
         // THEN
         // al buscar por el identificador en la base de datos se devuelve la tarea
@@ -194,7 +195,7 @@ public class TareaServiceTest {
     public void modificarTareaActualizaEstado() {
         Long tareaId = addUsuarioTareasBD().get("tareaId");
 
-        TareaData tarea = tareaService.modificaTarea(tareaId, "Lavar coche", null, Estado.DONE);
+        TareaData tarea = tareaService.modificaTarea(tareaId, "Lavar coche", null, Estado.DONE, null);
 
         assertThat(tarea.getEstado()).isEqualTo(Estado.DONE);
     }
@@ -204,7 +205,7 @@ public class TareaServiceTest {
         Long tareaId = addUsuarioTareasBD().get("tareaId");
         tareaService.cambiaEstadoTarea(tareaId, Estado.IN_PROGRESS);
 
-        TareaData tarea = tareaService.modificaTarea(tareaId, "Lavar coche", null, null);
+        TareaData tarea = tareaService.modificaTarea(tareaId, "Lavar coche", null, null, null);
 
         assertThat(tarea.getEstado()).isEqualTo(Estado.IN_PROGRESS);
     }
@@ -234,6 +235,45 @@ public class TareaServiceTest {
 
         assertThat(tareas).hasSize(1);
         assertThat(tareas.get(0).getTitulo()).isEqualTo("Tarea en progreso");
+    }
+
+    @Test
+    public void nuevaTareaUsuarioConColor() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        TareaData nuevaTarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 1 de MADS", ColorTarea.AZUL);
+
+        assertThat(nuevaTarea.getColor()).isEqualTo(ColorTarea.AZUL);
+    }
+
+    @Test
+    public void nuevaTareaUsuarioSinColor() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        TareaData nuevaTarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 1 de MADS");
+
+        assertThat(nuevaTarea.getColor()).isNull();
+    }
+
+    @Test
+    public void modificarTareaActualizaColor() {
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+
+        TareaData tarea = tareaService.modificaTarea(tareaId, "Lavar coche", null, Estado.TODO, ColorTarea.VERDE);
+
+        assertThat(tarea.getColor()).isEqualTo(ColorTarea.VERDE);
+        assertThat(tareaService.findById(tareaId).getColor()).isEqualTo(ColorTarea.VERDE);
+    }
+
+    @Test
+    public void modificarTareaQuitaColor() {
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+        tareaService.modificaTarea(tareaId, "Lavar coche", null, Estado.TODO, ColorTarea.VERDE);
+
+        TareaData tarea = tareaService.modificaTarea(tareaId, "Lavar coche", null, Estado.TODO, null);
+
+        assertThat(tarea.getColor()).isNull();
+        assertThat(tareaService.findById(tareaId).getColor()).isNull();
     }
 
 }
