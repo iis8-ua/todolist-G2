@@ -55,6 +55,13 @@
                 Tareas
             </a>
 
+            <a class="nav-item nav-link" th:href="@{/usuarios/{id}/calendario(id=${usuarioLogueado.id})}">
+                <svg class="icono" aria-hidden="true" focusable="false">
+                    <use href="#icono-calendario"></use>
+                </svg>
+                Calendario
+            </a>
+
             <a class="nav-item nav-link" th:href="@{/equipos}">
                 <svg class="icono" aria-hidden="true" focusable="false">
                     <use href="#icono-equipos"></use>
@@ -112,6 +119,9 @@
 
 <!-- Iconos SVG reutilizables (Bootstrap Icons, licencia MIT) -->
 <svg th:fragment="iconos" xmlns="http://www.w3.org/2000/svg" class="iconos-sprite" aria-hidden="true" focusable="false">
+    <symbol id="icono-calendario" viewBox="0 0 16 16">
+        <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5M1 4v1h14V4a1 1 0 0 0-1-1h-1v1a.5.5 0 0 1-1 0V3H4v1a.5.5 0 0 1-1 0V3H2a1 1 0 0 0-1 1m13 2H2v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1z"/>
+    </symbol>
     <symbol id="icono-tareas" viewBox="0 0 16 16">
         <path fill-rule="evenodd" d="M2 2.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5V3a.5.5 0 0 0-.5-.5zM3 3H2v1h1z"/>
         <path d="M5 3.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5M5.5 7a.5.5 0 0 0 0 1h9a.5.5 0 0 0 0-1zm0 4a.5.5 0 0 0 0 1h9a.5.5 0 0 0 0-1z"/>

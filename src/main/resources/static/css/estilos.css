@@ -663,6 +663,20 @@ body {
     margin: 0;
 }
 
+.proyecto-tarea {
+    display: inline-block;
+    padding: 0.25em 0.6em;
+    color: var(--color-primario-oscuro);
+    font-weight: 600;
+    background-color: var(--color-primario-suave);
+    border-radius: 999px;
+}
+
+.texto-sin-proyecto {
+    color: var(--color-texto-suave);
+    font-style: italic;
+}
+
 /* ------------------------------------------------------------
    Formularios y tarjetas
    ------------------------------------------------------------ */
@@ -917,4 +931,89 @@ select.form-control {
     gap: 0.75rem;
     align-items: center;
     margin-bottom: 0.75rem;
+}
+/* Calendario de tareas */
+.calendario-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: center;
+    margin-bottom: 1rem;
+}
+
+.calendario-panel {
+    padding: 1.25rem;
+}
+
+.calendario-titulo {
+    margin-bottom: 1rem;
+    font-size: 1.35rem;
+    font-weight: 600;
+    text-align: center;
+    text-transform: capitalize;
+}
+
+.calendario-tabla th {
+    text-align: center;
+    vertical-align: middle;
+    background-color: var(--color-primario-suave);
+}
+
+.calendario-dia {
+    width: 14.28%;
+    height: 110px;
+    vertical-align: top;
+}
+
+.calendario-vacio {
+    background-color: #f8f9fa;
+}
+
+.calendario-hoy {
+    box-shadow: inset 0 0 0 2px var(--color-primario);
+}
+
+.calendario-numero {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+}
+
+.calendario-tarea {
+    font-size: 0.8rem;
+    line-height: 1.25;
+    margin-bottom: 0.25rem;
+}
+
+.calendario-tarea a {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+.calendario-prioridad {
+    font-size: 0.65rem;
+    background-color: var(--color-primario-suave);
+    color: var(--color-texto);
+}
+
+.calendario-vacio-mensaje {
+    margin-top: 1rem;
+    text-align: center;
+}
+
+.sin-fecha-panel {
+    padding: 1.25rem;
+}
+
+.sin-fecha-lista {
+    margin: 0;
+    padding-left: 1.2rem;
+}
+
+.sin-fecha-lista li {
+    margin-bottom: 0.35rem;
 }

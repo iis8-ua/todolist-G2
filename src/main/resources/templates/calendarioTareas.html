@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Calendario')"></head>
+
+<body>
+
+<div th:replace="fragments :: iconos"></div>
+<div th:replace="fragments :: menu"></div>
+
+<div class="container py-4">
+
+    <div class="page-header">
+        <h2 th:text="'Calendario de tareas de ' + ${usuario.nombre}">Calendario de tareas</h2>
+        <p class="page-subtitle mb-0">Planifica tus tareas por día y consulta las que aún no tienen fecha.</p>
+    </div>
+
+    <div class="calendario-nav">
+        <a class="btn btn-outline-secondary"
+           th:href="@{/usuarios/{id}/calendario(id=${usuario.id}, mes=${mesAnterior})}">&laquo; Mes anterior</a>
+        <a class="btn btn-outline-secondary"
+           th:href="@{/usuarios/{id}/calendario(id=${usuario.id}, mes=${mesActual})}">Mes actual</a>
+        <a class="btn btn-outline-secondary"
+           th:href="@{/usuarios/{id}/calendario(id=${usuario.id}, mes=${mesSiguiente})}">Mes siguiente &raquo;</a>
+    </div>
+
+    <div class="panel calendario-panel">
+        <h3 class="calendario-titulo" th:text="${tituloMes}">Mes y año</h3>
+
+        <div class="table-responsive">
+            <table class="table table-bordered calendario-tabla">
+                <thead>
+                <tr>
+                    <th>Lunes</th>
+                    <th>Martes</th>
+                    <th>Miércoles</th>
+                    <th>Jueves</th>
+                    <th>Viernes</th>
+                    <th>Sábado</th>
+                    <th>Domingo</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="semana : ${semanas}">
+                    <td th:each="dia : ${semana}" class="calendario-dia"
+                        th:classappend="${dia == null ? 'calendario-vacio' : (dia.equals(hoy) ? 'calendario-hoy' : '')}">
+                        <th:block th:if="${dia != null}">
+                            <span class="calendario-numero" th:text="${dia.dayOfMonth}"></span>
+                            <th:block th:if="${!#lists.isEmpty(tareasPorDia.get(dia))}">
+                                <div class="calendario-tarea" th:each="tarea : ${tareasPorDia.get(dia)}">
+                                    <a th:href="@{/tareas/{id}/editar(id=${tarea.id})}"
+                                       th:text="${tarea.titulo}"
+                                       th:title="'Editar ' + ${tarea.titulo}"></a>
+                                    <span class="badge calendario-prioridad"
+                                          th:if="${tarea.prioridad != null}"
+                                          th:text="${tarea.prioridad}"></span>
+                                </div>
+                            </th:block>
+                        </th:block>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <p th:if="${!hayTareasEnMes}" class="empty-state calendario-vacio-mensaje">
+            No hay tareas en este periodo.
+        </p>
+    </div>
+
+    <div class="panel sin-fecha-panel">
+        <h3>Tareas sin fecha</h3>
+        <ul th:if="${!#lists.isEmpty(tareasSinFecha)}" class="sin-fecha-lista">
+            <li th:each="tarea : ${tareasSinFecha}">
+                <a th:href="@{/tareas/{id}/editar(id=${tarea.id})}" th:text="${tarea.titulo}"></a>
+                <span class="badge calendario-prioridad"
+                      th:if="${tarea.prioridad != null}"
+                      th:text="${tarea.prioridad}"></span>
+            </li>
+        </ul>
+        <p th:if="${#lists.isEmpty(tareasSinFecha)}" class="empty-state">
+            No hay tareas sin fecha.
+        </p>
+    </div>
+
+    <div class="page-actions">
+        <a class="btn btn-primary" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}">
+            <svg class="icono" aria-hidden="true" focusable="false">
+                <use href="#icono-nuevo"></use>
+            </svg>
+            Nueva tarea
+        </a>
+        <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">
+            <svg class="icono" aria-hidden="true" focusable="false">
+                <use href="#icono-volver"></use>
+            </svg>
+            Volver al listado
+        </a>
+    </div>
+
+</div>
+
+<div th:replace="fragments::javascript"/>
+
+</body>
+</html>
