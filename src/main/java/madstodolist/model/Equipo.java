@@ -21,6 +21,10 @@ public class Equipo implements Serializable{
     @Column(name = "imagen")
     private String imagen;
 
+    @ManyToOne
+    @JoinColumn(name = "creador_id")
+    private Usuario creador;
+
     // Declaramos el tipo de recuperación como LAZY.
     // No haría falta porque es el tipo por defecto en una
     // relación a muchos.
@@ -61,6 +65,14 @@ public class Equipo implements Serializable{
 
     public Set<Usuario> getUsuarios() {
         return usuarios;
+    }
+
+    public Usuario getCreador() {
+        return creador;
+    }
+
+    public void setCreador(Usuario creador) {
+        this.creador = creador;
     }
 
     public void addUsuario(Usuario usuario) {

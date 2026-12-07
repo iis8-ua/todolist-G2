@@ -2,6 +2,8 @@ package madstodolist.service;
 
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.ColorTarea;
+import madstodolist.model.Estado;
 import madstodolist.model.Prioridad;
 
 import org.junit.jupiter.api.Test;
@@ -14,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 // Hemos eliminado todos los @Transactional de los tests
 // y usado un script para limpiar la BD de test después de
@@ -104,7 +107,7 @@ public class TareaServiceTest {
         // WHEN
         // modificamos la tarea correspondiente al identificador,
 
-        tareaService.modificaTarea(tareaId, "Limpiar los cristales del coche", null);
+        tareaService.modificaTarea(tareaId, "Limpiar los cristales del coche", null, Estado.IN_PROGRESS, null);
 
         // THEN
         // al buscar por el identificador en la base de datos se devuelve la tarea
@@ -177,6 +180,100 @@ public class TareaServiceTest {
         nuevaTarea.setPrioridad(null);
 
         assertThat(nuevaTarea.getPrioridad()).isNull();
+    }
+
+    @Test
+    public void nuevaTareaUsuarioCreaTareaConEstadoTodo() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        TareaData nuevaTarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 1 de MADS");
+
+        assertThat(nuevaTarea.getEstado()).isEqualTo(Estado.TODO);
+    }
+
+    @Test
+    public void modificarTareaActualizaEstado() {
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+
+        TareaData tarea = tareaService.modificaTarea(tareaId, "Lavar coche", null, Estado.DONE, null);
+
+        assertThat(tarea.getEstado()).isEqualTo(Estado.DONE);
+    }
+
+    @Test
+    public void modificarTareaSinEstadoMantieneElEstadoActual() {
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+        tareaService.cambiaEstadoTarea(tareaId, Estado.IN_PROGRESS);
+
+        TareaData tarea = tareaService.modificaTarea(tareaId, "Lavar coche", null, null, null);
+
+        assertThat(tarea.getEstado()).isEqualTo(Estado.IN_PROGRESS);
+    }
+
+    @Test
+    public void cambiarEstadoTarea() {
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+
+        tareaService.cambiaEstadoTarea(tareaId, Estado.DONE);
+
+        assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo(Estado.DONE);
+    }
+
+    @Test
+    public void cambiarEstadoTareaInexistenteLanzaExcepcion() {
+        assertThatThrownBy(() -> tareaService.cambiaEstadoTarea(999L, Estado.DONE))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
+    public void allTareasUsuarioPorEstado() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tareaEnProgreso = tareaService.nuevaTareaUsuario(usuarioId, "Tarea en progreso");
+        tareaService.cambiaEstadoTarea(tareaEnProgreso.getId(), Estado.IN_PROGRESS);
+
+        List<TareaData> tareas = tareaService.allTareasUsuarioPorEstado(usuarioId, Estado.IN_PROGRESS);
+
+        assertThat(tareas).hasSize(1);
+        assertThat(tareas.get(0).getTitulo()).isEqualTo("Tarea en progreso");
+    }
+
+    @Test
+    public void nuevaTareaUsuarioConColor() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        TareaData nuevaTarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 1 de MADS", ColorTarea.AZUL);
+
+        assertThat(nuevaTarea.getColor()).isEqualTo(ColorTarea.AZUL);
+    }
+
+    @Test
+    public void nuevaTareaUsuarioSinColor() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        TareaData nuevaTarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 1 de MADS");
+
+        assertThat(nuevaTarea.getColor()).isNull();
+    }
+
+    @Test
+    public void modificarTareaActualizaColor() {
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+
+        TareaData tarea = tareaService.modificaTarea(tareaId, "Lavar coche", null, Estado.TODO, ColorTarea.VERDE);
+
+        assertThat(tarea.getColor()).isEqualTo(ColorTarea.VERDE);
+        assertThat(tareaService.findById(tareaId).getColor()).isEqualTo(ColorTarea.VERDE);
+    }
+
+    @Test
+    public void modificarTareaQuitaColor() {
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+        tareaService.modificaTarea(tareaId, "Lavar coche", null, Estado.TODO, ColorTarea.VERDE);
+
+        TareaData tarea = tareaService.modificaTarea(tareaId, "Lavar coche", null, Estado.TODO, null);
+
+        assertThat(tarea.getColor()).isNull();
+        assertThat(tareaService.findById(tareaId).getColor()).isNull();
     }
 
 }

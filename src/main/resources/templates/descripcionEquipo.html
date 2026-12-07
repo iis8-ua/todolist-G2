@@ -41,6 +41,9 @@
             <dt class="col-sm-4">Identificador</dt>
             <dd class="col-sm-8" th:text="${equipo.id}"></dd>
 
+            <dt class="col-sm-4">Creador</dt>
+            <dd class="col-sm-8" th:text="${equipo.creadorNombre != null ? equipo.creadorNombre : 'Sin creador'}"></dd>
+
             <dt class="col-sm-4">Nombre</dt>
             <dd class="col-sm-8" th:text="${equipo.nombre}"></dd>
         </dl>
@@ -58,6 +61,8 @@
                     <th class="col-id">Identificador</th>
                     <th>Correo electrónico</th>
                     <th>Nombre</th>
+                    <th>Rol</th>
+                    <th th:if="${puedeGestionar}">Acciones</th>
                 </tr>
                 </thead>
 
@@ -73,6 +78,14 @@
                         </div>
                     </td>
                     <td th:text="${usuario.nombre}"></td>
+                    <td th:text="${equipo.creadorId != null and usuario.id == equipo.creadorId ? 'Administrador' : 'Miembro'}"></td>
+                    <td th:if="${puedeGestionar}">
+                        <form th:if="${equipo.creadorId == null or usuario.id != equipo.creadorId}"
+                              th:action="@{/equipos/{id}/miembros/{idUsuario}/expulsar(id=${equipo.id}, idUsuario=${usuario.id})}"
+                              method="post">
+                            <button type="submit" class="btn btn-danger btn-xs">Expulsar</button>
+                        </form>
+                    </td>
                 </tr>
                 </tbody>
             </table>

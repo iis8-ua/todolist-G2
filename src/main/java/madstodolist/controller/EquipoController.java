@@ -53,6 +53,16 @@ public class EquipoController {
         return usuarioLogueado;
     }
 
+    private UsuarioData comprobarGestionEquipo(Long idEquipo) {
+        UsuarioData usuarioLogueado = comprobarUsuarioLogeado();
+
+        if (!equipoService.puedeGestionarEquipo(idEquipo, usuarioLogueado.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No tienes permisos suficientes");
+        }
+
+        return usuarioLogueado;
+    }
+
     //lista todos los equipos ordenados por nombre
     @GetMapping("/equipos")
     public String listadoEquipos(Model model) {
@@ -61,7 +71,10 @@ public class EquipoController {
 
         //lista con todos los usuarios del equipo, solo ids
         List<Long> idsEquiposUsuario = equipoService.equiposUsuario(usuarioLogueado.getId()).stream().map(EquipoData::getId).collect(Collectors.toList());
+        boolean puedeGestionarAlgunEquipo = usuarioLogueado.isAdministrador()
+                || equipos.stream().anyMatch(e -> e.getCreadorId() != null && e.getCreadorId().equals(usuarioLogueado.getId()));
 
+        model.addAttribute("puedeGestionarAlgunEquipo", puedeGestionarAlgunEquipo);
         model.addAttribute("usuarioLogueado", usuarioLogueado);
         model.addAttribute("equipos", equipos);
         model.addAttribute("idsEquiposUsuario", idsEquiposUsuario);
@@ -88,6 +101,7 @@ public class EquipoController {
 
         try {
             equipoService.crearEquipo(equipoData.getNombre(), archivoImagen);
+            equipoService.crearEquipo(equipoData.getNombre(), usuarioLogueado.getId());
         } catch (EquipoServiceException e) {
             model.addAttribute("usuarioLogueado", usuarioLogueado);
             model.addAttribute("equipoData", equipoData);
@@ -110,6 +124,11 @@ public class EquipoController {
         // para que salga en el detalle del equipo el boton de salir o el de unirse luego en la vista
         boolean pertenece = usuarios.stream().anyMatch(usuario -> usuario.getId().equals(usuarioLogueado.getId()));
 
+        boolean esCreador = equipo.getCreadorId() != null && equipo.getCreadorId().equals(usuarioLogueado.getId());
+        boolean puedeGestionar = equipoService.puedeGestionarEquipo(idEquipo, usuarioLogueado.getId());
+
+        model.addAttribute("esCreador", esCreador);
+        model.addAttribute("puedeGestionar", puedeGestionar);
         model.addAttribute("usuarioLogueado", usuarioLogueado);
         model.addAttribute("equipo", equipo);
         model.addAttribute("usuarios", usuarios);
@@ -147,7 +166,7 @@ public class EquipoController {
     //devuelve la vista para editar el equipo
     @GetMapping("/equipos/{id}/editar")
     public String formEditarEquipo(@PathVariable(value = "id") Long idEquipo, Model model) {
-        UsuarioData usuarioLogueado = comprobarAdministrador();
+        UsuarioData usuarioLogueado = comprobarGestionEquipo(idEquipo);
 
         EquipoData equipo = equipoService.recuperarEquipo(idEquipo);
         //se crea el equipo nuevo con los datos para pasarselo al formulario para editar luego
@@ -172,6 +191,8 @@ public class EquipoController {
                                RedirectAttributes flash) {
 
         UsuarioData usuarioLogueado = comprobarAdministrador();
+    public String editarEquipo(@PathVariable(value = "id") Long idEquipo, @ModelAttribute EquipoData equipoData, Model model, RedirectAttributes flash) {
+        UsuarioData usuarioLogueado = comprobarGestionEquipo(idEquipo);
 
         try {
             equipoService.renombrarEquipo(
@@ -203,7 +224,7 @@ public class EquipoController {
     @DeleteMapping("/equipos/{id}")
     @ResponseBody
     public String eliminarEquipo(@PathVariable(value = "id") Long idEquipo, RedirectAttributes flash) {
-        comprobarAdministrador();
+        comprobarGestionEquipo(idEquipo);
         try {
             equipoService.eliminarEquipo(idEquipo);
             flash.addFlashAttribute("mensaje", "Equipo eliminado correctamente");
@@ -212,5 +233,19 @@ public class EquipoController {
             flash.addFlashAttribute("error", e.getMessage());
         }
         return "";
+    }
+
+    @PostMapping("/equipos/{id}/miembros/{idUsuario}/expulsar")
+    public String expulsarMiembro(@PathVariable Long id, @PathVariable Long idUsuario, RedirectAttributes flash) {
+        UsuarioData usuarioLogueado = comprobarGestionEquipo(id);
+
+        try {
+            equipoService.expulsarUsuarioDeEquipo(id, idUsuario, usuarioLogueado.getId());
+            flash.addFlashAttribute("mensaje", "Miembro expulsado correctamente");
+        } catch (EquipoServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+
+        return "redirect:/equipos/" + id;
     }
 }

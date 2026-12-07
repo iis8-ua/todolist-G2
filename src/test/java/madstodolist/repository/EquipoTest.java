@@ -124,4 +124,20 @@ public class EquipoTest {
         // THEN
         assertThat(equipos).hasSize(2);
     }
+
+    @Test
+    @Transactional
+    public void creadorSeGuardaEnBaseDatos() {
+        Usuario creador = new Usuario("creador@ua");
+        usuarioRepository.save(creador);
+
+        Equipo equipo = new Equipo("Proyecto con creador");
+        equipo.setCreador(creador);
+        equipoRepository.save(equipo);
+
+        Equipo equipoBD = equipoRepository.findById(equipo.getId()).orElse(null);
+
+        assertThat(equipoBD).isNotNull();
+        assertThat(equipoBD.getCreador()).isEqualTo(creador);
+    }
 }

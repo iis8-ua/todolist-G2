@@ -1,6 +1,7 @@
 package madstodolist.service;
 
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.Usuario;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 import madstodolist.dto.EquipoData;
@@ -176,4 +177,147 @@ public class EquipoServiceTest {
                 .isInstanceOf(EquipoServiceException.class);
     }
 
+    @Test
+    public void crearEquipoConCreador() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("creador@ua");
+        usuario.setPassword("123");
+        usuario = usuarioService.registrar(usuario);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", usuario.getId());
+
+        assertThat(equipo.getCreadorId()).isEqualTo(usuario.getId());
+        assertThat(equipoService.puedeGestionarEquipo(equipo.getId(), usuario.getId())).isTrue();
+
+        List<UsuarioData> miembros = equipoService.usuariosEquipo(equipo.getId());
+        assertThat(miembros).extracting(UsuarioData::getId).contains(usuario.getId());
+    }
+
+    @Test
+    public void puedeGestionarEquipo() {
+        UsuarioData creador = new UsuarioData();
+        creador.setEmail("creador@ua");
+        creador.setPassword("123");
+        creador = usuarioService.registrar(creador);
+
+        UsuarioData miembro = new UsuarioData();
+        miembro.setEmail("miembro@ua");
+        miembro.setPassword("123");
+        miembro = usuarioService.registrar(miembro);
+
+        UsuarioData admin = new UsuarioData();
+        admin.setEmail("admin@ua");
+        admin.setPassword("123");
+        admin.setAdministrador(true);
+        admin = usuarioService.registrar(admin);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", creador.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+
+        assertThat(equipoService.puedeGestionarEquipo(equipo.getId(), creador.getId())).isTrue();
+        assertThat(equipoService.puedeGestionarEquipo(equipo.getId(), admin.getId())).isTrue();
+        assertThat(equipoService.puedeGestionarEquipo(equipo.getId(), miembro.getId())).isFalse();
+    }
+
+    @Test
+    public void creadorPuedeSalirYEquipoQuedaSinCreador() {
+        UsuarioData creador = new UsuarioData();
+        creador.setEmail("creador@ua");
+        creador.setPassword("123");
+        creador = usuarioService.registrar(creador);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", creador.getId());
+
+        equipoService.eliminarUsuarioDeEquipo(equipo.getId(), creador.getId());
+
+        EquipoData equipoBD = equipoService.recuperarEquipo(equipo.getId());
+        assertThat(equipoBD.getCreadorId()).isNull();
+        assertThat(equipoService.usuariosEquipo(equipo.getId())).isEmpty();
+        assertThat(equipoService.puedeGestionarEquipo(equipo.getId(), creador.getId())).isFalse();
+    }
+
+    @Test
+    public void creadorPuedeExpulsarMiembro() {
+        UsuarioData creador = new UsuarioData();
+        creador.setEmail("creador@ua");
+        creador.setPassword("123");
+        creador = usuarioService.registrar(creador);
+
+        UsuarioData miembro = new UsuarioData();
+        miembro.setEmail("miembro@ua");
+        miembro.setPassword("123");
+        miembro = usuarioService.registrar(miembro);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", creador.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+
+        equipoService.expulsarUsuarioDeEquipo(
+                equipo.getId(), miembro.getId(), creador.getId());
+
+        assertThat(equipoService.usuariosEquipo(equipo.getId()))
+                .extracting(UsuarioData::getId)
+                .doesNotContain(miembro.getId());
+    }
+
+    @Test
+    public void miembroNoPuedeExpulsar() {
+        UsuarioData creador = new UsuarioData();
+        creador.setEmail("creador@ua");
+        creador.setPassword("123");
+        creador = usuarioService.registrar(creador);
+
+        UsuarioData miembro1 = new UsuarioData();
+        miembro1.setEmail("miembro1@ua");
+        miembro1.setPassword("123");
+        UsuarioData miembro1BD = usuarioService.registrar(miembro1);
+
+        UsuarioData miembro2 = new UsuarioData();
+        miembro2.setEmail("miembro2@ua");
+        miembro2.setPassword("123");
+        UsuarioData miembro2BD = usuarioService.registrar(miembro2);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", creador.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro1BD.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro2BD.getId());
+
+        assertThatThrownBy(() ->
+                equipoService.expulsarUsuarioDeEquipo(
+                        equipo.getId(), miembro2BD.getId(), miembro1BD.getId()))
+                .isInstanceOf(EquipoServiceException.class);
+    }
+
+    @Test
+    public void noSePuedeExpulsarCreador() {
+        UsuarioData creador = new UsuarioData();
+        creador.setEmail("creador@ua");
+        creador.setPassword("123");
+        UsuarioData creadorBD = usuarioService.registrar(creador);
+
+        UsuarioData miembro = new UsuarioData();
+        miembro.setEmail("miembro@ua");
+        miembro.setPassword("123");
+        UsuarioData miembroBD = usuarioService.registrar(miembro);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", creadorBD.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembroBD.getId());
+
+        assertThatThrownBy(() ->
+                equipoService.expulsarUsuarioDeEquipo(
+                        equipo.getId(), creadorBD.getId(), miembroBD.getId()))
+                .isInstanceOf(EquipoServiceException.class);
+    }
+
+    @Test
+    public void recuperarEquipoIncluyeNombreCreador() {
+        UsuarioData creador = new UsuarioData();
+        creador.setEmail("creador@ua");
+        creador.setPassword("123");
+        creador.setNombre("Creador");
+        creador = usuarioService.registrar(creador);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", creador.getId());
+        EquipoData equipoBD = equipoService.recuperarEquipo(equipo.getId());
+
+        assertThat(equipoBD.getCreadorId()).isEqualTo(creador.getId());
+        assertThat(equipoBD.getCreadorNombre()).isEqualTo("Creador");
+    }
 }
