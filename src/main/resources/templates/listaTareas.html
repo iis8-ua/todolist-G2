@@ -58,16 +58,16 @@
                 <tr th:each="tarea: ${tareas}"
                     th:classappend="${tarea.color != null ? 'fila-color-' + #strings.toLowerCase(tarea.color.name()) : ''}">
                     <td class="col-id" th:text="${tarea.id}"></td>
-                    <td th:text="${tarea.titulo}"></td>
-                    <td>
-                        <span class="proyecto-tarea" th:if="${tarea.proyecto != null}"
-                              th:text="${tarea.proyecto.nombre}">Proyecto</span>
-                        <span class="texto-sin-proyecto" th:if="${tarea.proyecto == null}">Sin proyecto</span>
                     <td>
                         <span class="color-dot"
                               th:if="${tarea.color != null}"
                               th:classappend="${'color-' + #strings.toLowerCase(tarea.color.name())}"></span>
                         <span th:text="${tarea.titulo}"></span>
+                    </td>
+                    <td>
+                        <span class="proyecto-tarea" th:if="${tarea.proyecto != null}"
+                              th:text="${tarea.proyecto.nombre}">Proyecto</span>
+                        <span class="texto-sin-proyecto" th:if="${tarea.proyecto == null}">Sin proyecto</span>
                     </td>
                     <td class="col-central" th:text="${tarea.prioridad}"></td>
                     <td class="col-central">

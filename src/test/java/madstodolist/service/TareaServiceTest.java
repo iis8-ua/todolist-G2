@@ -264,6 +264,9 @@ public class TareaServiceTest {
         assertThat(tareas)
                 .extracting(tarea -> tarea.getProyecto() != null ? tarea.getProyecto().getNombre() : null)
                 .containsExactly("Alfa", "Zeta", null);
+    }
+
+    @Test
     public void nuevaTareaUsuarioConColor() {
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
 
