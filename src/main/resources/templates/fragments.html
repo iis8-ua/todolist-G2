@@ -174,4 +174,10 @@
     </symbol>
 </svg>
 
+<th:block th:fragment="opcionesColor">
+    <option value="">Sin color</option>
+    <option th:each="color : ${colores}" th:value="${color}"
+            th:text="${#messages.msg('color.' + color.name())}"></option>
+</th:block>
+
 </html>

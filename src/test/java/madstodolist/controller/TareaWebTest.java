@@ -3,6 +3,7 @@ package madstodolist.controller;
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.ColorTarea;
 import madstodolist.model.Estado;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
@@ -321,5 +322,124 @@ public class TareaWebTest {
                         containsString("Por hacer"),
                         containsString("En progreso"),
                         containsString("Terminada"))));
+    }
+
+    @Test
+    public void formNuevaTareaMuestraSelectorDeColor() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas/nueva"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("formNuevaTarea"))
+                .andExpect(content().string(allOf(
+                        containsString("name=\"color\""),
+                        containsString("Sin color"),
+                        containsString("value=\"ROJO\""),
+                        containsString("value=\"NARANJA\""),
+                        containsString("value=\"AMARILLO\""),
+                        containsString("value=\"VERDE\""),
+                        containsString("value=\"AZUL\""),
+                        containsString("value=\"MORADO\""))));
+    }
+
+    @Test
+    public void formEditarTareaMuestraSelectorDeColor() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("usuarioId"));
+
+        this.mockMvc.perform(get("/tareas/" + ids.get("tareaId") + "/editar"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("formEditarTarea"))
+                .andExpect(content().string(allOf(
+                        containsString("name=\"color\""),
+                        containsString("Sin color"),
+                        containsString("value=\"AZUL\""),
+                        containsString("value=\"MORADO\""))));
+    }
+
+    @Test
+    public void crearTareaConColorSeMuestraEnListado() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Tarea azul")
+                        .param("color", "AZUL"))
+                .andExpect(status().is3xxRedirection());
+
+        TareaData tarea = tareaService.allTareasUsuario(usuarioId).stream()
+                .filter(t -> t.getTitulo().equals("Tarea azul"))
+                .findFirst().orElse(null);
+        assertThat(tarea.getColor()).isEqualTo(ColorTarea.AZUL);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(allOf(
+                        containsString("Tarea azul"),
+                        containsString("color-azul"))));
+    }
+
+    @Test
+    public void editarTareaGuardaColor() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Lavar coche")
+                        .param("estado", "TODO")
+                        .param("color", "VERDE"))
+                .andExpect(status().is3xxRedirection());
+
+        assertThat(tareaService.findById(tareaId).getColor()).isEqualTo(ColorTarea.VERDE);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(containsString("color-verde")));
+    }
+
+    @Test
+    public void editarTareaQuitaColor() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.modificaTarea(tareaId, "Lavar coche", null, Estado.TODO, ColorTarea.VERDE);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(containsString("color-verde")));
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Lavar coche")
+                        .param("estado", "TODO")
+                        .param("color", ""))
+                .andExpect(status().is3xxRedirection());
+
+        assertThat(tareaService.findById(tareaId).getColor()).isNull();
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(not(containsString("color-verde"))));
+    }
+
+    @Test
+    public void tareaSinColorMuestraAspectoPorDefecto() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("usuarioId"));
+
+        this.mockMvc.perform(get("/usuarios/" + ids.get("usuarioId") + "/tareas"))
+                .andExpect(content().string(not(containsString("color-dot"))));
+    }
+
+    @Test
+    public void colorSeMantieneAlRecargar() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        tareaService.nuevaTareaUsuario(usuarioId, "Tarea morada", ColorTarea.MORADO);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(containsString("color-morado")));
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(containsString("color-morado")));
     }
 }

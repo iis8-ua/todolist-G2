@@ -21,6 +21,12 @@
                 <label for="titulo">Título de la tarea:</label>
                 <input class="form-control" id="titulo" name="titulo" required th:field="*{titulo}" type="text"/>
             </div>
+            <div class="form-group">
+                <label for="color">Color:</label>
+                <select class="form-control" name="color" id="color" th:field="*{color}">
+                    <option th:replace="fragments :: opcionesColor"></option>
+                </select>
+            </div>
 
             <div class="form-actions">
                 <button class="btn btn-primary" type="submit">
