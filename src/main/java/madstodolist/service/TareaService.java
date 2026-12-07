@@ -111,6 +111,11 @@ public class TareaService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
+    public int porcentajeTareasCompletadas(Long idUsuario) {
+        return 0;
+    }
+
     @Transactional
     public void borraTarea(Long idTarea) {
         logger.debug("Borrando tarea " + idTarea);
