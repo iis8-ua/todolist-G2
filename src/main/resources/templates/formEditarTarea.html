@@ -44,9 +44,7 @@
             <div class="form-group">
                 <label for="color">Color:</label>
                 <select class="form-control" name="color" id="color" th:field="*{color}">
-                    <option value="">Sin color</option>
-                    <option th:each="color : ${colores}" th:value="${color}"
-                            th:text="${#messages.msg('color.' + color.name())}"></option>
+                    <option th:replace="fragments :: opcionesColor"></option>
                 </select>
             </div>
 
