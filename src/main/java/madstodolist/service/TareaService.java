@@ -74,6 +74,10 @@ public class TareaService {
     public List<TareaData> allTareasUsuarioFiltradas(Long idUsuario, Estado estado, String prioridad, String orden) {
         List<TareaData> tareas = allTareasUsuario(idUsuario);
 
+        if (estado != null) { //filtrado por estado
+            tareas = tareas.stream().filter(t -> t.getEstado() == estado).collect(Collectors.toList());
+        }
+
         if (prioridad != null && !prioridad.isEmpty()) { //filtrado por prioridad
             if ("SIN_PRIORIDAD".equals(prioridad)) { //filtrado para tareas que no tiene prioridad
                 tareas = tareas.stream().filter(t -> t.getPrioridad() == null).collect(Collectors.toList());

@@ -371,4 +371,23 @@ public class TareaServiceTest {
         List<TareaData> porId = tareaService.allTareasUsuarioFiltradas(usuarioId, null, null, "ID");
         assertThat(porId).extracting(TareaData::getId).isSorted();
     }
+
+    @Test
+    public void combinarEstadoPrioridadYOrden() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        TareaData alta = tareaService.nuevaTareaUsuario(usuarioId, "Tarea combinada");
+        tareaService.modificaTarea(alta.getId(), "Tarea combinada", Prioridad.ALTO, Estado.IN_PROGRESS, null);
+
+        TareaData baja = tareaService.nuevaTareaUsuario(usuarioId, "Otra en progreso");
+        tareaService.modificaTarea(baja.getId(), "Otra en progreso", Prioridad.BAJO, Estado.IN_PROGRESS, null);
+
+        TareaData pendienteAlta = tareaService.nuevaTareaUsuario(usuarioId, "Pendiente alta");
+        tareaService.modificaTarea(pendienteAlta.getId(), "Pendiente alta", Prioridad.ALTO, Estado.TODO, null);
+
+        List<TareaData> tareas = tareaService.allTareasUsuarioFiltradas(usuarioId, Estado.IN_PROGRESS, "ALTO", "TITULO");
+
+        assertThat(tareas).extracting(TareaData::getTitulo).containsExactly("Tarea combinada");
+        assertThat(tareas).extracting(TareaData::getTitulo).contains("Tarea combinada").doesNotContain("Pendiente alta");
+    }
 }
