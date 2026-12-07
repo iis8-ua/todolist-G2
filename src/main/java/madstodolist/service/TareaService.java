@@ -113,7 +113,14 @@ public class TareaService {
 
     @Transactional(readOnly = true)
     public int porcentajeTareasCompletadas(Long idUsuario) {
-        return 0;
+        List<TareaData> tareas = allTareasUsuario(idUsuario);
+        if (tareas.isEmpty()) {
+            return 100;
+        }
+        long completadas = tareas.stream()
+                .filter(tarea -> tarea.getEstado() == Estado.DONE)
+                .count();
+        return (int) (completadas * 100 / tareas.size());
     }
 
     @Transactional
