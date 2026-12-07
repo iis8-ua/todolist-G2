@@ -3,10 +3,12 @@ package madstodolist.controller;
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.controller.exception.TareaNotFoundException;
+import madstodolist.dto.ProyectoData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.ColorTarea;
 import madstodolist.model.Estado;
+import madstodolist.service.ProyectoService;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,6 +28,9 @@ public class TareaController {
 
     @Autowired
     TareaService tareaService;
+
+    @Autowired
+    ProyectoService proyectoService;
 
     @Autowired
     ManagerUserSession managerUserSession;
@@ -84,9 +89,11 @@ public class TareaController {
         List<TareaData> tareas = estado == null
                 ? tareaService.allTareasUsuario(idUsuario)
                 : tareaService.allTareasUsuarioPorEstado(idUsuario, estado);
+        List<ProyectoData> proyectos = proyectoService.findAll();
         model.addAttribute("usuario", usuario);
         model.addAttribute("usuarioLogueado", usuario);
         model.addAttribute("tareas", tareas);
+        model.addAttribute("proyectos", proyectos);
         model.addAttribute("estadoSeleccionado", estado);
         return "listaTareas";
     }
@@ -128,6 +135,26 @@ public class TareaController {
 
         tareaService.cambiaEstadoTarea(idTarea, estado);
         flash.addFlashAttribute("mensaje", "Estado de la tarea actualizado correctamente");
+        return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
+    }
+
+    @PostMapping("/tareas/{id}/mover")
+    public String moverTareaAProyecto(@PathVariable(value = "id") Long idTarea,
+            @RequestParam(value = "proyectoId", required = false) String proyectoId,
+            @RequestParam(value = "nuevoProyectoNombre", required = false) String nuevoProyectoNombre,
+            RedirectAttributes flash, HttpSession session) {
+        TareaData tarea = comprobarTareaDeUsuario(idTarea);
+
+        Long destinoId = null;
+        if ("__new__".equals(proyectoId)) {
+            ProyectoData nuevoProyecto = proyectoService.crearProyectoConNombre(nuevoProyectoNombre);
+            destinoId = nuevoProyecto.getId();
+        } else if (proyectoId != null && !proyectoId.trim().isEmpty() && !"none".equals(proyectoId)) {
+            destinoId = Long.valueOf(proyectoId);
+        }
+
+        proyectoService.moverTarea(idTarea, destinoId);
+        flash.addFlashAttribute("mensaje", "Tarea movida correctamente");
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
 

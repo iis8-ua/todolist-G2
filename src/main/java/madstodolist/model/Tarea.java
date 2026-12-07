@@ -25,6 +25,11 @@ public class Tarea implements Serializable {
     @JoinColumn(name = "usuario_id")
     private Usuario usuario;
 
+    // Relación muchos-a-uno entre tareas y proyecto
+    @ManyToOne
+    @JoinColumn(name = "proyecto_id")
+    private Proyecto proyecto;
+
     private Prioridad prioridad = null;
 
     @Enumerated(EnumType.STRING)
@@ -102,6 +107,25 @@ public class Tarea implements Serializable {
             this.usuario = usuario;
             // Añade la tarea a la lista de tareas del usuario
             usuario.addTarea(this);
+        }
+    }
+
+    // Getters y setters de la relación muchos-a-uno con Proyecto
+
+    public Proyecto getProyecto() {
+        return proyecto;
+    }
+
+    public void setProyecto(Proyecto proyecto) {
+        if (this.proyecto != proyecto) {
+            Proyecto proyectoAnterior = this.proyecto;
+            if (proyectoAnterior != null) {
+                proyectoAnterior.getTareas().remove(this);
+            }
+            this.proyecto = proyecto;
+            if (proyecto != null) {
+                proyecto.addTarea(this);
+            }
         }
     }
 

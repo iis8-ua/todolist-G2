@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.modelmapper.ModelMapper;
 
-import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 import java.util.stream.Collectors;
@@ -61,8 +61,12 @@ public class TareaService {
         List<TareaData> tareas = usuario.getTareas().stream()
                 .map(tarea -> modelMapper.map(tarea, TareaData.class))
                 .collect(Collectors.toList());
-        // Ordenamos la lista por id de tarea
-        Collections.sort(tareas, (a, b) -> a.getId() < b.getId() ? -1 : a.getId() == b.getId() ? 0 : 1);
+        tareas.sort(Comparator
+                .comparing((TareaData tarea) -> tarea.getProyecto() != null
+                        ? tarea.getProyecto().getNombre()
+                        : null,
+                        Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
+                .thenComparing(TareaData::getId));
         return tareas;
     }
 
