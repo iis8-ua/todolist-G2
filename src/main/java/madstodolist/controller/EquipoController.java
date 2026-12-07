@@ -12,9 +12,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -97,8 +97,7 @@ public class EquipoController {
         UsuarioData usuarioLogueado = comprobarUsuarioLogeado();
 
         try {
-            // Asegúrate de tener este método combinado en EquipoService
-            equipoService.crearEquipo(equipoData.getNombre(), archivoImagen, usuarioLogueado.getId(),archivoImagen);
+            equipoService.crearEquipo(equipoData.getNombre(), usuarioLogueado.getId(), archivoImagen);
         } catch (EquipoServiceException e) {
             model.addAttribute("usuarioLogueado", usuarioLogueado);
             model.addAttribute("equipoData", equipoData);
