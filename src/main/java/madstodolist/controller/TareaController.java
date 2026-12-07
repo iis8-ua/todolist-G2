@@ -5,6 +5,7 @@ import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.ColorTarea;
 import madstodolist.model.Estado;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
@@ -56,6 +57,7 @@ public class TareaController {
         UsuarioData usuario = usuarioService.findById(idUsuario);
         model.addAttribute("usuario", usuario);
         model.addAttribute("usuarioLogueado", usuario);
+        model.addAttribute("colores", ColorTarea.values());
         return "formNuevaTarea";
     }
 
@@ -66,7 +68,7 @@ public class TareaController {
 
         comprobarUsuarioLogeado(idUsuario);
 
-        tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo());
+        tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo(), tareaData.getColor());
         flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
         return "redirect:/usuarios/" + idUsuario + "/tareas";
     }
@@ -99,9 +101,11 @@ public class TareaController {
 
         model.addAttribute("usuarioLogueado", usuarioLogueado);
         model.addAttribute("tarea", tarea);
+        model.addAttribute("colores", ColorTarea.values());
         tareaData.setTitulo(tarea.getTitulo());
         tareaData.setPrioridad(tarea.getPrioridad());
         tareaData.setEstado(tarea.getEstado());
+        tareaData.setColor(tarea.getColor());
         return "formEditarTarea";
     }
 
