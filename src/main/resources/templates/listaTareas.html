@@ -35,6 +35,14 @@
                 <span aria-hidden="true">&times;</span>
             </button>
         </div>
+
+        <div class="alert alert-danger alert-dismissible fade show" role="alert"
+             th:if="${!#strings.isEmpty(error)}">
+            <span th:text="${error}"></span>
+            <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
     </div>
 
     <form method="get" th:action="@{/usuarios/{id}/tareas(id=${usuario.id})}" class="estado-filter">
@@ -93,7 +101,8 @@
                         <span class="color-dot"
                               th:if="${tarea.color != null}"
                               th:classappend="${'color-' + #strings.toLowerCase(tarea.color.name())}"></span>
-                        <span th:text="${tarea.titulo}"></span>
+                        <span th:classappend="${tarea.estado.name() == 'DONE' ? 'tarea-finalizada' : ''}"
+                              th:text="${tarea.titulo}"></span>
                     </td>
                     <td>
                         <span class="proyecto-tarea" th:if="${tarea.proyecto != null}"
@@ -102,6 +111,17 @@
                     </td>
                     <td class="col-central" th:text="${tarea.prioridad}"></td>
                     <td class="col-central">
+                        <form method="post"
+                              th:action="@{/tareas/{id}/estado(id=${tarea.id})}"
+                              class="form-finalizada">
+                            <input type="hidden" name="estado"
+                                   th:value="${tarea.estado.name() == 'DONE' ? 'TODO' : 'DONE'}"/>
+                            <label class="finalizada-label">
+                                <input type="checkbox" th:checked="${tarea.estado.name() == 'DONE'}"
+                                       onchange="this.form.submit()"/>
+                                Finalizada
+                            </label>
+                        </form>
                         <span class="badge"
                               th:classappend="${'estado-' + #strings.replace(#strings.toLowerCase(tarea.estado.name()), '_', '-')}"
                               th:text="${#messages.msg('estado.' + tarea.estado.name())}">Estado</span>
@@ -116,6 +136,10 @@
                             <noscript>
                                 <button class="btn btn-primary btn-xs" type="submit">Cambiar</button>
                             </noscript>
+                        </form>
+                        <form method="post" th:if="${tarea.estado.name() == 'DONE'}"
+                              th:action="@{/tareas/{id}/archivar(id=${tarea.id})}" class="form-archivar">
+                            <button type="submit" class="btn btn-secondary btn-xs">Archivar</button>
                         </form>
                     </td>
                     <td class="col-central">

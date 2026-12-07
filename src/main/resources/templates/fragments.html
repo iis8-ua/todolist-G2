@@ -55,6 +55,14 @@
                 Tareas
             </a>
 
+            <a class="nav-item nav-link"
+               th:href="@{/usuarios/{id}/tareas/archivadas(id=${usuarioLogueado.id})}">
+                <svg class="icono" aria-hidden="true" focusable="false">
+                    <use href="#icono-ver"></use>
+                </svg>
+                Archivadas
+            </a>
+
             <a class="nav-item nav-link" th:href="@{/equipos}">
                 <svg class="icono" aria-hidden="true" focusable="false">
                     <use href="#icono-equipos"></use>

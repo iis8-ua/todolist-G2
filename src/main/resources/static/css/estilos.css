@@ -939,6 +939,28 @@ select.form-control {
     margin: 1.5rem auto 0;
 }
 
+.tarea-finalizada {
+    text-decoration: line-through;
+    color: var(--color-texto-suave);
+}
+
+.form-finalizada {
+    margin-bottom: 0.35rem;
+}
+
+.finalizada-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-bottom: 0;
+    font-size: 0.85rem;
+    color: var(--color-texto-suave);
+}
+
+.form-archivar {
+    margin-top: 0.35rem;
+}
+
 @media (max-width: 575.98px) {
     .form-card,
     .info-card,
