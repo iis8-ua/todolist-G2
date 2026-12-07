@@ -21,7 +21,7 @@ public class TareaData implements Serializable {
     private Prioridad prioridad = null;
     private Estado estado = Estado.TODO;
     private ColorTarea color = null;
-    @DateTimeFormat(pattern = "yyyy-MM-dd")
+    @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm")
     private Date fechaLimite;
     private boolean archivada = false;
 
