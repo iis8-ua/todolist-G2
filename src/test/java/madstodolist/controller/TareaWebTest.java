@@ -463,4 +463,49 @@ public class TareaWebTest {
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
                 .andExpect(content().string(containsString("color-morado")));
     }
+
+    @Test
+    public void listadoMuestraBarraDeProgresoYCambiaDeColorSegunElPorcentaje() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(allOf(
+                        containsString("role=\"progressbar\""),
+                        containsString("bg-danger"),
+                        containsString("width: 0%"),
+                        containsString(">0%</span>"))));
+
+        tareaService.cambiaEstadoTarea(ids.get("tareaId"), Estado.DONE);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(allOf(
+                        containsString("bg-warning"),
+                        containsString("width: 50%"),
+                        containsString(">50%</span>"))));
+
+        tareaService.cambiaEstadoTarea(tareaService.allTareasUsuario(usuarioId).get(1).getId(), Estado.DONE);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(allOf(
+                        containsString("bg-success"),
+                        containsString("width: 100%"),
+                        containsString(">100%</span>"))));
+    }
+
+    @Test
+    public void listadoSinTareasMuestraProgresoAlCien() throws Exception {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("sin-tareas@ua");
+        usuario.setPassword("123");
+        Long usuarioId = usuarioService.registrar(usuario).getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("bg-success"),
+                        containsString(">100%</span>"))));
+    }
 }

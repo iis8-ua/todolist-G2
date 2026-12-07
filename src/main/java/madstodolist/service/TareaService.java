@@ -111,6 +111,18 @@ public class TareaService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
+    public int porcentajeTareasCompletadas(Long idUsuario) {
+        List<TareaData> tareas = allTareasUsuario(idUsuario);
+        if (tareas.isEmpty()) {
+            return 100;
+        }
+        long completadas = tareas.stream()
+                .filter(tarea -> tarea.getEstado() == Estado.DONE)
+                .count();
+        return (int) (completadas * 100 / tareas.size());
+    }
+
     @Transactional
     public void borraTarea(Long idTarea) {
         logger.debug("Borrando tarea " + idTarea);
