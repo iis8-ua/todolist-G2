@@ -213,6 +213,19 @@ public class TareaController {
         }
     }
 
+    @PostMapping("/tareas/{id}/desplanificar")
+    public String desplanificarTarea(@PathVariable(value = "id") Long idTarea,
+            @RequestParam(value = "fecha", required = false) String fechaParam,
+            RedirectAttributes flash, HttpSession session) {
+
+        TareaData tarea = comprobarTareaDeUsuario(idTarea);
+        tareaService.desplanificarTarea(idTarea);
+        flash.addFlashAttribute("mensaje", "Tarea quitada del plan");
+
+        String sufijoFecha = (fechaParam == null || fechaParam.isEmpty()) ? "" : "?fecha=" + fechaParam;
+        return "redirect:/usuarios/" + tarea.getUsuarioId() + "/planificador" + sufijoFecha;
+    }
+
     @GetMapping("/tareas/{id}/editar")
     public String formEditaTarea(@PathVariable(value = "id") Long idTarea, @ModelAttribute TareaData tareaData,
             Model model, HttpSession session) {
