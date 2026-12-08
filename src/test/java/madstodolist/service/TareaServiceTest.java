@@ -2,10 +2,13 @@ package madstodolist.service;
 
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.dto.HistorialData;
 import madstodolist.model.ColorTarea;
 import madstodolist.model.Estado;
 import madstodolist.model.Prioridad;
+import madstodolist.model.TipoHistorial;
 import madstodolist.dto.ProyectoData;
+import madstodolist.repository.TareaRepository;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +17,7 @@ import org.springframework.test.context.jdbc.Sql;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -39,6 +43,12 @@ public class TareaServiceTest {
 
     @Autowired
     ProyectoService proyectoService;
+
+    @Autowired
+    HistorialService historialService;
+
+    @Autowired
+    TareaRepository tareaRepository;
 
     Map<String, Long> addUsuarioTareasBD() {
         UsuarioData usuario = new UsuarioData();
@@ -579,6 +589,133 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void nuevaTareaRegistraCreacion() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Nueva tarea");
+
+        assertThat(tarea.getFechaCreacion()).isNotNull();
+        assertThat(tarea.getFechaUltimaModificacion()).isNotNull();
+
+        List<HistorialData> historial = historialService.historialTarea(tarea.getId());
+        assertThat(historial).hasSize(1);
+        assertThat(historial.get(0).getTipo()).isEqualTo(TipoHistorial.CREACION);
+    }
+
+    @Test
+    public void modificarTituloRegistraHistorial() {
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+
+        tareaService.modificaTarea(tareaId, "Título nuevo", null, null, null);
+
+        List<HistorialData> historial = historialService.historialTarea(tareaId);
+        assertThat(historial).extracting(HistorialData::getTipo).contains(TipoHistorial.TITULO);
+        assertThat(historial).extracting(HistorialData::getDescripcion)
+                .anyMatch(descripcion -> descripcion.contains("Lavar coche")
+                        && descripcion.contains("Título nuevo"));
+    }
+
+    @Test
+    public void modificarEstadoRegistraHistorial() {
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+
+        tareaService.modificaTarea(tareaId, "Lavar coche", null, Estado.IN_PROGRESS, null);
+
+        assertThat(historialService.historialTarea(tareaId))
+                .extracting(HistorialData::getTipo)
+                .contains(TipoHistorial.ESTADO);
+    }
+
+    @Test
+    public void modificarPrioridadYColorRegistranHistorial() {
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+
+        tareaService.modificaTarea(tareaId, "Lavar coche", Prioridad.ALTO, Estado.TODO, ColorTarea.AZUL);
+
+        assertThat(historialService.historialTarea(tareaId))
+                .extracting(HistorialData::getTipo)
+                .contains(TipoHistorial.PRIORIDAD, TipoHistorial.COLOR);
+    }
+
+    @Test
+    public void modificarFechaLimiteRegistraHistorial() {
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+
+        tareaService.modificaTarea(tareaId, "Lavar coche", null, null, null,
+                fecha(2026, 12, 15), true);
+
+        assertThat(historialService.historialTarea(tareaId))
+                .extracting(HistorialData::getTipo)
+                .contains(TipoHistorial.FECHA_LIMITE);
+    }
+
+    @Test
+    public void modificarSinCambiosNoRegistraHistorial() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Sin cambios");
+        int entradasAntes = historialService.historialTarea(tarea.getId()).size();
+        long fechaAntes = tareaService.findById(tarea.getId()).getFechaUltimaModificacion().getTime();
+
+        tareaService.modificaTarea(tarea.getId(), "Sin cambios", null, null, null);
+
+        assertThat(historialService.historialTarea(tarea.getId())).hasSize(entradasAntes);
+        assertThat(tareaService.findById(tarea.getId()).getFechaUltimaModificacion().getTime())
+                .isEqualTo(fechaAntes);
+    }
+
+    @Test
+    public void cambiarEstadoRegistraHistorial() {
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+
+        tareaService.cambiaEstadoTarea(tareaId, Estado.DONE);
+
+        assertThat(historialService.historialTarea(tareaId))
+                .extracting(HistorialData::getTipo)
+                .contains(TipoHistorial.ESTADO);
+    }
+
+    @Test
+    public void archivarYDesarchivarRegistranHistorial() {
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+        tareaService.cambiaEstadoTarea(tareaId, Estado.DONE);
+
+        tareaService.archivaTarea(tareaId);
+        tareaService.desarchivaTarea(tareaId);
+
+        assertThat(historialService.historialTarea(tareaId))
+                .extracting(HistorialData::getTipo)
+                .contains(TipoHistorial.ARCHIVADO, TipoHistorial.DESARCHIVADO);
+    }
+
+    @Test
+    public void borrarTareaBorraHistorial() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Con historial");
+
+        tareaService.borraTarea(tarea.getId());
+
+        assertThat(historialService.historialTarea(tarea.getId())).isEmpty();
+    }
+
+    @Test
+    public void fechaUltimaModificacionSeActualiza() {
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+
+        madstodolist.model.Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
+        Calendar calendario = Calendar.getInstance();
+        calendario.clear();
+        calendario.set(2020, Calendar.JANUARY, 1, 10, 0, 0);
+        Date fechaAntigua = calendario.getTime();
+        tarea.setFechaUltimaModificacion(fechaAntigua);
+        tareaRepository.save(tarea);
+
+        tareaService.modificaTarea(tareaId, "Título nuevo", null, null, null);
+
+        assertThat(tareaService.findById(tareaId).getFechaUltimaModificacion())
+                .isAfter(fechaAntigua);
+    }
+
+    @Test
     public void nuevaTareaNoEstaDestacadaPorDefecto() {
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
 
@@ -606,6 +743,17 @@ public class TareaServiceTest {
 
         assertThat(tarea.isDestacada()).isFalse();
         assertThat(tareaService.findById(tareaId).isDestacada()).isFalse();
+    }
+
+    @Test
+    public void destacarTareaRegistraHistorial() {
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+
+        tareaService.destacarTarea(tareaId, true);
+
+        assertThat(historialService.historialTarea(tareaId))
+                .extracting(HistorialData::getTipo)
+                .contains(TipoHistorial.DESTACADO);
     }
 
 }

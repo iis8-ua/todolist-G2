@@ -25,6 +25,8 @@ public class TareaData implements Serializable {
     @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm")
     private Date fechaLimite;
     private boolean archivada = false;
+    private Date fechaCreacion;
+    private Date fechaUltimaModificacion;
 
     // Getters y setters
 
@@ -112,6 +114,22 @@ public class TareaData implements Serializable {
         return fechaLimite != null
                 && fechaLimite.before(new Date())
                 && estado != Estado.DONE;
+    }
+
+    public Date getFechaCreacion() {
+        return fechaCreacion;
+    }
+
+    public void setFechaCreacion(Date fechaCreacion) {
+        this.fechaCreacion = fechaCreacion;
+    }
+
+    public Date getFechaUltimaModificacion() {
+        return fechaUltimaModificacion;
+    }
+
+    public void setFechaUltimaModificacion(Date fechaUltimaModificacion) {
+        this.fechaUltimaModificacion = fechaUltimaModificacion;
     }
 
     @Override

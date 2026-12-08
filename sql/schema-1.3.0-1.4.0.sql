@@ -103,3 +103,36 @@ BEGIN
         USING fecha_limite::timestamp;
     END IF;
 END $$;
+
+ALTER TABLE public.tareas
+ADD COLUMN IF NOT EXISTS fecha_creacion timestamp without time zone NOT NULL DEFAULT now();
+
+ALTER TABLE public.tareas
+ADD COLUMN IF NOT EXISTS fecha_ultima_modificacion timestamp without time zone NOT NULL DEFAULT now();
+
+CREATE TABLE public.historial (
+    id bigint NOT NULL,
+    tipo character varying(30) NOT NULL,
+    descripcion character varying(500) NOT NULL,
+    fecha timestamp without time zone NOT NULL,
+    tarea_id bigint NOT NULL
+);
+
+ALTER TABLE public.historial OWNER TO mads;
+
+CREATE SEQUENCE public.historial_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+ALTER TABLE public.historial_id_seq OWNER TO mads;
+ALTER SEQUENCE public.historial_id_seq OWNED BY public.historial.id;
+ALTER TABLE ONLY public.historial ALTER COLUMN id SET DEFAULT nextval('public.historial_id_seq'::regclass);
+
+ALTER TABLE ONLY public.historial
+    ADD CONSTRAINT historial_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.historial
+    ADD CONSTRAINT historial_tarea_fkey FOREIGN KEY (tarea_id) REFERENCES public.tareas(id) ON DELETE CASCADE;

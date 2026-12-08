@@ -55,6 +55,12 @@
                 <span th:if="${tarea.fechaLimite == null}">Sin fecha límite</span>
                 <span class="badge badge-vencida" th:if="${tarea.vencida}">Vencida</span>
             </dd>
+
+            <dt class="col-sm-4">Creada</dt>
+            <dd class="col-sm-8" th:text="${#dates.format(tarea.fechaCreacion, 'dd/MM/yyyy HH:mm')}"></dd>
+
+            <dt class="col-sm-4">Última modificación</dt>
+            <dd class="col-sm-8" th:text="${#dates.format(tarea.fechaUltimaModificacion, 'dd/MM/yyyy HH:mm')}"></dd>
         </dl>
     </div>
 
@@ -83,6 +89,18 @@
             </div>
             <button type="submit" class="btn btn-primary">Añadir comentario</button>
         </form>
+    </div>
+
+    <div class="page-header mt-5">
+        <h3>Historial</h3>
+    </div>
+
+    <div class="panel historial-panel">
+        <p th:if="${#lists.isEmpty(historial)}" class="empty-state mb-0">Todavía no hay cambios registrados.</p>
+
+        <th:block th:each="entrada : ${historial}">
+            <div th:replace="fragments :: historialEntrada(entrada=${entrada})"></div>
+        </th:block>
     </div>
 
 </div>

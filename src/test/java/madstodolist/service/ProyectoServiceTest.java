@@ -12,11 +12,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.annotation.Transactional;
 
+import madstodolist.dto.HistorialData;
 import madstodolist.dto.ProyectoData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.Proyecto;
 import madstodolist.model.Tarea;
+import madstodolist.model.TipoHistorial;
 import madstodolist.repository.ProyectoRepository;
 import madstodolist.repository.TareaRepository;
 
@@ -37,6 +39,9 @@ public class ProyectoServiceTest {
 
     @Autowired
     TareaRepository tareaRepository;
+
+    @Autowired
+    HistorialService historialService;
 
     private UsuarioData crearUsuarioBD(String email) {
         UsuarioData usuario = new UsuarioData();
@@ -173,5 +178,19 @@ public class ProyectoServiceTest {
 
         assertThat(tareaBD.getProyecto()).isNull();
         assertThat(proyectoRepository.findById(proyectoId)).isEmpty();
+    }
+
+    @Test
+    @Transactional
+    public void moverTareaAProyectoRegistraHistorial() {
+        UsuarioData usuario = crearUsuarioBD("user@ua");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuario.getId(), "Tarea 1");
+        ProyectoData proyecto = proyectoService.crearProyectoConNombre("Proyecto");
+
+        proyectoService.moverTarea(tarea.getId(), proyecto.getId());
+
+        assertThat(historialService.historialTarea(tarea.getId()))
+                .extracting(HistorialData::getTipo)
+                .contains(TipoHistorial.PROYECTO);
     }
 }

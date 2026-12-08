@@ -1,6 +1,7 @@
 package madstodolist.service;
 
 import java.util.Collections;
+import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -13,6 +14,7 @@ import madstodolist.dto.ProyectoData;
 import madstodolist.dto.TareaData;
 import madstodolist.model.Proyecto;
 import madstodolist.model.Tarea;
+import madstodolist.model.TipoHistorial;
 import madstodolist.repository.ProyectoRepository;
 import madstodolist.repository.TareaRepository;
 
@@ -27,6 +29,9 @@ public class ProyectoService {
 
     @Autowired
     private ModelMapper modelMapper;
+
+    @Autowired
+    private HistorialService historialService;
 
     @Transactional
     public void crearProyecto(List<TareaData> tareas) {
@@ -48,6 +53,9 @@ public class ProyectoService {
                         "La tarea con id " + tareaData.getId() + " ya pertenece a un proyecto");
             }
             proyecto.addTarea(tarea);
+            historialService.registrar(tarea, TipoHistorial.PROYECTO,
+                    "Proyecto: Sin proyecto → '" + proyecto.getNombre() + "'");
+            tarea.setFechaUltimaModificacion(new Date());
         }
 
         proyectoRepository.save(proyecto);
@@ -77,6 +85,11 @@ public class ProyectoService {
 
         if (proyectoDestinoId == null) {
             Proyecto proyectoAnterior = tarea.getProyecto();
+            if (proyectoAnterior != null) {
+                historialService.registrar(tarea, TipoHistorial.PROYECTO,
+                        "Proyecto: '" + proyectoAnterior.getNombre() + "' → Sin proyecto");
+                tarea.setFechaUltimaModificacion(new Date());
+            }
             tarea.setProyecto(null);
             tareaRepository.save(tarea);
             if (proyectoAnterior != null && proyectoAnterior.getTareas().isEmpty()) {
@@ -88,7 +101,16 @@ public class ProyectoService {
         Proyecto proyectoDestino = proyectoRepository.findById(proyectoDestinoId)
                 .orElseThrow(() -> new ProyectoServiceException(
                         "No existe el proyecto con id " + proyectoDestinoId));
-        tarea.setProyecto(proyectoDestino);
-        tareaRepository.save(tarea);
+        Proyecto proyectoAnterior = tarea.getProyecto();
+        if (proyectoAnterior == null || !proyectoAnterior.getId().equals(proyectoDestino.getId())) {
+            String anterior = proyectoAnterior == null
+                    ? "Sin proyecto"
+                    : "'" + proyectoAnterior.getNombre() + "'";
+            historialService.registrar(tarea, TipoHistorial.PROYECTO,
+                    "Proyecto: " + anterior + " → '" + proyectoDestino.getNombre() + "'");
+            tarea.setProyecto(proyectoDestino);
+            tarea.setFechaUltimaModificacion(new Date());
+            tareaRepository.save(tarea);
+        }
     }
 }
