@@ -898,4 +898,57 @@ public class TareaServiceTest {
                 .isInstanceOf(TareaServiceException.class)
                 .hasMessageContaining("responsable actual");
     }
+
+    @Test
+    public void nuevaTareaConDuracion() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Con duración", null, null, 90);
+
+        assertThat(tarea.getDuracionMinutos()).isEqualTo(90);
+        assertThat(tareaService.findById(tarea.getId()).getDuracionMinutos()).isEqualTo(90);
+    }
+
+    @Test
+    public void nuevaTareaSinDuracion() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Sin duración");
+
+        assertThat(tarea.getDuracionMinutos()).isNull();
+    }
+
+    @Test
+    public void modificarTareaActualizaDuracion() {
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+
+        tareaService.modificaTarea(tareaId, "Lavar coche", null, null, null,
+                null, false, 120, true);
+
+        assertThat(tareaService.findById(tareaId).getDuracionMinutos()).isEqualTo(120);
+    }
+
+    @Test
+    public void modificarTareaQuitaDuracion() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Con duración", null, null, 90);
+
+        tareaService.modificaTarea(tarea.getId(), "Con duración", null, null, null,
+                null, false, null, true);
+
+        assertThat(tareaService.findById(tarea.getId()).getDuracionMinutos()).isNull();
+    }
+
+    @Test
+    public void modificarDuracionRegistraHistorial() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Con duración", null, null, 90);
+
+        tareaService.modificaTarea(tarea.getId(), "Con duración", null, null, null,
+                null, false, 120, true);
+
+        assertThat(historialService.historialTarea(tarea.getId()))
+                .extracting(HistorialData::getTipo)
+                .contains(TipoHistorial.DURACION);
+    }
 }
