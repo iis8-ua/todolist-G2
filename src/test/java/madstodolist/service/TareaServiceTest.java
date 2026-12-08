@@ -973,4 +973,22 @@ public class TareaServiceTest {
         assertThat(desplanificada.getFechaPlanificada()).isNull();
         assertThat(tareaService.findById(ids.get("tareaId")).getFechaPlanificada()).isNull();
     }
+
+    @Test
+    public void tareasPlanificadasDiaDevuelveSoloLasDelDiaOrdenadasPorHora() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tarea1 = ids.get("tareaId");
+        TareaData tarea2 = tareaService.nuevaTareaUsuario(usuarioId, "Otra tarea");
+        TareaData tareaOtroDia = tareaService.nuevaTareaUsuario(usuarioId, "Otro día");
+
+        tareaService.planificarTarea(tarea1, fechaHora(2026, 12, 9, 10, 30));
+        tareaService.planificarTarea(tarea2.getId(), fechaHora(2026, 12, 9, 9, 0));
+        tareaService.planificarTarea(tareaOtroDia.getId(), fechaHora(2026, 12, 10, 9, 0));
+
+        List<TareaData> tareas = tareaService.tareasPlanificadasDia(usuarioId, LocalDate.of(2026, 12, 9));
+
+        assertThat(tareas).extracting(TareaData::getTitulo)
+                .containsExactly("Otra tarea", "Lavar coche");
+    }
 }
