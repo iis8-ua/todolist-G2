@@ -1201,11 +1201,10 @@ public class TareaWebTest {
                         .param("fecha", "2026-12-09"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(allOf(
-                        containsString("Planificado:"),
-                        containsString("90"),
-                        containsString("Completado:"),
-                        containsString("60"),
-                        containsString("66%"),
+                        containsString("Planificado"),
+                        containsString("1 h 30 min"),
+                        containsString("Completado"),
+                        containsString("66 % completado"),
                         stringContainsInOrder(java.util.Arrays.asList("Otra tarea", "Lavar coche"))
                 )));
 

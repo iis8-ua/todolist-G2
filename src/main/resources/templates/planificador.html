@@ -12,7 +12,7 @@
 
     <div class="page-header">
         <h2 th:text="'Planificador de ' + ${usuario.nombre}">Planificador</h2>
-        <p class="page-subtitle mb-0">Organiza tus tareas por día y comprueba cuánto tiempo tienes planificado.</p>
+        <p class="page-subtitle mb-0">Planifica tu día y ajusta el plan cuando haga falta.</p>
     </div>
 
     <div class="flash-messages">
@@ -33,36 +33,46 @@
         </div>
     </div>
 
-    <div class="planificador-fecha panel">
-        <a class="btn btn-outline-secondary btn-sm"
-           th:href="@{/usuarios/{id}/planificador(id=${usuario.id}, fecha=${fechaAnterior})}">
-            &laquo; Día anterior
-        </a>
+    <div class="planificador-fecha">
+        <a class="btn btn-outline-secondary planificador-fecha-flecha"
+           th:href="@{/usuarios/{id}/planificador(id=${usuario.id}, fecha=${fechaAnterior})}"
+           aria-label="Día anterior">&lsaquo;</a>
 
         <form method="get" th:action="@{/usuarios/{id}/planificador(id=${usuario.id})}"
               class="planificador-fecha-form">
-            <input type="date" class="form-control form-control-sm" name="fecha"
-                   th:value="${fecha}" aria-label="Fecha del plan"/>
-            <button type="submit" class="btn btn-primary btn-sm">Ver</button>
+            <label for="fechaPlanificador" class="planificador-fecha-label"
+                   th:text="${fechaTexto}">Fecha</label>
+            <input type="date" id="fechaPlanificador" name="fecha" th:value="${fecha}"
+                   class="form-control form-control-sm planificador-fecha-input"
+                   onchange="this.form.submit()" aria-label="Seleccionar fecha"/>
         </form>
 
-        <a class="btn btn-outline-secondary btn-sm"
-           th:href="@{/usuarios/{id}/planificador(id=${usuario.id}, fecha=${fechaSiguiente})}">
-            Día siguiente &raquo;
-        </a>
+        <a class="btn btn-outline-secondary planificador-fecha-flecha"
+           th:href="@{/usuarios/{id}/planificador(id=${usuario.id}, fecha=${fechaSiguiente})}"
+           aria-label="Día siguiente">&rsaquo;</a>
 
-        <a class="btn btn-link btn-sm" th:href="@{/usuarios/{id}/planificador(id=${usuario.id})}">Hoy</a>
+        <a class="btn btn-outline-secondary" th:href="@{/usuarios/{id}/planificador(id=${usuario.id})}">Hoy</a>
     </div>
-
-    <h3 class="planificador-titulo" th:text="${fechaTexto}">Fecha</h3>
 
     <div class="planificador-resumen panel">
         <div class="planificador-resumen-datos">
-            <span><strong>Planificado:</strong> <span th:text="${resumen.minutosPlanificados}">0</span> min</span>
-            <span><strong>Completado:</strong> <span th:text="${resumen.minutosCompletados}">0</span> min</span>
+            <span>
+                <span class="planificador-resumen-etiqueta">Planificado</span>
+                <strong th:text="${resumen.planificadoTexto}">0 min</strong>
+            </span>
+            <span>
+                <span class="planificador-resumen-etiqueta">Completado</span>
+                <strong th:text="${resumen.completadoTexto}">0 min</strong>
+            </span>
+            <span>
+                <span class="planificador-resumen-etiqueta">Restante</span>
+                <strong th:text="${resumen.restanteTexto}">0 min</strong>
+            </span>
+            <span class="planificador-resumen-porcentaje"
+                  th:text="${resumen.porcentaje} + ' % completado'">0 % completado</span>
         </div>
 
-        <div class="progreso-tareas">
+        <div class="progreso-tareas planificador-progreso">
             <div class="progress progreso-barra">
                 <div class="progress-bar"
                      th:classappend="${resumen.porcentaje <= 30 ? 'bg-danger' : (resumen.porcentaje <= 60 ? 'bg-warning' : 'bg-success')}"
@@ -71,81 +81,104 @@
                      aria-valuemin="0" aria-valuemax="100"
                      th:style="'width: ' + ${resumen.porcentaje} + '%'"></div>
             </div>
-            <span class="progreso-porcentaje" th:text="${resumen.porcentaje} + '%'">0%</span>
         </div>
     </div>
 
-    <div class="panel table-panel">
-        <div class="table-responsive">
-            <table class="table table-striped table-hover mb-0 planificador-tabla">
-                <thead>
-                <tr>
-                    <th class="col-hora">Hora</th>
-                    <th>Tarea</th>
-                    <th class="col-central">Duración</th>
-                    <th class="col-central">Prioridad</th>
-                    <th class="col-central">Estado</th>
-                    <th class="col-central">Acciones</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:each="tarea : ${tareas}">
-                    <td class="col-hora" th:text="${#dates.format(tarea.fechaPlanificada, 'HH:mm')}">09:00</td>
-                    <td>
-                        <span th:replace="fragments :: tituloTarea(tarea=${tarea})"></span>
-                    </td>
-                    <td class="col-central" th:text="${tarea.duracionTexto}"></td>
-                    <td class="col-central" th:text="${tarea.prioridad != null ? tarea.prioridad : 'Sin prioridad'}"></td>
-                    <td class="col-central">
-                        <span th:replace="fragments :: badgeEstado(estado=${tarea.estado})"></span>
-                    </td>
-                    <td class="col-central">
-                        <form method="post" th:action="@{/tareas/{id}/desplanificar(id=${tarea.id})}">
+    <div class="planificador-grid">
+        <section class="panel planificador-dia">
+            <div class="planificador-panel-cabecera">
+                <h3>Tu día</h3>
+                <span class="planificador-panel-nota">08:00–18:00 · Desplaza para ver más</span>
+            </div>
+
+            <div class="planificador-timeline">
+                <div class="planificador-bloque" th:each="tarea : ${tareas}">
+                    <div class="planificador-hora"
+                         th:text="${#dates.format(tarea.fechaPlanificada, 'HH:mm')}">09:00</div>
+
+                    <div class="planificador-bloque-contenido"
+                         th:classappend="${(tarea.color != null ? 'bloque-color-' + #strings.toLowerCase(tarea.color.name()) : '') + (tarea.estado.name() == 'IN_PROGRESS' ? ' bloque-en-progreso' : '')}">
+                        <div class="planificador-bloque-cabecera">
+                            <strong class="planificador-bloque-titulo" th:text="${tarea.titulo}">Tarea</strong>
+                            <span th:replace="fragments :: badgeEstado(estado=${tarea.estado})"></span>
+                        </div>
+
+                        <div class="planificador-bloque-meta">
+                            <span th:text="${tarea.rangoPlanificado}">09:00–10:00</span>
+                            <span>·</span>
+                            <span th:text="${tarea.duracionTexto}">1 h</span>
+                            <span>·</span>
+                            <span th:text="${tarea.prioridad != null ? tarea.prioridad : 'Sin prioridad'}">Media</span>
+                        </div>
+
+                        <form method="post" th:action="@{/tareas/{id}/desplanificar(id=${tarea.id})}"
+                              class="planificador-quitar">
                             <input type="hidden" name="fecha" th:value="${fecha}"/>
-                            <button type="submit" class="btn btn-secondary btn-xs">Quitar del plan</button>
+                            <button type="submit" class="btn btn-link btn-xs">Quitar del plan</button>
                         </form>
-                    </td>
-                </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <p th:if="${#lists.isEmpty(tareas)}" class="empty-state mb-0">
-            No hay tareas planificadas para este día.
-        </p>
-    </div>
-
-    <div class="panel planificador-form-panel">
-        <h3>Planificar una tarea</h3>
-
-        <form method="post" th:action="@{/usuarios/{id}/planificador/planificar(id=${usuario.id})}"
-              class="planificador-form">
-            <div class="form-group">
-                <label for="tareaId">Tarea:</label>
-                <select class="form-control" id="tareaId" name="tareaId" required>
-                    <option value="">Selecciona una tarea</option>
-                    <option th:each="tarea : ${tareasDisponibles}" th:value="${tarea.id}"
-                            th:text="${tarea.titulo + ' · ' + tarea.duracionTexto}"></option>
-                </select>
+                    </div>
+                </div>
             </div>
 
-            <div class="form-group">
-                <label for="hora">Hora de inicio:</label>
-                <input type="time" class="form-control" id="hora" name="hora" required/>
+            <p th:if="${#lists.isEmpty(tareas)}" class="empty-state mb-0">
+                No hay tareas planificadas para este día.
+            </p>
+        </section>
+
+        <aside class="panel planificador-sin-planificar">
+            <div class="planificador-panel-cabecera">
+                <h3>Sin planificar</h3>
+                <span class="badge" th:text="${#lists.size(tareasDisponibles)} + ' tareas'">0 tareas</span>
             </div>
 
-            <input type="hidden" name="fecha" th:value="${fecha}"/>
+            <p class="planificador-ayuda">Elige una hora y pulsa “Añadir al día”.</p>
 
-            <button type="submit" class="btn btn-primary">Añadir al plan</button>
-        </form>
+            <div class="planificador-tareas-disponibles">
+                <div class="planificador-tarea-card" th:each="tarea : ${tareasDisponibles}">
+                    <div class="planificador-tarea-info">
+                        <span class="color-dot" th:if="${tarea.color != null}"
+                              th:classappend="${tarea.color != null ? 'color-' + #strings.toLowerCase(tarea.color.name()) : ''}"></span>
+                        <strong th:text="${tarea.titulo}">Tarea</strong>
 
-        <p th:if="${#lists.isEmpty(tareasDisponibles)}" class="empty-state mb-0">
-            No hay tareas pendientes sin planificar.
-        </p>
+                        <div class="planificador-tarea-meta">
+                            <span th:text="${tarea.proyecto != null ? tarea.proyecto.nombre : 'Sin proyecto'}">Proyecto</span>
+                            <span>·</span>
+                            <span th:text="${tarea.duracionTexto}">1 h</span>
+                            <span>·</span>
+                            <span th:text="${tarea.prioridad != null ? tarea.prioridad : 'Sin prioridad'}">Media</span>
+                        </div>
+                    </div>
+
+                    <form method="post" th:action="@{/usuarios/{id}/planificador/planificar(id=${usuario.id})}"
+                          class="planificador-tarea-form">
+                        <input type="hidden" name="tareaId" th:value="${tarea.id}"/>
+                        <input type="hidden" name="fecha" th:value="${fecha}"/>
+                        <input type="time" name="hora" class="form-control form-control-sm" required
+                               aria-label="Hora de inicio"/>
+                        <button type="submit" class="btn btn-outline-primary btn-sm">Añadir al día</button>
+                    </form>
+                </div>
+            </div>
+
+            <p th:if="${#lists.isEmpty(tareasDisponibles)}" class="empty-state mb-0">
+                No hay tareas pendientes sin planificar.
+            </p>
+        </aside>
     </div>
 
-    <div class="page-actions">
-        <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Volver al listado</a>
+    <div class="page-actions planificador-acciones">
+        <a class="btn btn-primary" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}">
+            <svg class="icono" aria-hidden="true" focusable="false">
+                <use href="#icono-nuevo"></use>
+            </svg>
+            Nueva tarea
+        </a>
+        <a class="btn btn-outline-secondary" th:href="@{/usuarios/{id}/calendario(id=${usuario.id})}">
+            <svg class="icono" aria-hidden="true" focusable="false">
+                <use href="#icono-calendario"></use>
+            </svg>
+            Ver calendario
+        </a>
     </div>
 
 </div>
