@@ -57,6 +57,20 @@ public class Tarea implements Serializable {
     @OnDelete(action = OnDeleteAction.CASCADE)
     private Set<Comentario> comentarios = new HashSet<>();
 
+    @NotNull
+    @Temporal(TemporalType.TIMESTAMP)
+    @Column(name = "fecha_creacion", nullable = false)
+    private Date fechaCreacion;
+
+    @NotNull
+    @Temporal(TemporalType.TIMESTAMP)
+    @Column(name = "fecha_ultima_modificacion", nullable = false)
+    private Date fechaUltimaModificacion;
+
+    @OneToMany(mappedBy = "tarea", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OnDelete(action = OnDeleteAction.CASCADE)
+    private Set<Historial> historial = new HashSet<>();
+
     // Constructor vacío necesario para JPA/Hibernate.
     // No debe usarse desde la aplicación.
     public Tarea() {
@@ -65,6 +79,8 @@ public class Tarea implements Serializable {
     // Al crear una tarea la asociamos automáticamente a un usuario
     public Tarea(Usuario usuario, String titulo) {
         this.titulo = titulo;
+        this.fechaCreacion = new Date();
+        this.fechaUltimaModificacion = this.fechaCreacion;
         setUsuario(usuario); // Esto añadirá la tarea a la lista de tareas del usuario
     }
 
@@ -128,6 +144,26 @@ public class Tarea implements Serializable {
 
     public Set<Comentario> getComentarios() {
         return comentarios;
+    }
+
+    public Date getFechaCreacion() {
+        return fechaCreacion;
+    }
+
+    public void setFechaCreacion(Date fechaCreacion) {
+        this.fechaCreacion = fechaCreacion;
+    }
+
+    public Date getFechaUltimaModificacion() {
+        return fechaUltimaModificacion;
+    }
+
+    public void setFechaUltimaModificacion(Date fechaUltimaModificacion) {
+        this.fechaUltimaModificacion = fechaUltimaModificacion;
+    }
+
+    public Set<Historial> getHistorial() {
+        return historial;
     }
 
     // Getters y setters de la relación muchos-a-uno con Usuario
