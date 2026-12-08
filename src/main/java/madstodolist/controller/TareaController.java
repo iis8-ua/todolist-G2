@@ -4,6 +4,7 @@ import madstodolist.authentication.ManagerUserSession;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.dto.ProyectoData;
+import madstodolist.dto.ResumenPlanificador;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.ColorTarea;
@@ -30,6 +31,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Controller
 public class TareaController {
@@ -130,6 +132,48 @@ public class TareaController {
         model.addAttribute("porcentaje", porcentaje);
         model.addAttribute("tareasHoy", tareasHoy);
         return "listaTareas";
+    }
+
+    @GetMapping("/usuarios/{id}/planificador")
+    public String planificador(@PathVariable(value = "id") Long idUsuario,
+            @RequestParam(value = "fecha", required = false) String fechaParam,
+            Model model, HttpSession session) {
+
+        comprobarUsuarioLogeado(idUsuario);
+
+        LocalDate fecha;
+        try {
+            fecha = (fechaParam == null || fechaParam.isEmpty())
+                    ? LocalDate.now()
+                    : LocalDate.parse(fechaParam);
+        } catch (DateTimeParseException e) {
+            fecha = LocalDate.now();
+        }
+
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+        List<TareaData> tareas = tareaService.tareasPlanificadasDia(idUsuario, fecha);
+        ResumenPlanificador resumen = tareaService.resumenPlanificador(idUsuario, fecha);
+        List<TareaData> tareasDisponibles = tareaService.allTareasUsuario(idUsuario).stream()
+                .filter(tarea -> !tarea.isArchivada())
+                .filter(tarea -> tarea.getEstado() != Estado.DONE)
+                .filter(tarea -> tarea.getFechaPlanificada() == null)
+                .sorted(Comparator.comparing(TareaData::getTitulo, String.CASE_INSENSITIVE_ORDER))
+                .collect(Collectors.toList());
+
+        DateTimeFormatter formatoFecha = DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM 'de' yyyy", new Locale("es", "ES"));
+        String fechaTexto = formatoFecha.format(fecha);
+        fechaTexto = Character.toUpperCase(fechaTexto.charAt(0)) + fechaTexto.substring(1);
+
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("usuarioLogueado", usuario);
+        model.addAttribute("fecha", fecha);
+        model.addAttribute("fechaTexto", fechaTexto);
+        model.addAttribute("fechaAnterior", fecha.minusDays(1));
+        model.addAttribute("fechaSiguiente", fecha.plusDays(1));
+        model.addAttribute("tareas", tareas);
+        model.addAttribute("resumen", resumen);
+        model.addAttribute("tareasDisponibles", tareasDisponibles);
+        return "planificador";
     }
 
     @GetMapping("/tareas/{id}/editar")
