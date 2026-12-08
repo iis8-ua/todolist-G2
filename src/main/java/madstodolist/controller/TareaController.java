@@ -96,7 +96,8 @@ public class TareaController {
             return "formNuevaTarea";
         }
 
-        tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo(), tareaData.getColor(), tareaData.getFechaLimite());
+        tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo(), tareaData.getColor(),
+                tareaData.getFechaLimite(), tareaData.getDuracionMinutos());
         flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
         return "redirect:/usuarios/" + idUsuario + "/tareas";
     }
@@ -147,6 +148,7 @@ public class TareaController {
         tareaData.setEstado(tarea.getEstado());
         tareaData.setColor(tarea.getColor());
         tareaData.setFechaLimite(tarea.getFechaLimite());
+        tareaData.setDuracionMinutos(tarea.getDuracionMinutos());
         return "formEditarTarea";
     }
 
@@ -166,7 +168,8 @@ public class TareaController {
         }
 
         tareaService.modificaTarea(idTarea, tareaData.getTitulo(), tareaData.getPrioridad(), tareaData.getEstado(),
-                tareaData.getColor(), tareaData.getFechaLimite(), true);
+                tareaData.getColor(), tareaData.getFechaLimite(), true,
+                tareaData.getDuracionMinutos(), true);
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }

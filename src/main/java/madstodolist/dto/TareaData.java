@@ -137,6 +137,21 @@ public class TareaData implements Serializable {
         this.duracionMinutos = duracionMinutos;
     }
 
+    public String getDuracionTexto() {
+        if (duracionMinutos == null) {
+            return "Sin duración";
+        }
+        int horas = duracionMinutos / 60;
+        int resto = duracionMinutos % 60;
+        if (horas == 0) {
+            return resto + " min";
+        }
+        if (resto == 0) {
+            return horas + " h";
+        }
+        return horas + " h " + resto + " min";
+    }
+
     public boolean isVencida() {
         return fechaLimite != null
                 && fechaLimite.before(new Date())

@@ -141,6 +141,7 @@
                     <th>Tarea</th>
                     <th>Proyecto</th>
                     <th class="col-central">Fecha límite</th>
+                    <th class="col-central">Duración</th>
                     <th class="col-central">Prioridad</th>
                     <th class="col-central">Estado</th>
                     <th class="col-central">Acciones</th>
@@ -167,6 +168,7 @@
                         <span class="texto-sin-fecha" th:if="${tarea.fechaLimite == null}">Sin fecha</span>
                         <span class="badge badge-vencida" th:if="${tarea.vencida}">Vencida</span>
                     </td>
+                    <td class="col-central" th:text="${tarea.duracionTexto}"></td>
                     <td class="col-central" th:text="${tarea.prioridad}"></td>
                     <td class="col-central">
                         <form method="post"
