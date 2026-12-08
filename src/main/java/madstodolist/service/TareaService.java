@@ -4,6 +4,7 @@ import madstodolist.model.ColorTarea;
 import madstodolist.model.Estado;
 import madstodolist.model.Prioridad;
 import madstodolist.model.Tarea;
+import madstodolist.model.TipoHistorial;
 import madstodolist.repository.TareaRepository;
 import madstodolist.model.Usuario;
 import madstodolist.repository.UsuarioRepository;
@@ -15,9 +16,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.modelmapper.ModelMapper;
 
+import java.text.SimpleDateFormat;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 
 import java.util.stream.Collectors;
 
@@ -32,6 +35,8 @@ public class TareaService {
     private TareaRepository tareaRepository;
     @Autowired
     private ModelMapper modelMapper;
+    @Autowired
+    private HistorialService historialService;
 
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea) {
@@ -54,6 +59,7 @@ public class TareaService {
         tarea.setColor(color);
         tarea.setFechaLimite(fechaLimite);
         tareaRepository.save(tarea);
+        historialService.registrar(tarea, TipoHistorial.CREACION, "Tarea creada");
         return modelMapper.map(tarea, TareaData.class);
     }
 
@@ -135,14 +141,45 @@ public class TareaService {
             ColorTarea nuevoColor, Date fechaLimite, boolean actualizarFechaLimite) {
         logger.debug("Modificando tarea " + idTarea + " - " + nuevoTitulo);
         Tarea tarea = findTareaOrThrow(idTarea);
-        tarea.setTitulo(nuevoTitulo);
-        tarea.setPrioridad(nuevaPrioridad);
-        if (nuevoEstado != null) {
-            tarea.setEstado(nuevoEstado);
+        boolean cambio = false;
+
+        if (!Objects.equals(tarea.getTitulo(), nuevoTitulo)) {
+            historialService.registrar(tarea, TipoHistorial.TITULO,
+                    "Título: '" + tarea.getTitulo() + "' → '" + nuevoTitulo + "'");
+            tarea.setTitulo(nuevoTitulo);
+            cambio = true;
         }
-        tarea.setColor(nuevoColor);
-        if (actualizarFechaLimite) {
+
+        if (!Objects.equals(tarea.getPrioridad(), nuevaPrioridad)) {
+            historialService.registrar(tarea, TipoHistorial.PRIORIDAD,
+                    "Prioridad: " + valorPrioridad(tarea.getPrioridad()) + " → " + valorPrioridad(nuevaPrioridad));
+            tarea.setPrioridad(nuevaPrioridad);
+            cambio = true;
+        }
+
+        if (nuevoEstado != null && nuevoEstado != tarea.getEstado()) {
+            historialService.registrar(tarea, TipoHistorial.ESTADO,
+                    "Estado: " + tarea.getEstado() + " → " + nuevoEstado);
+            tarea.setEstado(nuevoEstado);
+            cambio = true;
+        }
+
+        if (!Objects.equals(tarea.getColor(), nuevoColor)) {
+            historialService.registrar(tarea, TipoHistorial.COLOR,
+                    "Color: " + valorColor(tarea.getColor()) + " → " + valorColor(nuevoColor));
+            tarea.setColor(nuevoColor);
+            cambio = true;
+        }
+
+        if (actualizarFechaLimite && !Objects.equals(tarea.getFechaLimite(), fechaLimite)) {
+            historialService.registrar(tarea, TipoHistorial.FECHA_LIMITE,
+                    "Fecha límite: " + valorFecha(tarea.getFechaLimite()) + " → " + valorFecha(fechaLimite));
             tarea.setFechaLimite(fechaLimite);
+            cambio = true;
+        }
+
+        if (cambio) {
+            tarea.setFechaUltimaModificacion(new Date());
         }
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
@@ -152,8 +189,13 @@ public class TareaService {
     public TareaData cambiaEstadoTarea(Long idTarea, Estado nuevoEstado) {
         logger.debug("Cambiando estado de la tarea " + idTarea + " a " + nuevoEstado);
         Tarea tarea = findTareaOrThrow(idTarea);
-        tarea.setEstado(nuevoEstado);
-        tarea = tareaRepository.save(tarea);
+        if (nuevoEstado != tarea.getEstado()) {
+            historialService.registrar(tarea, TipoHistorial.ESTADO,
+                    "Estado: " + tarea.getEstado() + " → " + nuevoEstado);
+            tarea.setEstado(nuevoEstado);
+            tarea.setFechaUltimaModificacion(new Date());
+            tarea = tareaRepository.save(tarea);
+        }
         return modelMapper.map(tarea, TareaData.class);
     }
 
@@ -164,8 +206,12 @@ public class TareaService {
         if (tarea.getEstado() != Estado.DONE) {
             throw new TareaServiceException("Solo se pueden archivar tareas finalizadas");
         }
-        tarea.setArchivada(true);
-        tarea = tareaRepository.save(tarea);
+        if (!tarea.isArchivada()) {
+            tarea.setArchivada(true);
+            tarea.setFechaUltimaModificacion(new Date());
+            historialService.registrar(tarea, TipoHistorial.ARCHIVADO, "Tarea archivada");
+            tarea = tareaRepository.save(tarea);
+        }
         return modelMapper.map(tarea, TareaData.class);
     }
 
@@ -173,8 +219,12 @@ public class TareaService {
     public TareaData desarchivaTarea(Long idTarea) {
         logger.debug("Desarchivando tarea " + idTarea);
         Tarea tarea = findTareaOrThrow(idTarea);
-        tarea.setArchivada(false);
-        tarea = tareaRepository.save(tarea);
+        if (tarea.isArchivada()) {
+            tarea.setArchivada(false);
+            tarea.setFechaUltimaModificacion(new Date());
+            historialService.registrar(tarea, TipoHistorial.DESARCHIVADO, "Tarea desarchivada");
+            tarea = tareaRepository.save(tarea);
+        }
         return modelMapper.map(tarea, TareaData.class);
     }
 
@@ -229,5 +279,17 @@ public class TareaService {
             throw new TareaServiceException("No existe tarea con id " + idTarea);
         }
         return tarea;
+    }
+
+    private String valorPrioridad(Prioridad prioridad) {
+        return prioridad == null ? "Sin prioridad" : prioridad.name();
+    }
+
+    private String valorColor(ColorTarea color) {
+        return color == null ? "Sin color" : color.name();
+    }
+
+    private String valorFecha(Date fecha) {
+        return fecha == null ? "Sin fecha" : new SimpleDateFormat("dd/MM/yyyy HH:mm").format(fecha);
     }
 }
