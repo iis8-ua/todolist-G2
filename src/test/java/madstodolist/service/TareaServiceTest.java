@@ -962,4 +962,15 @@ public class TareaServiceTest {
         assertThat(planificada.getFechaPlanificada()).isEqualTo(fecha);
         assertThat(tareaService.findById(ids.get("tareaId")).getFechaPlanificada()).isEqualTo(fecha);
     }
+
+    @Test
+    public void desplanificarTareaQuitaFechaYHora() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        tareaService.planificarTarea(ids.get("tareaId"), fechaHora(2026, 12, 9, 10, 30));
+
+        TareaData desplanificada = tareaService.desplanificarTarea(ids.get("tareaId"));
+
+        assertThat(desplanificada.getFechaPlanificada()).isNull();
+        assertThat(tareaService.findById(ids.get("tareaId")).getFechaPlanificada()).isNull();
+    }
 }
