@@ -81,6 +81,28 @@ public class UsuarioService {
         }
     }
 
+    @Transactional
+    public void cambiaPassword(Long idUsuario, String actual, String nueva) {
+        Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
+        if (usuario == null) {
+            throw new UsuarioServiceException("No existe el usuario con id " + idUsuario);
+        }
+        if (!usuario.getPassword().equals(actual)) {
+            throw new UsuarioServiceException("La contraseña actual no es correcta");
+        }
+        if (nueva == null || nueva.trim().isEmpty()) {
+            throw new UsuarioServiceException("La nueva contraseña no puede estar vacía");
+        }
+        if (nueva.length() < 6) {
+            throw new UsuarioServiceException("La nueva contraseña debe tener al menos 6 caracteres");
+        }
+        if (nueva.equals(actual)) {
+            throw new UsuarioServiceException("La nueva contraseña debe ser distinta de la actual");
+        }
+        usuario.setPassword(nueva);
+        usuarioRepository.save(usuario);
+    }
+
     // Se añade un usuario en la aplicación.
     // El email y password del usuario deben ser distinto de null
     // El email no debe estar registrado en la base de datos
