@@ -241,4 +241,12 @@
           th:text="${tarea.titulo}"></span>
 </span>
 
+<div th:fragment="historialEntrada(entrada)" class="historial-entrada">
+    <div class="historial-cabecera">
+        <strong th:text="${#messages.msg('historial.' + entrada.tipo.name())}">Tipo</strong>
+        <span th:text="${#dates.format(entrada.fecha, 'dd/MM/yyyy HH:mm')}">Fecha</span>
+    </div>
+    <p class="historial-descripcion" th:text="${entrada.descripcion}">Descripción</p>
+</div>
+
 </html>

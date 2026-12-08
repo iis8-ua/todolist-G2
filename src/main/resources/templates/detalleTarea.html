@@ -98,13 +98,9 @@
     <div class="panel historial-panel">
         <p th:if="${#lists.isEmpty(historial)}" class="empty-state mb-0">Todavía no hay cambios registrados.</p>
 
-        <div th:each="entrada : ${historial}" class="historial-entrada">
-            <div class="historial-cabecera">
-                <strong th:text="${#messages.msg('historial.' + entrada.tipo.name())}">Tipo</strong>
-                <span th:text="${#dates.format(entrada.fecha, 'dd/MM/yyyy HH:mm')}">Fecha</span>
-            </div>
-            <p class="historial-descripcion" th:text="${entrada.descripcion}">Descripción</p>
-        </div>
+        <th:block th:each="entrada : ${historial}">
+            <div th:replace="fragments :: historialEntrada(entrada=${entrada})"></div>
+        </th:block>
     </div>
 
 </div>
