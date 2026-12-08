@@ -1168,4 +1168,20 @@ public class TareaWebTest {
                 .extracting(TareaData::getTitulo)
                 .contains("Lavar coche");
     }
+
+    @Test
+    public void postDesplanificarTareaQuitaLaFechaYRedirige() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.planificarTarea(tareaId, fechaHora(2026, 12, 9, 10, 30));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/desplanificar")
+                        .param("fecha", "2026-12-09"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/planificador?fecha=2026-12-09"));
+
+        assertThat(tareaService.findById(tareaId).getFechaPlanificada()).isNull();
+    }
 }
