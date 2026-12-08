@@ -42,6 +42,8 @@ public class Tarea implements Serializable {
     @Column(nullable = false, length = 20)
     private Estado estado = Estado.TODO;
 
+    private boolean destacada = false;
+
     @Enumerated(EnumType.STRING)
     @Column(length = 20)
     private ColorTarea color = null;
@@ -100,6 +102,14 @@ public class Tarea implements Serializable {
 
     public void setEstado(Estado estado) {
         this.estado = estado;
+    }
+
+    public boolean isDestacada() {
+        return destacada;
+    }
+
+    public void setDestacada(boolean destacada) {
+        this.destacada = destacada;
     }
 
     public ColorTarea getColor() {

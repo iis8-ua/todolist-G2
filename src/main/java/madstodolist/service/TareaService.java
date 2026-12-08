@@ -207,6 +207,15 @@ public class TareaService {
     }
 
     @Transactional
+    public TareaData destacarTarea(Long idTarea, boolean destacada) {
+        logger.debug("Cambiando destacado de tarea " + idTarea + " a " + destacada);
+        Tarea tarea = findTareaOrThrow(idTarea);
+        tarea.setDestacada(destacada);
+        tarea = tareaRepository.save(tarea);
+        return modelMapper.map(tarea, TareaData.class);
+    }
+
+    @Transactional
     public void borraTarea(Long idTarea) {
         logger.debug("Borrando tarea " + idTarea);
         Tarea tarea = findTareaOrThrow(idTarea);
