@@ -856,4 +856,22 @@ public class TareaWebTest {
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
                 .andExpect(content().string(containsString("15/12/2026 14:30")));
     }
+
+    @Test
+    public void listadoMuestraBotonParaDestacarCadaTarea() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        Long tarea1Id = ids.get("tareaId");
+        Long tarea2Id = tareaService.allTareasUsuario(usuarioId).stream()
+                .filter(t -> !t.getId().equals(tarea1Id))
+                .findFirst().get().getId();
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("/tareas/" + tarea1Id + "/destacar"),
+                        containsString("/tareas/" + tarea2Id + "/destacar"))));
+    }
 }
