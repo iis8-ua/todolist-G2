@@ -1212,4 +1212,30 @@ public class TareaWebTest {
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
                 .andExpect(content().string(containsString("Planificador")));
     }
+
+    @Test
+    public void planificacionSeMantieneAlRecargarYSeFiltraPorDia() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/planificador/planificar")
+                        .param("tareaId", tareaId.toString())
+                        .param("fecha", "2026-12-09")
+                        .param("hora", "10:30"))
+                .andExpect(status().is3xxRedirection());
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/planificador")
+                        .param("fecha", "2026-12-10"))
+                .andExpect(content().string(not(containsString("Lavar coche"))));
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/planificador")
+                        .param("fecha", "2026-12-09"))
+                .andExpect(content().string(containsString("Lavar coche")));
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/planificador")
+                        .param("fecha", "2026-12-09"))
+                .andExpect(content().string(containsString("Lavar coche")));
+    }
 }
