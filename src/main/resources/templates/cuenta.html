@@ -55,6 +55,12 @@
             </svg>
             Editar perfil
         </a>
+        <a th:href="@{/cuenta/password}" class="btn btn-secondary">
+            <svg class="icono" aria-hidden="true" focusable="false">
+                <use href="#icono-bloquear"></use>
+            </svg>
+            Cambiar contraseña
+        </a>
         <a th:href="@{/usuarios/{id}/tareas(id=${usuarioLogueado.id})}" class="btn btn-primary">
             <svg class="icono" aria-hidden="true" focusable="false">
                 <use href="#icono-volver"></use>
