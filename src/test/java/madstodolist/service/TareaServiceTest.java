@@ -951,4 +951,15 @@ public class TareaServiceTest {
                 .extracting(HistorialData::getTipo)
                 .contains(TipoHistorial.DURACION);
     }
+
+    @Test
+    public void planificarTareaAsignaFechaYHoraYSePersiste() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Date fecha = fechaHora(2026, 12, 9, 10, 30);
+
+        TareaData planificada = tareaService.planificarTarea(ids.get("tareaId"), fecha);
+
+        assertThat(planificada.getFechaPlanificada()).isEqualTo(fecha);
+        assertThat(tareaService.findById(ids.get("tareaId")).getFechaPlanificada()).isEqualTo(fecha);
+    }
 }
