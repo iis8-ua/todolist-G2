@@ -1132,4 +1132,20 @@ public class TareaWebTest {
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
                 .andExpect(content().string(containsString("1 h 30 min")));
     }
+
+    @Test
+    public void planificadorMuestraLasTareasDelDia() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.planificarTarea(tareaId, fechaHora(2026, 12, 9, 10, 30));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/planificador")
+                        .param("fecha", "2026-12-09"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("planificador"))
+                .andExpect(model().attributeExists("tareas", "resumen", "fecha"))
+                .andExpect(content().string(containsString("Lavar coche")));
+    }
 }
