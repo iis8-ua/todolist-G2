@@ -1148,4 +1148,24 @@ public class TareaWebTest {
                 .andExpect(model().attributeExists("tareas", "resumen", "fecha"))
                 .andExpect(content().string(containsString("Lavar coche")));
     }
+
+    @Test
+    public void postPlanificarTareaAsignaFechaYHoraYRedirige() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/planificador/planificar")
+                        .param("tareaId", tareaId.toString())
+                        .param("fecha", "2026-12-09")
+                        .param("hora", "10:30"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/planificador?fecha=2026-12-09"));
+
+        assertThat(tareaService.findById(tareaId).getFechaPlanificada()).isNotNull();
+        assertThat(tareaService.tareasPlanificadasDia(usuarioId, LocalDate.of(2026, 12, 9)))
+                .extracting(TareaData::getTitulo)
+                .contains("Lavar coche");
+    }
 }
