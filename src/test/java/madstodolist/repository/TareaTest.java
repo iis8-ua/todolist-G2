@@ -402,4 +402,51 @@ public class TareaTest {
         assertThat(recuperado.get(Calendar.HOUR_OF_DAY)).isEqualTo(14);
         assertThat(recuperado.get(Calendar.MINUTE)).isEqualTo(30);
     }
+
+    @Test
+    public void tareaNuevaTieneFechaCreacion() {
+        Usuario usuario = new Usuario("juan.gutierrez@gmail.com");
+
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+
+        assertThat(tarea.getFechaCreacion()).isNotNull();
+    }
+
+    @Test
+    public void tareaNuevaTieneFechaUltimaModificacion() {
+        Usuario usuario = new Usuario("juan.gutierrez@gmail.com");
+
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+
+        assertThat(tarea.getFechaUltimaModificacion()).isNotNull();
+        assertThat(tarea.getFechaUltimaModificacion()).isEqualTo(tarea.getFechaCreacion());
+    }
+
+    @Test
+    @Transactional
+    public void tareaGuardaFechasEnBD() {
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+
+        Calendar calendario = Calendar.getInstance();
+        calendario.clear();
+        calendario.set(2026, Calendar.DECEMBER, 15, 14, 30, 0);
+        Date fecha = calendario.getTime();
+
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+        tarea.setFechaCreacion(fecha);
+        tarea.setFechaUltimaModificacion(fecha);
+        tareaRepository.save(tarea);
+        entityManager.flush();
+        entityManager.clear();
+
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+        Calendar recuperado = Calendar.getInstance();
+        recuperado.setTime(tareaBD.getFechaCreacion());
+        assertThat(recuperado.get(Calendar.YEAR)).isEqualTo(2026);
+        assertThat(recuperado.get(Calendar.MONTH)).isEqualTo(Calendar.DECEMBER);
+        assertThat(recuperado.get(Calendar.DAY_OF_MONTH)).isEqualTo(15);
+        assertThat(recuperado.get(Calendar.HOUR_OF_DAY)).isEqualTo(14);
+        assertThat(recuperado.get(Calendar.MINUTE)).isEqualTo(30);
+    }
 }

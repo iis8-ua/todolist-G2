@@ -110,7 +110,7 @@ public class TareaController {
         List<TareaData> tareas = tareaService.allTareasUsuarioFiltradas(idUsuario, estado, prioridad, orden);
         LocalDate hoy = LocalDate.now();
         List<TareaData> tareasHoy = tareaService.tareasDeHoy(idUsuario, hoy);
-        
+
         tareas.removeAll(tareasHoy);
 
         List<ProyectoData> proyectos = proyectoService.findAll();
