@@ -73,6 +73,7 @@ public class TareaService {
                         ? tarea.getProyecto().getNombre()
                         : null,
                         Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
+                .thenComparing(Comparator.comparing(TareaData::isDestacada).reversed())
                 .thenComparing(TareaData::getId));
         return tareas;
     }

@@ -97,7 +97,7 @@
                 </thead>
                 <tbody>
                 <tr th:each="tarea: ${tareas}"
-                    th:classappend="${tarea.color != null ? 'fila-color-' + #strings.toLowerCase(tarea.color.name()) : ''}">
+                    th:classappend="|${tarea.color != null ? 'fila-color-' + #strings.toLowerCase(tarea.color.name()) : ''} ${tarea.destacada ? 'fila-destacada' : ''}|">
                     <td class="col-id" th:text="${tarea.id}"></td>
                     <td>
                         <span th:replace="fragments :: tituloTarea(tarea=${tarea})"></span>
@@ -146,6 +146,16 @@
                     </td>
                     <td class="col-central">
                         <div class="table-actions">
+                            <form method="post" th:action="@{/tareas/{id}/destacar(id=${tarea.id})}">
+                                <button type="submit"
+                                        class="btn btn-warning btn-xs"
+                                        th:attr="aria-label=${tarea.destacada ? 'Quitar destacado' : 'Destacar tarea'},title=${tarea.destacada ? 'Quitar destacado' : 'Destacar tarea'}">
+                                    <svg class="icono" aria-hidden="true" focusable="false">
+                                        <use th:href="${tarea.destacada ? '#icono-estrella-llena' : '#icono-estrella'}"></use>
+                                    </svg>
+                                    <span th:text="${tarea.destacada ? 'Quitar destacado' : 'Destacar'}"></span>
+                                </button>
+                            </form>
                             <a class="btn btn-secondary btn-xs"
                                th:href="@{/tareas/{id}(id=${tarea.id})}">
                                 <svg class="icono" aria-hidden="true" focusable="false">

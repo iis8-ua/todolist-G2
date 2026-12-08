@@ -172,6 +172,15 @@ public class TareaController {
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
 
+    @PostMapping("/tareas/{id}/destacar")
+    public String destacarTarea(@PathVariable(value = "id") Long idTarea,
+            RedirectAttributes flash, HttpSession session) {
+        TareaData tarea = comprobarTareaDeUsuario(idTarea);
+
+        tareaService.destacarTarea(idTarea, !tarea.isDestacada());
+        return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
+    }
+
     @PostMapping("/tareas/{id}/mover")
     public String moverTareaAProyecto(@PathVariable(value = "id") Long idTarea,
             @RequestParam(value = "proyectoId", required = false) String proyectoId,
