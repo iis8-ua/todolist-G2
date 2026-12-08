@@ -8,6 +8,7 @@ import madstodolist.model.TipoHistorial;
 import madstodolist.repository.TareaRepository;
 import madstodolist.model.Usuario;
 import madstodolist.repository.UsuarioRepository;
+import madstodolist.dto.ResumenPlanificador;
 import madstodolist.dto.TareaData;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -152,6 +153,23 @@ public class TareaService {
                         && toLocalDate(tarea.getFechaPlanificada()).equals(dia))
                 .sorted(Comparator.comparing(TareaData::getFechaPlanificada))
                 .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public ResumenPlanificador resumenPlanificador(Long idUsuario, LocalDate dia) {
+        List<TareaData> tareas = tareasPlanificadasDia(idUsuario, dia);
+        int planificados = tareas.stream()
+                .map(TareaData::getDuracionMinutos)
+                .filter(Objects::nonNull)
+                .mapToInt(Integer::intValue)
+                .sum();
+        int completados = tareas.stream()
+                .filter(tarea -> tarea.getEstado() == Estado.DONE)
+                .map(TareaData::getDuracionMinutos)
+                .filter(Objects::nonNull)
+                .mapToInt(Integer::intValue)
+                .sum();
+        return new ResumenPlanificador(planificados, completados);
     }
 
     @Transactional(readOnly = true)
