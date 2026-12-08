@@ -39,6 +39,8 @@ public class TareaService {
     private ModelMapper modelMapper;
     @Autowired
     private HistorialService historialService;
+    @Autowired
+    private EquipoService equipoService;
 
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea) {
@@ -62,7 +64,7 @@ public class TareaService {
         tarea.setFechaLimite(fechaLimite);
         tareaRepository.save(tarea);
         historialService.registrar(tarea, TipoHistorial.CREACION, "Tarea creada");
-        return modelMapper.map(tarea, TareaData.class);
+        return toData(tarea);
     }
 
     @Transactional(readOnly = true)
@@ -74,7 +76,7 @@ public class TareaService {
         }
         // Hacemos uso de Java Stream API para mapear la lista de entidades a DTOs.
         List<TareaData> tareas = usuario.getTareas().stream()
-                .map(tarea -> modelMapper.map(tarea, TareaData.class))
+                .map(this::toData)
                 .collect(Collectors.toList());
         tareas.sort(Comparator
                 .comparing((TareaData tarea) -> tarea.getProyecto() != null
@@ -142,7 +144,7 @@ public class TareaService {
         if (tarea == null)
             return null;
         else
-            return modelMapper.map(tarea, TareaData.class);
+            return toData(tarea);
     }
 
     @Transactional
@@ -197,7 +199,7 @@ public class TareaService {
             tarea.setFechaUltimaModificacion(new Date());
         }
         tarea = tareaRepository.save(tarea);
-        return modelMapper.map(tarea, TareaData.class);
+        return toData(tarea);
     }
 
     @Transactional
@@ -293,6 +295,42 @@ public class TareaService {
     }
 
     @Transactional
+    public TareaData asignarTarea(Long idTarea, Long idUsuarioAsignador, Long idUsuarioDestino) {
+        logger.debug("Asignando tarea " + idTarea + " de " + idUsuarioAsignador + " a " + idUsuarioDestino);
+        Tarea tarea = findTareaOrThrow(idTarea);
+
+        if (tarea.getUsuario() == null || !Objects.equals(tarea.getUsuario().getId(), idUsuarioAsignador)) {
+            throw new TareaServiceException("Solo el responsable actual puede asignar la tarea");
+        }
+        if (idUsuarioDestino == null) {
+            throw new TareaServiceException("Debes seleccionar un usuario destinatario");
+        }
+        if (Objects.equals(idUsuarioAsignador, idUsuarioDestino)) {
+            throw new TareaServiceException("No puedes asignarte una tarea a ti mismo");
+        }
+
+        Usuario asignador = usuarioRepository.findById(idUsuarioAsignador).orElse(null);
+        if (asignador == null) {
+            throw new TareaServiceException("No existe el usuario asignador con id " + idUsuarioAsignador);
+        }
+        Usuario destino = usuarioRepository.findById(idUsuarioDestino).orElse(null);
+        if (destino == null) {
+            throw new TareaServiceException("No existe el usuario destino con id " + idUsuarioDestino);
+        }
+        if (!equipoService.compartenEquipo(idUsuarioAsignador, idUsuarioDestino)) {
+            throw new TareaServiceException("Solo puedes asignar tareas a miembros con los que compartas un equipo");
+        }
+
+        tarea.reasignarA(destino);
+        tarea.setAsignadaPor(asignador);
+        tarea.setFechaUltimaModificacion(new Date());
+        historialService.registrar(tarea, TipoHistorial.ASIGNACION,
+                "Tarea asignada por " + nombreVisible(asignador) + " a " + nombreVisible(destino));
+        tarea = tareaRepository.save(tarea);
+        return toData(tarea);
+    }
+
+    @Transactional
     public boolean usuarioContieneTarea(Long usuarioId, Long tareaId) {
         Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
         Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
@@ -320,5 +358,24 @@ public class TareaService {
 
     private String valorFecha(Date fecha) {
         return fecha == null ? "Sin fecha" : new SimpleDateFormat("dd/MM/yyyy HH:mm").format(fecha);
+    }
+
+    private String nombreVisible(Usuario usuario) {
+        if (usuario == null) {
+            return "Usuario";
+        }
+        if (usuario.getNombre() != null && !usuario.getNombre().trim().isEmpty()) {
+            return usuario.getNombre().trim();
+        }
+        return usuario.getEmail();
+    }
+
+    private TareaData toData(Tarea tarea) {
+        TareaData data = modelMapper.map(tarea, TareaData.class);
+        if (tarea.getAsignadaPor() != null) {
+            data.setAsignadaPorId(tarea.getAsignadaPor().getId());
+            data.setAsignadaPorNombre(nombreVisible(tarea.getAsignadaPor()));
+        }
+        return data;
     }
 }

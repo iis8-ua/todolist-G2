@@ -56,6 +56,9 @@
                 <span class="badge badge-vencida" th:if="${tarea.vencida}">Vencida</span>
             </dd>
 
+            <dt class="col-sm-4">Asignada por</dt>
+            <dd class="col-sm-8" th:text="${tarea.asignadaPorNombre != null ? tarea.asignadaPorNombre : '—'}"></dd>
+
             <dt class="col-sm-4">Creada</dt>
             <dd class="col-sm-8" th:text="${#dates.format(tarea.fechaCreacion, 'dd/MM/yyyy HH:mm')}"></dd>
 

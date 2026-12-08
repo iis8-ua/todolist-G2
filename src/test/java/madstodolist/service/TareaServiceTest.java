@@ -45,6 +45,9 @@ public class TareaServiceTest {
     ProyectoService proyectoService;
 
     @Autowired
+    EquipoService equipoService;
+
+    @Autowired
     HistorialService historialService;
 
     @Autowired
@@ -810,5 +813,89 @@ public class TareaServiceTest {
         assertThat(historialService.historialTarea(tareaId))
                 .extracting(HistorialData::getTipo)
                 .contains(TipoHistorial.DESTACADO);
+    }
+
+
+    @Test
+    public void asignarTareaACoMiembroDeEquipo() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        UsuarioData maria = new UsuarioData();
+        maria.setEmail("maria@ua");
+        maria.setPassword("123");
+        maria.setNombre("María");
+        Long mariaId = usuarioService.registrar(maria).getId();
+
+        Long equipoId = equipoService.crearEquipo("Equipo A", usuarioId).getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, mariaId);
+
+        Date fecha = fecha(2026, 12, 15);
+        tareaService.modificaTarea(tareaId, "Lavar coche", Prioridad.ALTO, Estado.IN_PROGRESS, ColorTarea.AZUL, fecha, true);
+
+        TareaData asignada = tareaService.asignarTarea(tareaId, usuarioId, mariaId);
+
+        assertThat(asignada.getUsuarioId()).isEqualTo(mariaId);
+        assertThat(asignada.getAsignadaPorId()).isEqualTo(usuarioId);
+        // El usuario de prueba no tiene nombre, se usa el email como nombre visible
+        assertThat(asignada.getAsignadaPorNombre()).isEqualTo("user@ua");
+        assertThat(asignada.getTitulo()).isEqualTo("Lavar coche");
+        assertThat(asignada.getPrioridad()).isEqualTo(Prioridad.ALTO);
+        assertThat(aLocalDate(asignada.getFechaLimite())).isEqualTo(LocalDate.of(2026, 12, 15));
+
+        List<TareaData> tareasOrigen = tareaService.allTareasUsuario(usuarioId);
+        List<TareaData> tareasDestino = tareaService.allTareasUsuario(mariaId);
+        assertThat(tareasOrigen).extracting(TareaData::getId).doesNotContain(tareaId);
+        assertThat(tareasDestino).extracting(TareaData::getId).contains(tareaId);
+
+        List<HistorialData> historial = historialService.historialTarea(tareaId);
+        assertThat(historial).extracting(HistorialData::getTipo).contains(TipoHistorial.ASIGNACION);
+    }
+
+    @Test
+    public void noAsignaTareaASiMismo() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        assertThatThrownBy(() -> tareaService.asignarTarea(tareaId, usuarioId, usuarioId))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("a ti mismo");
+    }
+
+    @Test
+    public void noAsignaTareaSiNoCompartenEquipo() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("otro@ua");
+        otro.setPassword("123");
+        Long otroId = usuarioService.registrar(otro).getId();
+
+        assertThatThrownBy(() -> tareaService.asignarTarea(tareaId, usuarioId, otroId))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("equipo");
+    }
+
+    @Test
+    public void soloResponsableActualPuedeAsignar() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        UsuarioData maria = new UsuarioData();
+        maria.setEmail("maria2@ua");
+        maria.setPassword("123");
+        Long mariaId = usuarioService.registrar(maria).getId();
+
+        Long equipoId = equipoService.crearEquipo("Equipo B", usuarioId).getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, mariaId);
+
+        assertThatThrownBy(() -> tareaService.asignarTarea(tareaId, mariaId, usuarioId))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("responsable actual");
     }
 }

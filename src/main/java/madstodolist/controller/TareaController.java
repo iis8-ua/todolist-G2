@@ -44,6 +44,9 @@ public class TareaController {
     ProyectoService proyectoService;
 
     @Autowired
+    madstodolist.service.EquipoService equipoService;
+
+    @Autowired
     ManagerUserSession managerUserSession;
 
     private void comprobarUsuarioLogeado(Long idUsuario) {
@@ -119,6 +122,7 @@ public class TareaController {
         model.addAttribute("usuarioLogueado", usuario);
         model.addAttribute("tareas", tareas);
         model.addAttribute("proyectos", proyectos);
+        model.addAttribute("companerosEquipo", equipoService.companerosDeEquipo(idUsuario));
         model.addAttribute("estadoSeleccionado", estado);
         model.addAttribute("prioridadSeleccionada", prioridad);
         model.addAttribute("ordenSeleccionado", orden);
@@ -204,6 +208,21 @@ public class TareaController {
 
         proyectoService.moverTarea(idTarea, destinoId);
         flash.addFlashAttribute("mensaje", "Tarea movida correctamente");
+        return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
+    }
+
+    @PostMapping("/tareas/{id}/asignar")
+    public String asignarTarea(@PathVariable(value = "id") Long idTarea,
+            @RequestParam(value = "destinoId", required = false) Long destinoId,
+            RedirectAttributes flash, HttpSession session) {
+        TareaData tarea = comprobarTareaDeUsuario(idTarea);
+
+        try {
+            tareaService.asignarTarea(idTarea, tarea.getUsuarioId(), destinoId);
+            flash.addFlashAttribute("mensaje", "Tarea asignada correctamente");
+        } catch (Exception e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
 
