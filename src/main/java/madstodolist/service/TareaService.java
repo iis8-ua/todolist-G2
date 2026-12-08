@@ -147,11 +147,10 @@ public class TareaService {
 
     @Transactional(readOnly = true)
     public List<TareaData> tareasPlanificadasDia(Long idUsuario, LocalDate dia) {
-        return allTareasUsuario(idUsuario).stream()
-                .filter(tarea -> !tarea.isArchivada())
-                .filter(tarea -> tarea.getFechaPlanificada() != null
-                        && toLocalDate(tarea.getFechaPlanificada()).equals(dia))
-                .sorted(Comparator.comparing(TareaData::getFechaPlanificada))
+        Date inicio = Date.from(dia.atStartOfDay(ZoneId.systemDefault()).toInstant());
+        Date fin = Date.from(dia.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant());
+        return tareaRepository.findPlanificadasDia(idUsuario, inicio, fin).stream()
+                .map(this::toData)
                 .collect(Collectors.toList());
     }
 
