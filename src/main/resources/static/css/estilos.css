@@ -949,6 +949,35 @@ select.form-control {
     margin: 1.5rem auto 0;
 }
 
+.historial-panel {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 1.5rem 2rem;
+}
+
+.historial-entrada {
+    border-bottom: 1px solid var(--color-borde-suave);
+    padding: 0.75rem 0;
+}
+
+.historial-entrada:last-child {
+    border-bottom: none;
+}
+
+.historial-cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem;
+    color: var(--color-texto-suave);
+    font-size: 0.9rem;
+}
+
+.historial-descripcion {
+    margin: 0.4rem 0 0;
+    white-space: pre-wrap;
+}
+
 .tarea-finalizada {
     text-decoration: line-through;
     color: var(--color-texto-suave);

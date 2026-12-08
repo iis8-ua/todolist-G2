@@ -8,6 +8,7 @@ import madstodolist.dto.ComentarioData;
 import madstodolist.dto.TareaData;
 import madstodolist.service.ComentarioService;
 import madstodolist.service.ComentarioServiceException;
+import madstodolist.service.HistorialService;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,6 +32,9 @@ public class ComentarioController {
 
     @Autowired
     ComentarioService comentarioService;
+
+    @Autowired
+    HistorialService historialService;
 
     @Autowired
     ManagerUserSession managerUserSession;
@@ -75,6 +79,7 @@ public class ComentarioController {
         model.addAttribute("tarea", tarea);
         model.addAttribute("usuarioLogueado", usuarioService.findById(tarea.getUsuarioId()));
         model.addAttribute("comentarios", comentarioService.comentariosTarea(idTarea));
+        model.addAttribute("historial", historialService.historialTarea(idTarea));
         return "detalleTarea";
     }
 
