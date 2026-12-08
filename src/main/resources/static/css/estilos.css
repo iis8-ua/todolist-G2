@@ -1131,3 +1131,44 @@ select.form-control {
 .table-hover tbody tr.fila-destacada:hover {
     background-color: #f2d97a;
 }
+
+.seccion-hoy {
+    margin-bottom: 1.5rem;
+    border: none;
+    overflow: hidden;
+}
+
+.seccion-hoy-cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.85rem 1.25rem;
+    background-color: var(--color-primario-suave);
+}
+
+.seccion-hoy-cabecera h3 {
+    margin: 0;
+    font-size: 1.1rem;
+    color: var(--color-primario-oscuro);
+}
+
+.seccion-hoy-subtitulo {
+    font-size: 0.85rem;
+    color: var(--color-texto-suave);
+}
+
+.seccion-hoy .table {
+    margin-bottom: 0;
+}
+
+.seccion-hoy .col-hora {
+    width: 5rem;
+    font-weight: 600;
+    color: var(--color-secundario);
+}
+
+.seccion-hoy-vacia {
+    margin: 1rem 1.25rem;
+}
