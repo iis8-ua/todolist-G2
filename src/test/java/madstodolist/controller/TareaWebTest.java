@@ -1184,4 +1184,32 @@ public class TareaWebTest {
 
         assertThat(tareaService.findById(tareaId).getFechaPlanificada()).isNull();
     }
+
+    @Test
+    public void planificadorMuestraMenuTotalesProgresoYOrden() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tarea1 = ids.get("tareaId");
+        TareaData tarea2 = tareaService.nuevaTareaUsuario(usuarioId, "Otra tarea", null, null, 60);
+        tareaService.modificaTarea(tarea1, "Lavar coche", null, null, null, null, false, 30, true);
+        tareaService.planificarTarea(tarea1, fechaHora(2026, 12, 9, 10, 30));
+        tareaService.planificarTarea(tarea2.getId(), fechaHora(2026, 12, 9, 9, 0));
+        tareaService.cambiaEstadoTarea(tarea2.getId(), Estado.DONE);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/planificador")
+                        .param("fecha", "2026-12-09"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Planificado:"),
+                        containsString("90"),
+                        containsString("Completado:"),
+                        containsString("60"),
+                        containsString("66%"),
+                        stringContainsInOrder(java.util.Arrays.asList("Otra tarea", "Lavar coche"))
+                )));
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(containsString("Planificador")));
+    }
 }
