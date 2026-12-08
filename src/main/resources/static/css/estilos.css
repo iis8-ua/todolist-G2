@@ -1150,3 +1150,13 @@ select.form-control {
 .sin-fecha-lista li {
     margin-bottom: 0.35rem;
 }
+
+.table-striped tbody tr.fila-destacada,
+.table-striped tbody tr.fila-destacada:nth-of-type(odd),
+.table-striped tbody tr.fila-destacada:nth-of-type(even) {
+    background-color: #f6e3a1;
+}
+
+.table-hover tbody tr.fila-destacada:hover {
+    background-color: #f2d97a;
+}

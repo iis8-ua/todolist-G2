@@ -715,4 +715,45 @@ public class TareaServiceTest {
                 .isAfter(fechaAntigua);
     }
 
+    @Test
+    public void nuevaTareaNoEstaDestacadaPorDefecto() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        TareaData nuevaTarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 1 de MADS");
+
+        assertThat(nuevaTarea.isDestacada()).isFalse();
+    }
+
+    @Test
+    public void destacarTarea() {
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+
+        TareaData tarea = tareaService.destacarTarea(tareaId, true);
+
+        assertThat(tarea.isDestacada()).isTrue();
+        assertThat(tareaService.findById(tareaId).isDestacada()).isTrue();
+    }
+
+    @Test
+    public void quitarDestacadoDeTarea() {
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+        tareaService.destacarTarea(tareaId, true);
+
+        TareaData tarea = tareaService.destacarTarea(tareaId, false);
+
+        assertThat(tarea.isDestacada()).isFalse();
+        assertThat(tareaService.findById(tareaId).isDestacada()).isFalse();
+    }
+
+    @Test
+    public void destacarTareaRegistraHistorial() {
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+
+        tareaService.destacarTarea(tareaId, true);
+
+        assertThat(historialService.historialTarea(tareaId))
+                .extracting(HistorialData::getTipo)
+                .contains(TipoHistorial.DESTACADO);
+    }
+
 }

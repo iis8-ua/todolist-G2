@@ -20,6 +20,7 @@ public class TareaData implements Serializable {
     private ProyectoData proyecto;
     private Prioridad prioridad = null;
     private Estado estado = Estado.TODO;
+    private boolean destacada;
     private ColorTarea color = null;
     @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm")
     private Date fechaLimite;
@@ -59,6 +60,14 @@ public class TareaData implements Serializable {
 
     public void setEstado(Estado estado) {
         this.estado = estado;
+    }
+
+    public boolean isDestacada() {
+        return destacada;
+    }
+
+    public void setDestacada(boolean destacada) {
+        this.destacada = destacada;
     }
 
     public ColorTarea getColor() {
