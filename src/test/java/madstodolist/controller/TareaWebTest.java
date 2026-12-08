@@ -1005,5 +1005,131 @@ public class TareaWebTest {
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas")).andExpect(content().string(containsString("No tienes tareas para hoy")));
     }
 
+    @Test
+    public void formNuevaTareaMuestraSelectorDuracion() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas/nueva"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("formNuevaTarea"))
+                .andExpect(content().string(allOf(
+                        containsString("name=\"duracionMinutos\""),
+                        containsString("Sin duración"),
+                        containsString("value=\"30\""),
+                        containsString("value=\"60\""),
+                        containsString("value=\"90\""),
+                        containsString("value=\"120\""),
+                        containsString("value=\"180\""),
+                        containsString("value=\"240\""))));
+    }
+
+    @Test
+    public void crearTareaConDuracion() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Tarea con duración")
+                        .param("duracionMinutos", "90"))
+                .andExpect(status().is3xxRedirection());
+
+        TareaData tarea = tareaService.allTareasUsuario(usuarioId).stream()
+                .filter(t -> t.getTitulo().equals("Tarea con duración"))
+                .findFirst().orElse(null);
+        assertThat(tarea.getDuracionMinutos()).isEqualTo(90);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(allOf(
+                        containsString("Tarea con duración"),
+                        containsString("1 h 30 min"))));
+    }
+
+    @Test
+    public void crearTareaSinDuracion() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Tarea sin duración"))
+                .andExpect(status().is3xxRedirection());
+
+        TareaData tarea = tareaService.allTareasUsuario(usuarioId).stream()
+                .filter(t -> t.getTitulo().equals("Tarea sin duración"))
+                .findFirst().orElse(null);
+        assertThat(tarea.getDuracionMinutos()).isNull();
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(containsString("Sin duración")));
+    }
+
+    @Test
+    public void editarTareaCambiaDuracion() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.modificaTarea(tareaId, "Lavar coche", null, null, null, null, false, 60, true);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Lavar coche")
+                        .param("estado", "TODO")
+                        .param("duracionMinutos", "120"))
+                .andExpect(status().is3xxRedirection());
+
+        assertThat(tareaService.findById(tareaId).getDuracionMinutos()).isEqualTo(120);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(containsString("2 h")));
+    }
+
+    @Test
+    public void editarTareaQuitaDuracion() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.modificaTarea(tareaId, "Lavar coche", null, null, null, null, false, 60, true);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Lavar coche")
+                        .param("estado", "TODO")
+                        .param("duracionMinutos", ""))
+                .andExpect(status().is3xxRedirection());
+
+        assertThat(tareaService.findById(tareaId).getDuracionMinutos()).isNull();
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(containsString("Sin duración")));
+    }
+
+    @Test
+    public void detalleMuestraDuracion() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.modificaTarea(tareaId, "Lavar coche", null, null, null, null, false, 90, true);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/tareas/" + tareaId))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Duración estimada"),
+                        containsString("1 h 30 min"))));
+    }
+
+    @Test
+    public void duracionSeMantieneAlRecargar() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.modificaTarea(tareaId, "Lavar coche", null, null, null, null, false, 90, true);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(containsString("1 h 30 min")));
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(containsString("1 h 30 min")));
+    }
 }

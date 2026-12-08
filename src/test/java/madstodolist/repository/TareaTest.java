@@ -449,4 +449,48 @@ public class TareaTest {
         assertThat(recuperado.get(Calendar.HOUR_OF_DAY)).isEqualTo(14);
         assertThat(recuperado.get(Calendar.MINUTE)).isEqualTo(30);
     }
+
+    @Test
+    public void tareaNuevaNoTieneDuracion() {
+        Usuario usuario = new Usuario("juan.gutierrez@gmail.com");
+
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+
+        assertThat(tarea.getDuracionMinutos()).isNull();
+    }
+
+    @Test
+    @Transactional
+    public void tareaGuardaDuracionEnBD() {
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+        tarea.setDuracionMinutos(90);
+        tareaRepository.save(tarea);
+        entityManager.flush();
+        entityManager.clear();
+
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+        assertThat(tareaBD.getDuracionMinutos()).isEqualTo(90);
+    }
+
+    @Test
+    @Transactional
+    public void quitarDuracionDeTareaSePersisteEnBD() {
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+        tarea.setDuracionMinutos(90);
+        tareaRepository.save(tarea);
+
+        tarea.setDuracionMinutos(null);
+        tareaRepository.save(tarea);
+        entityManager.flush();
+        entityManager.clear();
+
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+        assertThat(tareaBD.getDuracionMinutos()).isNull();
+    }
 }

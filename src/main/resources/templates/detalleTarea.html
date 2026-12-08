@@ -56,6 +56,9 @@
                 <span class="badge badge-vencida" th:if="${tarea.vencida}">Vencida</span>
             </dd>
 
+            <dt class="col-sm-4">Duración estimada</dt>
+            <dd class="col-sm-8" th:text="${tarea.duracionTexto}"></dd>
+
             <dt class="col-sm-4">Asignada por</dt>
             <dd class="col-sm-8" th:text="${tarea.asignadaPorNombre != null ? tarea.asignadaPorNombre : '—'}"></dd>
 

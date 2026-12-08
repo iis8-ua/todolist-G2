@@ -26,6 +26,7 @@ public class TareaData implements Serializable {
     private ColorTarea color = null;
     @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm")
     private Date fechaLimite;
+    private Integer duracionMinutos;
     private boolean archivada = false;
     private Date fechaCreacion;
     private Date fechaUltimaModificacion;
@@ -126,6 +127,29 @@ public class TareaData implements Serializable {
 
     public void setFechaLimite(Date fechaLimite) {
         this.fechaLimite = fechaLimite;
+    }
+
+    public Integer getDuracionMinutos() {
+        return duracionMinutos;
+    }
+
+    public void setDuracionMinutos(Integer duracionMinutos) {
+        this.duracionMinutos = duracionMinutos;
+    }
+
+    public String getDuracionTexto() {
+        if (duracionMinutos == null) {
+            return "Sin duración";
+        }
+        int horas = duracionMinutos / 60;
+        int resto = duracionMinutos % 60;
+        if (horas == 0) {
+            return resto + " min";
+        }
+        if (resto == 0) {
+            return horas + " h";
+        }
+        return horas + " h " + resto + " min";
     }
 
     public boolean isVencida() {

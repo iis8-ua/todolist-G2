@@ -54,6 +54,12 @@ public class TareaService {
 
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea, ColorTarea color, Date fechaLimite) {
+        return nuevaTareaUsuario(idUsuario, tituloTarea, color, fechaLimite, null);
+    }
+
+    @Transactional
+    public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea, ColorTarea color, Date fechaLimite,
+            Integer duracionMinutos) {
         logger.debug("Añadiendo tarea " + tituloTarea + " al usuario " + idUsuario);
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
         if (usuario == null) {
@@ -62,6 +68,7 @@ public class TareaService {
         Tarea tarea = new Tarea(usuario, tituloTarea);
         tarea.setColor(color);
         tarea.setFechaLimite(fechaLimite);
+        tarea.setDuracionMinutos(duracionMinutos);
         tareaRepository.save(tarea);
         historialService.registrar(tarea, TipoHistorial.CREACION, "Tarea creada");
         return toData(tarea);
@@ -156,6 +163,14 @@ public class TareaService {
     @Transactional
     public TareaData modificaTarea(Long idTarea, String nuevoTitulo, Prioridad nuevaPrioridad, Estado nuevoEstado,
             ColorTarea nuevoColor, Date fechaLimite, boolean actualizarFechaLimite) {
+        return modificaTarea(idTarea, nuevoTitulo, nuevaPrioridad, nuevoEstado, nuevoColor,
+                fechaLimite, actualizarFechaLimite, null, false);
+    }
+
+    @Transactional
+    public TareaData modificaTarea(Long idTarea, String nuevoTitulo, Prioridad nuevaPrioridad, Estado nuevoEstado,
+            ColorTarea nuevoColor, Date fechaLimite, boolean actualizarFechaLimite,
+            Integer duracionMinutos, boolean actualizarDuracion) {
         logger.debug("Modificando tarea " + idTarea + " - " + nuevoTitulo);
         Tarea tarea = findTareaOrThrow(idTarea);
         boolean cambio = false;
@@ -192,6 +207,13 @@ public class TareaService {
             historialService.registrar(tarea, TipoHistorial.FECHA_LIMITE,
                     "Fecha límite: " + valorFecha(tarea.getFechaLimite()) + " → " + valorFecha(fechaLimite));
             tarea.setFechaLimite(fechaLimite);
+            cambio = true;
+        }
+
+        if (actualizarDuracion && !Objects.equals(tarea.getDuracionMinutos(), duracionMinutos)) {
+            historialService.registrar(tarea, TipoHistorial.DURACION,
+                    "Duración: " + valorDuracion(tarea.getDuracionMinutos()) + " → " + valorDuracion(duracionMinutos));
+            tarea.setDuracionMinutos(duracionMinutos);
             cambio = true;
         }
 
@@ -358,6 +380,21 @@ public class TareaService {
 
     private String valorFecha(Date fecha) {
         return fecha == null ? "Sin fecha" : new SimpleDateFormat("dd/MM/yyyy HH:mm").format(fecha);
+    }
+
+    private String valorDuracion(Integer minutos) {
+        if (minutos == null) {
+            return "Sin duración";
+        }
+        int horas = minutos / 60;
+        int resto = minutos % 60;
+        if (horas == 0) {
+            return resto + " min";
+        }
+        if (resto == 0) {
+            return horas + " h";
+        }
+        return horas + " h " + resto + " min";
     }
 
     private String nombreVisible(Usuario usuario) {

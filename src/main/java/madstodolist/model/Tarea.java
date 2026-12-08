@@ -56,6 +56,9 @@ public class Tarea implements Serializable {
     @Temporal(TemporalType.TIMESTAMP)
     private Date fechaLimite;
 
+    @Column(name = "duracion_minutos")
+    private Integer duracionMinutos;
+
     @Column(nullable = false)
     private boolean archivada = false;
 
@@ -146,6 +149,14 @@ public class Tarea implements Serializable {
 
     public void setFechaLimite(Date fechaLimite) {
         this.fechaLimite = fechaLimite;
+    }
+
+    public Integer getDuracionMinutos() {
+        return duracionMinutos;
+    }
+
+    public void setDuracionMinutos(Integer duracionMinutos) {
+        this.duracionMinutos = duracionMinutos;
     }
 
     public boolean isArchivada() {
