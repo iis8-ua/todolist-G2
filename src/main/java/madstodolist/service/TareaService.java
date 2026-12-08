@@ -145,6 +145,16 @@ public class TareaService {
     }
 
     @Transactional(readOnly = true)
+    public List<TareaData> tareasPlanificadasDia(Long idUsuario, LocalDate dia) {
+        return allTareasUsuario(idUsuario).stream()
+                .filter(tarea -> !tarea.isArchivada())
+                .filter(tarea -> tarea.getFechaPlanificada() != null
+                        && toLocalDate(tarea.getFechaPlanificada()).equals(dia))
+                .sorted(Comparator.comparing(TareaData::getFechaPlanificada))
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
     public TareaData findById(Long tareaId) {
         logger.debug("Buscando tarea " + tareaId);
         Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
