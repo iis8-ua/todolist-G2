@@ -39,13 +39,7 @@
             <div class="form-group">
                 <label for="duracionMinutos">Duración estimada:</label>
                 <select class="form-control" name="duracionMinutos" id="duracionMinutos" th:field="*{duracionMinutos}">
-                    <option value="">Sin duración</option>
-                    <option value="30">30 min</option>
-                    <option value="60">1 h</option>
-                    <option value="90">1 h 30 min</option>
-                    <option value="120">2 h</option>
-                    <option value="180">3 h</option>
-                    <option value="240">4 h</option>
+                    <option th:replace="fragments :: opcionesDuracion"></option>
                 </select>
             </div>
 

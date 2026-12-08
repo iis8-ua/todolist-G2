@@ -205,6 +205,16 @@
             th:text="${#messages.msg('color.' + color.name())}"></option>
 </th:block>
 
+<th:block th:fragment="opcionesDuracion">
+    <option value="">Sin duración</option>
+    <option value="30">30 min</option>
+    <option value="60">1 h</option>
+    <option value="90">1 h 30 min</option>
+    <option value="120">2 h</option>
+    <option value="180">3 h</option>
+    <option value="240">4 h</option>
+</th:block>
+
 <div th:fragment="comentario(comentario, usuarioLogueado)" class="comentario">
     <div class="comentario-cabecera">
         <strong th:text="${comentario.autor}">Autor</strong>
