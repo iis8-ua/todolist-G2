@@ -320,6 +320,16 @@ public class TareaService {
     }
 
     @Transactional
+    public TareaData desplanificarTarea(Long idTarea) {
+        logger.debug("Quitando tarea " + idTarea + " del plan");
+        Tarea tarea = findTareaOrThrow(idTarea);
+        tarea.setFechaPlanificada(null);
+        tarea.setFechaUltimaModificacion(new Date());
+        tarea = tareaRepository.save(tarea);
+        return toData(tarea);
+    }
+
+    @Transactional
     public void borraTarea(Long idTarea) {
         logger.debug("Borrando tarea " + idTarea);
         Tarea tarea = findTareaOrThrow(idTarea);
