@@ -160,3 +160,6 @@ ADD COLUMN IF NOT EXISTS duracion_minutos integer;
 
 ALTER TABLE public.tareas
 ADD COLUMN IF NOT EXISTS destacada boolean NOT NULL DEFAULT false;
+
+ALTER TABLE public.tareas
+ADD COLUMN IF NOT EXISTS fecha_planificada timestamp without time zone;

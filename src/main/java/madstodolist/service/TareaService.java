@@ -310,6 +310,16 @@ public class TareaService {
     }
 
     @Transactional
+    public TareaData planificarTarea(Long idTarea, Date fechaPlanificada) {
+        logger.debug("Planificando tarea " + idTarea + " para " + fechaPlanificada);
+        Tarea tarea = findTareaOrThrow(idTarea);
+        tarea.setFechaPlanificada(fechaPlanificada);
+        tarea.setFechaUltimaModificacion(new Date());
+        tarea = tareaRepository.save(tarea);
+        return toData(tarea);
+    }
+
+    @Transactional
     public void borraTarea(Long idTarea) {
         logger.debug("Borrando tarea " + idTarea);
         Tarea tarea = findTareaOrThrow(idTarea);
@@ -412,6 +422,12 @@ public class TareaService {
         if (tarea.getAsignadaPor() != null) {
             data.setAsignadaPorId(tarea.getAsignadaPor().getId());
             data.setAsignadaPorNombre(nombreVisible(tarea.getAsignadaPor()));
+        }
+        if (tarea.getFechaLimite() != null) {
+            data.setFechaLimite(new Date(tarea.getFechaLimite().getTime()));
+        }
+        if (tarea.getFechaPlanificada() != null) {
+            data.setFechaPlanificada(new Date(tarea.getFechaPlanificada().getTime()));
         }
         return data;
     }
