@@ -8,6 +8,7 @@ import madstodolist.model.Estado;
 import madstodolist.model.Prioridad;
 import madstodolist.model.TipoHistorial;
 import madstodolist.dto.ProyectoData;
+import madstodolist.dto.ResumenPlanificador;
 import madstodolist.repository.TareaRepository;
 
 import org.junit.jupiter.api.Test;
@@ -990,5 +991,25 @@ public class TareaServiceTest {
 
         assertThat(tareas).extracting(TareaData::getTitulo)
                 .containsExactly("Otra tarea", "Lavar coche");
+    }
+
+    @Test
+    public void resumenPlanificadorSumaMinutosPlanificadosYCompletados() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        TareaData tarea1 = tareaService.nuevaTareaUsuario(usuarioId, "Tarea 1", null, null, 60);
+        TareaData tarea2 = tareaService.nuevaTareaUsuario(usuarioId, "Tarea 2", null, null, 30);
+        TareaData tarea3 = tareaService.nuevaTareaUsuario(usuarioId, "Tarea 3", null, null, 90);
+
+        tareaService.planificarTarea(tarea1.getId(), fechaHora(2026, 12, 9, 9, 0));
+        tareaService.planificarTarea(tarea2.getId(), fechaHora(2026, 12, 9, 10, 0));
+        tareaService.planificarTarea(tarea3.getId(), fechaHora(2026, 12, 9, 11, 0));
+        tareaService.cambiaEstadoTarea(tarea1.getId(), Estado.DONE);
+
+        ResumenPlanificador resumen = tareaService.resumenPlanificador(usuarioId, LocalDate.of(2026, 12, 9));
+
+        assertThat(resumen.getMinutosPlanificados()).isEqualTo(180);
+        assertThat(resumen.getMinutosCompletados()).isEqualTo(60);
+        assertThat(resumen.getPorcentaje()).isEqualTo(33);
     }
 }
