@@ -11,6 +11,7 @@ import madstodolist.model.ColorTarea;
 import madstodolist.model.Estado;
 import madstodolist.service.ProyectoService;
 import madstodolist.service.TareaService;
+import madstodolist.service.TareaServiceException;
 import madstodolist.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -20,6 +21,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpSession;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -174,6 +176,41 @@ public class TareaController {
         model.addAttribute("resumen", resumen);
         model.addAttribute("tareasDisponibles", tareasDisponibles);
         return "planificador";
+    }
+
+    @PostMapping("/usuarios/{id}/planificador/planificar")
+    public String planificarTarea(@PathVariable(value = "id") Long idUsuario,
+            @RequestParam(value = "tareaId", required = false) Long tareaId,
+            @RequestParam(value = "fecha", required = false) String fechaParam,
+            @RequestParam(value = "hora", required = false) String horaParam,
+            RedirectAttributes flash, HttpSession session) {
+
+        comprobarUsuarioLogeado(idUsuario);
+
+        try {
+            if (tareaId == null) {
+                throw new TareaServiceException("Debes seleccionar una tarea");
+            }
+            if (fechaParam == null || horaParam == null) {
+                throw new TareaServiceException("Debes indicar fecha y hora");
+            }
+
+            LocalDate fecha = LocalDate.parse(fechaParam);
+            LocalTime hora = LocalTime.parse(horaParam);
+            Date fechaHora = Date.from(fecha.atTime(hora).atZone(ZoneId.systemDefault()).toInstant());
+
+            TareaData tarea = tareaService.findById(tareaId);
+            if (tarea == null || !idUsuario.equals(tarea.getUsuarioId())) {
+                throw new TareaServiceException("No existe la tarea indicada");
+            }
+
+            tareaService.planificarTarea(tareaId, fechaHora);
+            flash.addFlashAttribute("mensaje", "Tarea añadida al plan");
+            return "redirect:/usuarios/" + idUsuario + "/planificador?fecha=" + fecha;
+        } catch (DateTimeParseException | TareaServiceException e) {
+            flash.addFlashAttribute("error", "No se pudo planificar la tarea: " + e.getMessage());
+            return "redirect:/usuarios/" + idUsuario + "/planificador";
+        }
     }
 
     @GetMapping("/tareas/{id}/editar")
