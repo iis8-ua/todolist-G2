@@ -154,3 +154,6 @@ BEGIN
             FOREIGN KEY (asignada_por_id) REFERENCES public.usuarios(id);
     END IF;
 END $$;
+
+ALTER TABLE public.tareas
+ADD COLUMN IF NOT EXISTS duracion_minutos integer;
