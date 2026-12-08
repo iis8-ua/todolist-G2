@@ -8,6 +8,7 @@ public enum TipoHistorial {
     COLOR,
     PROYECTO,
     FECHA_LIMITE,
+    DURACION,
     DESTACADO,
     ARCHIVADO,
     DESARCHIVADO,
