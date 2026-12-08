@@ -745,6 +745,62 @@ public class TareaServiceTest {
         assertThat(tareaService.findById(tareaId).isDestacada()).isFalse();
     }
 
+    private Date fechaHora(int anio, int mes, int dia, int hora, int minuto) {
+        return Date.from(LocalDate.of(anio, mes, dia)
+                .atTime(hora, minuto)
+                .atZone(ZoneId.systemDefault())
+                .toInstant());
+    }
+
+    @Test
+    public void tareasDeHoySoloIncluyeFechaHoy() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        tareaService.nuevaTareaUsuario(usuarioId, "Hoy", null, fechaHora(2026, 12, 15, 23, 59));
+        tareaService.nuevaTareaUsuario(usuarioId, "Ayer", null, fechaHora(2026, 12, 14, 23, 59));
+        tareaService.nuevaTareaUsuario(usuarioId, "Mañana", null, fechaHora(2026, 12, 16, 0, 0));
+        tareaService.nuevaTareaUsuario(usuarioId, "Sin fecha", null, null);
+
+        List<TareaData> tareas = tareaService.tareasDeHoy(usuarioId, LocalDate.of(2026, 12, 15));
+
+        assertThat(tareas).extracting(TareaData::getTitulo).containsExactly("Hoy");
+    }
+
+    @Test
+    public void tareasDeHoyExcluyeFinalizadasYArchivadas() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        TareaData pendiente = tareaService.nuevaTareaUsuario(usuarioId, "Pendiente", null, fechaHora(2026, 12, 15, 10, 0));
+
+        TareaData finalizada = tareaService.nuevaTareaUsuario(usuarioId, "Finalizada", null, fechaHora(2026, 12, 15, 11, 0));
+        tareaService.cambiaEstadoTarea(finalizada.getId(), Estado.DONE);
+
+        TareaData archivada = tareaService.nuevaTareaUsuario(usuarioId, "Archivada", null, fechaHora(2026, 12, 15, 12, 0));
+        tareaService.cambiaEstadoTarea(archivada.getId(), Estado.DONE);
+        tareaService.archivaTarea(archivada.getId());
+
+        List<TareaData> tareas = tareaService.tareasDeHoy(usuarioId, LocalDate.of(2026, 12, 15));
+
+        assertThat(tareas).extracting(TareaData::getTitulo).containsExactly("Pendiente");
+    }
+    @Test
+    public void tareasDeHoySoloDelUsuarioYOrdenadasPorHora() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        tareaService.nuevaTareaUsuario(usuarioId, "Tarde", null, fechaHora(2026, 12, 15, 18, 0));
+        tareaService.nuevaTareaUsuario(usuarioId, "Mañana", null, fechaHora(2026, 12, 15, 9, 0));
+
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("otro@ua");
+        otro.setPassword("123");
+        otro = usuarioService.registrar(otro);
+        tareaService.nuevaTareaUsuario(otro.getId(), "De otro", null, fechaHora(2026, 12, 15, 10, 0));
+
+        List<TareaData> tareas = tareaService.tareasDeHoy(usuarioId, LocalDate.of(2026, 12, 15));
+
+        assertThat(tareas).extracting(TareaData::getTitulo).containsExactly("Mañana", "Tarde");
+    }
+
     @Test
     public void destacarTareaRegistraHistorial() {
         Long tareaId = addUsuarioTareasBD().get("tareaId");
@@ -755,5 +811,4 @@ public class TareaServiceTest {
                 .extracting(HistorialData::getTipo)
                 .contains(TipoHistorial.DESTACADO);
     }
-
 }

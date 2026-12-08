@@ -17,6 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.modelmapper.ModelMapper;
 
 import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
@@ -119,6 +121,18 @@ public class TareaService {
         }
 
         return tareas;
+    }
+    private LocalDate toLocalDate(Date fecha) {
+        return fecha.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+    }
+    @Transactional(readOnly = true)
+    public List<TareaData> tareasDeHoy(Long idUsuario, LocalDate hoy) {
+        return allTareasUsuario(idUsuario).stream()
+                .filter(tarea -> !tarea.isArchivada()) //quita las tareas archivadas
+                .filter(tarea -> tarea.getEstado() != Estado.DONE) //quita las tareas terminadas
+                .filter(tarea -> tarea.getFechaLimite() != null && toLocalDate(tarea.getFechaLimite()).equals(hoy)) //quita las que no tiene fecha limite y deja solo las que tienen fecha para hoy
+                .sorted(Comparator.comparing(TareaData::getFechaLimite))
+                .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)

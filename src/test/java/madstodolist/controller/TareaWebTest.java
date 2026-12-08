@@ -874,4 +874,45 @@ public class TareaWebTest {
                         containsString("/tareas/" + tarea1Id + "/destacar"),
                         containsString("/tareas/" + tarea2Id + "/destacar"))));
     }
+
+    private Date fechaHora(LocalDate dia, int hora, int minuto) {
+        return Date.from(dia.atTime(hora, minuto).atZone(ZoneId.systemDefault()).toInstant());
+    }
+
+    private String seccionHoy(String html) {
+        int inicio = html.indexOf("id=\"seccion-hoy\"");
+        int fin = html.indexOf("</section>", inicio);
+        return html.substring(inicio, fin);
+    }
+
+    @Test
+    public void listadoHoyNoMuestraAyerMananaNiSinFecha() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        LocalDate hoy = LocalDate.now();
+        tareaService.nuevaTareaUsuario(usuarioId, "Hoy", null, fechaHora(hoy, 10, 0));
+        tareaService.nuevaTareaUsuario(usuarioId, "Ayer", null, fechaHora(hoy.minusDays(1), 10, 0));
+        tareaService.nuevaTareaUsuario(usuarioId, "Mañana", null, fechaHora(hoy.plusDays(1), 10, 0));
+        tareaService.nuevaTareaUsuario(usuarioId, "Sin fecha", null, null);
+
+        String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas")).andReturn().getResponse().getContentAsString();
+
+        String hoyHtml = seccionHoy(html);
+        assertThat(hoyHtml).contains("Hoy");
+        assertThat(hoyHtml).doesNotContain("Ayer");
+        assertThat(hoyHtml).doesNotContain("Mañana");
+        assertThat(hoyHtml).doesNotContain("Sin fecha");
+    }
+    @Test
+    public void listadoHoyMuestraMensajeSiNoHayTareasDeHoy() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        tareaService.nuevaTareaUsuario(usuarioId, "Mañana", null, fechaHora(LocalDate.now().plusDays(1), 10, 0));
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas")).andExpect(content().string(containsString("No tienes tareas para hoy")));
+    }
+
+
 }

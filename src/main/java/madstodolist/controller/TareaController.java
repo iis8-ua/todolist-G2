@@ -108,6 +108,11 @@ public class TareaController {
 
         UsuarioData usuario = usuarioService.findById(idUsuario);
         List<TareaData> tareas = tareaService.allTareasUsuarioFiltradas(idUsuario, estado, prioridad, orden);
+        LocalDate hoy = LocalDate.now();
+        List<TareaData> tareasHoy = tareaService.tareasDeHoy(idUsuario, hoy);
+
+        tareas.removeAll(tareasHoy);
+
         List<ProyectoData> proyectos = proyectoService.findAll();
         int porcentaje = tareaService.porcentajeTareasCompletadas(idUsuario);
         model.addAttribute("usuario", usuario);
@@ -118,6 +123,7 @@ public class TareaController {
         model.addAttribute("prioridadSeleccionada", prioridad);
         model.addAttribute("ordenSeleccionado", orden);
         model.addAttribute("porcentaje", porcentaje);
+        model.addAttribute("tareasHoy", tareasHoy);
         return "listaTareas";
     }
 
