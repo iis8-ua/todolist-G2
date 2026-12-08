@@ -3,6 +3,7 @@ package madstodolist.controller;
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.dto.UsuarioData;
 import madstodolist.service.UsuarioService;
+import madstodolist.service.UsuarioServiceException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -14,6 +15,11 @@ import java.util.*;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -608,5 +614,143 @@ public class UsuarioWebTest {
                         containsString("value=\"correo-invalido\""),
                         containsString("value=\"Nombre introducido\"")
                 )));
+    }
+
+    @Test
+    public void cuentaMuestraBotonCambiarPassword() throws Exception {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setId(1L);
+        usuario.setEmail("user@ua");
+        usuario.setNombre("Usuario");
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(1L);
+        when(usuarioService.findById(1L)).thenReturn(usuario);
+
+        this.mockMvc.perform(get("/cuenta"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("cuenta"))
+                .andExpect(content().string(allOf(
+                        containsString("Cambiar contraseña"),
+                        containsString("href=\"/cuenta/password\""))));
+    }
+
+    @Test
+    public void formCambiarPasswordMuestraCampos() throws Exception {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setId(1L);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(1L);
+        when(usuarioService.findById(1L)).thenReturn(usuario);
+
+        this.mockMvc.perform(get("/cuenta/password"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("formCambiarPassword"))
+                .andExpect(content().string(allOf(
+                        containsString("name=\"passwordActual\""),
+                        containsString("name=\"passwordNueva\""),
+                        containsString("name=\"passwordRepetida\""),
+                        containsString("type=\"password\""))));
+    }
+
+    @Test
+    public void cambiarPasswordCorrectamente() throws Exception {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setId(1L);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(1L);
+        when(usuarioService.findById(1L)).thenReturn(usuario);
+
+        this.mockMvc.perform(post("/cuenta/password")
+                        .param("passwordActual", "123")
+                        .param("passwordNueva", "nueva123")
+                        .param("passwordRepetida", "nueva123"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/cuenta"))
+                .andExpect(flash().attribute("mensaje", "Contraseña cambiada correctamente"));
+
+        verify(usuarioService).cambiaPassword(1L, "123", "nueva123");
+    }
+
+    @Test
+    public void cambiarPasswordConActualIncorrectaMuestraError() throws Exception {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setId(1L);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(1L);
+        when(usuarioService.findById(1L)).thenReturn(usuario);
+        doThrow(new UsuarioServiceException("La contraseña actual no es correcta"))
+                .when(usuarioService).cambiaPassword(1L, "incorrecta", "nueva123");
+
+        this.mockMvc.perform(post("/cuenta/password")
+                        .param("passwordActual", "incorrecta")
+                        .param("passwordNueva", "nueva123")
+                        .param("passwordRepetida", "nueva123"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("formCambiarPassword"))
+                .andExpect(content().string(containsString("La contraseña actual no es correcta")));
+    }
+
+    @Test
+    public void cambiarPasswordNoCoincidenMuestraError() throws Exception {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setId(1L);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(1L);
+        when(usuarioService.findById(1L)).thenReturn(usuario);
+
+        this.mockMvc.perform(post("/cuenta/password")
+                        .param("passwordActual", "123")
+                        .param("passwordNueva", "nueva123")
+                        .param("passwordRepetida", "otra123"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("formCambiarPassword"))
+                .andExpect(content().string(containsString("no coinciden")));
+
+        verify(usuarioService, never()).cambiaPassword(anyLong(), anyString(), anyString());
+    }
+
+    @Test
+    public void cambiarPasswordCortaMuestraError() throws Exception {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setId(1L);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(1L);
+        when(usuarioService.findById(1L)).thenReturn(usuario);
+
+        this.mockMvc.perform(post("/cuenta/password")
+                        .param("passwordActual", "123")
+                        .param("passwordNueva", "123")
+                        .param("passwordRepetida", "123"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("formCambiarPassword"))
+                .andExpect(content().string(containsString("al menos 6")));
+    }
+
+    @Test
+    public void cambiarPasswordSinSesionRedirigeAlLogin() throws Exception {
+        when(managerUserSession.usuarioLogeado()).thenReturn(null);
+
+        this.mockMvc.perform(get("/cuenta/password"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"));
+    }
+
+    @Test
+    public void cambiarPasswordSoloAfectaAlUsuarioLogueado() throws Exception {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setId(1L);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(1L);
+        when(usuarioService.findById(1L)).thenReturn(usuario);
+
+        this.mockMvc.perform(post("/cuenta/password")
+                        .param("passwordActual", "123")
+                        .param("passwordNueva", "nueva123")
+                        .param("passwordRepetida", "nueva123")
+                        .param("idUsuario", "2"))
+                .andExpect(status().is3xxRedirection());
+
+        verify(usuarioService).cambiaPassword(1L, "123", "nueva123");
+        verify(usuarioService, never()).cambiaPassword(2L, "123", "nueva123");
     }
 }

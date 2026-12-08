@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.server.ResponseStatusException;
 import madstodolist.dto.PerfilData;
+import madstodolist.dto.PasswordData;
 import madstodolist.service.UsuarioServiceException;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -107,6 +108,64 @@ public class UsuarioController {
         model.addAttribute("usuario", usuario);
         model.addAttribute("usuarioLogueado", usuario);
         return "cuenta";
+    }
+
+    @GetMapping("/cuenta/password")
+    public String formCambiarPassword(Model model) {
+        Long idUsuario = managerUserSession.usuarioLogeado();
+
+        if (idUsuario == null) {
+            return "redirect:/login";
+        }
+
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+        if (usuario == null) {
+            return "redirect:/login";
+        }
+
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("usuarioLogueado", usuario);
+        model.addAttribute("passwordData", new PasswordData());
+        return "formCambiarPassword";
+    }
+
+    @PostMapping("/cuenta/password")
+    public String cambiaPassword(@Valid @ModelAttribute("passwordData") PasswordData passwordData,
+            BindingResult result, Model model, RedirectAttributes flash) {
+        Long idUsuario = managerUserSession.usuarioLogeado();
+
+        if (idUsuario == null) {
+            return "redirect:/login";
+        }
+
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+        if (usuario == null) {
+            return "redirect:/login";
+        }
+
+        if (!result.hasErrors()
+                && passwordData.getPasswordNueva() != null
+                && !passwordData.getPasswordNueva().equals(passwordData.getPasswordRepetida())) {
+            result.rejectValue("passwordRepetida", "password.noCoinciden",
+                    "Las contraseñas no coinciden");
+        }
+
+        if (result.hasErrors()) {
+            model.addAttribute("usuario", usuario);
+            model.addAttribute("usuarioLogueado", usuario);
+            return "formCambiarPassword";
+        }
+
+        try {
+            usuarioService.cambiaPassword(idUsuario, passwordData.getPasswordActual(), passwordData.getPasswordNueva());
+            flash.addFlashAttribute("mensaje", "Contraseña cambiada correctamente");
+            return "redirect:/cuenta";
+        } catch (UsuarioServiceException e) {
+            result.reject("password.error", e.getMessage());
+            model.addAttribute("usuario", usuario);
+            model.addAttribute("usuarioLogueado", usuario);
+            return "formCambiarPassword";
+        }
     }
 
     @GetMapping("/cuenta/editar")

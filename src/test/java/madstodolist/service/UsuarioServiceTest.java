@@ -435,4 +435,63 @@ public class UsuarioServiceTest {
         UsuarioData usuario1BD = usuarioService.findById(id1);
         assertThat(usuario1BD.getEmail()).isEqualTo("user@ua");
     }
+
+    @Test
+    public void cambiaPasswordCorrectamente() {
+        Long id = addUsuarioBD();
+
+        usuarioService.cambiaPassword(id, "123", "nueva123");
+
+        assertThat(usuarioService.login("user@ua", "nueva123"))
+                .isEqualTo(UsuarioService.LoginStatus.LOGIN_OK);
+        assertThat(usuarioService.login("user@ua", "123"))
+                .isEqualTo(UsuarioService.LoginStatus.ERROR_PASSWORD);
+    }
+
+    @Test
+    public void cambiaPasswordConActualIncorrectaLanzaExcepcion() {
+        Long id = addUsuarioBD();
+
+        assertThatThrownBy(() -> usuarioService.cambiaPassword(id, "incorrecta", "nueva123"))
+                .isInstanceOf(UsuarioServiceException.class)
+                .hasMessageContaining("actual");
+
+        assertThat(usuarioService.login("user@ua", "123"))
+                .isEqualTo(UsuarioService.LoginStatus.LOGIN_OK);
+    }
+
+    @Test
+    public void cambiaPasswordConNuevaVaciaLanzaExcepcion() {
+        Long id = addUsuarioBD();
+
+        assertThatThrownBy(() -> usuarioService.cambiaPassword(id, "123", "   "))
+                .isInstanceOf(UsuarioServiceException.class);
+    }
+
+    @Test
+    public void cambiaPasswordConNuevaCortaLanzaExcepcion() {
+        Long id = addUsuarioBD();
+
+        assertThatThrownBy(() -> usuarioService.cambiaPassword(id, "123", "12345"))
+                .isInstanceOf(UsuarioServiceException.class)
+                .hasMessageContaining("6");
+    }
+
+    @Test
+    public void cambiaPasswordIgualALaActualLanzaExcepcion() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("user6@ua");
+        usuario.setPassword("123456");
+        Long id = usuarioService.registrar(usuario).getId();
+
+        assertThatThrownBy(() -> usuarioService.cambiaPassword(id, "123456", "123456"))
+                .isInstanceOf(UsuarioServiceException.class)
+                .hasMessageContaining("distinta");
+    }
+
+    @Test
+    public void cambiaPasswordDeUsuarioInexistenteLanzaExcepcion() {
+        assertThatThrownBy(() -> usuarioService.cambiaPassword(999L, "123", "nueva123"))
+                .isInstanceOf(UsuarioServiceException.class);
+    }
 }
