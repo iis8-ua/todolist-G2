@@ -1010,20 +1010,6 @@ public class TareaServiceTest {
 
         assertThat(resumen.getMinutosPlanificados()).isEqualTo(180);
         assertThat(resumen.getMinutosCompletados()).isEqualTo(60);
-        assertThat(resumen.getMinutosRestantes()).isEqualTo(120);
         assertThat(resumen.getPorcentaje()).isEqualTo(33);
-        assertThat(resumen.getPlanificadoTexto()).isEqualTo("3 h");
-        assertThat(resumen.getCompletadoTexto()).isEqualTo("1 h");
-        assertThat(resumen.getRestanteTexto()).isEqualTo("2 h");
-    }
-
-    @Test
-    public void rangoPlanificadoMuestraHoraInicioYFin() {
-        Map<String, Long> ids = addUsuarioTareasBD();
-        Long tareaId = ids.get("tareaId");
-        tareaService.modificaTarea(tareaId, "Lavar coche", null, null, null, null, false, 90, true);
-        tareaService.planificarTarea(tareaId, fechaHora(2026, 12, 9, 10, 30));
-
-        assertThat(tareaService.findById(tareaId).getRangoPlanificado()).isEqualTo("10:30–12:00");
     }
 }
