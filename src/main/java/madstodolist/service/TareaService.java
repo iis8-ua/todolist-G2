@@ -73,6 +73,7 @@ public class TareaService {
                         ? tarea.getProyecto().getNombre()
                         : null,
                         Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
+                .thenComparing(Comparator.comparing(TareaData::isDestacada).reversed())
                 .thenComparing(TareaData::getId));
         return tareas;
     }
@@ -204,6 +205,15 @@ public class TareaService {
                 .filter(tarea -> tarea.getEstado() == Estado.DONE)
                 .count();
         return (int) (completadas * 100 / tareas.size());
+    }
+
+    @Transactional
+    public TareaData destacarTarea(Long idTarea, boolean destacada) {
+        logger.debug("Cambiando destacado de tarea " + idTarea + " a " + destacada);
+        Tarea tarea = findTareaOrThrow(idTarea);
+        tarea.setDestacada(destacada);
+        tarea = tareaRepository.save(tarea);
+        return modelMapper.map(tarea, TareaData.class);
     }
 
     @Transactional
