@@ -49,6 +49,9 @@ public class TareaWebTest {
     @Autowired
     private ProyectoService proyectoService;
 
+    @Autowired
+    private madstodolist.service.EquipoService equipoService;
+
     @MockBean
     private ManagerUserSession managerUserSession;
 
@@ -873,5 +876,94 @@ public class TareaWebTest {
                 .andExpect(content().string(allOf(
                         containsString("/tareas/" + tarea1Id + "/destacar"),
                         containsString("/tareas/" + tarea2Id + "/destacar"))));
+    }
+
+    @Test
+    public void listadoMuestraAccionAsignarYCompaneros() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+
+        UsuarioData maria = new UsuarioData();
+        maria.setEmail("maria@ua");
+        maria.setPassword("123");
+        maria.setNombre("María");
+        Long mariaId = usuarioService.registrar(maria).getId();
+        Long equipoId = equipoService.crearEquipo("Equipo Web", usuarioId).getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, mariaId);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Asignar")))
+                .andExpect(content().string(containsString("María")))
+                .andExpect(content().string(containsString("maria@ua")));
+    }
+
+    @Test
+    public void postAsignarTareaCambiaResponsable() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        UsuarioData maria = new UsuarioData();
+        maria.setEmail("maria2@ua");
+        maria.setPassword("123");
+        maria.setNombre("María");
+        Long mariaId = usuarioService.registrar(maria).getId();
+        Long equipoId = equipoService.crearEquipo("Equipo Asignar", usuarioId).getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, mariaId);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/asignar")
+                        .param("destinoId", String.valueOf(mariaId)))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        assertThat(tareaService.findById(tareaId).getUsuarioId()).isEqualTo(mariaId);
+        // El usuario de prueba no tiene nombre; se usa el email como nombre visible
+        assertThat(tareaService.findById(tareaId).getAsignadaPorNombre()).isEqualTo("user@ua");
+    }
+
+    @Test
+    public void postAsignarTareaAUsuarioSinEquipoComunMuestraError() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("otro@ua");
+        otro.setPassword("123");
+        Long otroId = usuarioService.registrar(otro).getId();
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/asignar")
+                        .param("destinoId", String.valueOf(otroId)))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("error", containsString("equipo")));
+
+        assertThat(tareaService.findById(tareaId).getUsuarioId()).isEqualTo(usuarioId);
+    }
+
+    @Test
+    public void postAsignarTareaPorNoResponsableDaForbidden() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        UsuarioData maria = new UsuarioData();
+        maria.setEmail("maria3@ua");
+        maria.setPassword("123");
+        Long mariaId = usuarioService.registrar(maria).getId();
+        Long equipoId = equipoService.crearEquipo("Equipo F", usuarioId).getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, mariaId);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(mariaId);
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/asignar")
+                        .param("destinoId", String.valueOf(usuarioId)))
+                .andExpect(status().isUnauthorized());
     }
 }

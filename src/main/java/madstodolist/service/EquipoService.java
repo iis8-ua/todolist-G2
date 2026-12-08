@@ -158,6 +158,45 @@ public class EquipoService {
         return equiposData;
     }
 
+    @Transactional(readOnly = true)
+    public List<UsuarioData> companerosDeEquipo(Long idUsuario) {
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new EquipoServiceException("No existe el usuario con id " + idUsuario));
+
+        Map<Long, UsuarioData> companeros = new LinkedHashMap<>();
+        for (Equipo equipo : usuario.getEquipos()) {
+            for (Usuario miembro : equipo.getUsuarios()) {
+                if (miembro.getId() == null || Objects.equals(miembro.getId(), idUsuario)) {
+                    continue;
+                }
+                companeros.putIfAbsent(miembro.getId(), modelMapper.map(miembro, UsuarioData.class));
+            }
+        }
+
+        return companeros.values().stream()
+                .sorted(Comparator.comparing((UsuarioData u) -> (u.getNombre() == null ? "" : u.getNombre()).toLowerCase(Locale.ROOT))
+                        .thenComparing((UsuarioData u) -> (u.getEmail() == null ? "" : u.getEmail().toLowerCase(Locale.ROOT))))
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public boolean compartenEquipo(Long idUsuarioA, Long idUsuarioB) {
+        if (idUsuarioA == null || idUsuarioB == null || Objects.equals(idUsuarioA, idUsuarioB)) {
+            return false;
+        }
+        Usuario usuarioA = usuarioRepository.findById(idUsuarioA)
+                .orElseThrow(() -> new EquipoServiceException("No existe el usuario con id " + idUsuarioA));
+        Usuario usuarioB = usuarioRepository.findById(idUsuarioB)
+                .orElseThrow(() -> new EquipoServiceException("No existe el usuario con id " + idUsuarioB));
+
+        for (Equipo equipo : usuarioA.getEquipos()) {
+            if (usuarioB.getEquipos().contains(equipo)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     @Transactional
     public void eliminarUsuarioDeEquipo(Long id, Long id1) {
         Equipo equipo = equipoRepository.findById(id)

@@ -17,6 +17,8 @@ public class TareaData implements Serializable {
     private Long id;
     private String titulo;
     private Long usuarioId;
+    private Long asignadaPorId;
+    private String asignadaPorNombre;
     private ProyectoData proyecto;
     private Prioridad prioridad = null;
     private Estado estado = Estado.TODO;
@@ -92,6 +94,22 @@ public class TareaData implements Serializable {
 
     public void setUsuarioId(Long usuarioId) {
         this.usuarioId = usuarioId;
+    }
+
+    public Long getAsignadaPorId() {
+        return asignadaPorId;
+    }
+
+    public void setAsignadaPorId(Long asignadaPorId) {
+        this.asignadaPorId = asignadaPorId;
+    }
+
+    public String getAsignadaPorNombre() {
+        return asignadaPorNombre;
+    }
+
+    public void setAsignadaPorNombre(String asignadaPorNombre) {
+        this.asignadaPorNombre = asignadaPorNombre;
     }
 
     public ProyectoData getProyecto() {

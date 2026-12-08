@@ -10,5 +10,6 @@ public enum TipoHistorial {
     FECHA_LIMITE,
     DESTACADO,
     ARCHIVADO,
-    DESARCHIVADO
+    DESARCHIVADO,
+    ASIGNACION
 }
