@@ -310,4 +310,28 @@ public class SesionTrabajoWebTest {
         this.mockMvc.perform(get("/tareas/" + tareaId + "/concentracion"))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    public void detalleTareaMuestraListaSoloLecturaDeSesiones() throws Exception {
+        Map<String, Long> ids = addUsuarioTareaBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        sesionTrabajoService.registrarSesion(tareaId, usuarioId,
+                fechaHora(2026, 12, 9, 10, 0), fechaHora(2026, 12, 9, 11, 30), TipoSesion.POMODORO);
+        sesionTrabajoService.registrarSesion(tareaId, usuarioId,
+                fechaHora(2026, 12, 9, 12, 0), fechaHora(2026, 12, 9, 12, 30), TipoSesion.TIEMPO_ESTIMADO);
+
+        this.mockMvc.perform(get("/tareas/" + tareaId))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Sesiones de trabajo"),
+                        containsString("Pomodoro"),
+                        containsString("Tiempo estimado"),
+                        containsString("1 h 30 min"),
+                        not(containsString("Editar sesión")),
+                        not(containsString("Borrar sesión"))
+                )));
+    }
 }
