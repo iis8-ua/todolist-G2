@@ -63,6 +63,38 @@
                 </select>
             </div>
 
+            <div class="form-group">
+                <label for="proyectoNombre">Proyecto:</label>
+                <input class="form-control" id="proyectoNombre" name="proyectoNombre" type="text"
+                       list="proyectosDisponibles"
+                       th:value="${tarea.proyecto != null ? tarea.proyecto.nombre : ''}"
+                       placeholder="Sin proyecto: elige uno o escribe uno nuevo"/>
+                <datalist id="proyectosDisponibles">
+                    <option th:each="proyecto : ${proyectos}" th:value="${proyecto.nombre}"></option>
+                </datalist>
+                <small class="form-text text-muted">
+                    Déjalo vacío para no asignar proyecto. Si escribes un nombre que no existe, se creará.
+                </small>
+            </div>
+
+            <div class="form-group">
+                <label for="destinoId">Miembro asignado:</label>
+                <select class="form-control" id="destinoId" name="destinoId"
+                        th:disabled="${#lists.isEmpty(companerosEquipo)}">
+                    <option value="">Sin cambios</option>
+                    <option th:each="companero : ${companerosEquipo}"
+                            th:value="${companero.id}"
+                            th:text="${companero.nombre != null and !#strings.isEmpty(companero.nombre) ? companero.nombre + ' (' + companero.email + ')' : companero.email}">
+                    </option>
+                </select>
+                <small class="form-text text-muted" th:if="${#lists.isEmpty(companerosEquipo)}">
+                    No perteneces a ningún equipo con otros miembros disponibles para asignar tareas.
+                </small>
+                <small class="form-text text-muted" th:if="${!#lists.isEmpty(companerosEquipo)}">
+                    Si seleccionas un miembro, la tarea se le asignará y dejará de estar en tu lista.
+                </small>
+            </div>
+
             <div class="form-actions">
                 <button class="btn btn-primary" type="submit">
                     <svg class="icono" aria-hidden="true" focusable="false">
