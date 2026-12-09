@@ -26,6 +26,8 @@ public class TareaData implements Serializable {
     private ColorTarea color = null;
     @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm")
     private Date fechaLimite;
+    @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm")
+    private Date fechaPlanificada;
     private Integer duracionMinutos;
     private boolean archivada = false;
     private Date fechaCreacion;
@@ -127,6 +129,14 @@ public class TareaData implements Serializable {
 
     public void setFechaLimite(Date fechaLimite) {
         this.fechaLimite = fechaLimite;
+    }
+
+    public Date getFechaPlanificada() {
+        return fechaPlanificada;
+    }
+
+    public void setFechaPlanificada(Date fechaPlanificada) {
+        this.fechaPlanificada = fechaPlanificada;
     }
 
     public Integer getDuracionMinutos() {

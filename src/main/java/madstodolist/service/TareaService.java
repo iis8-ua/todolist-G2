@@ -8,6 +8,7 @@ import madstodolist.model.TipoHistorial;
 import madstodolist.repository.TareaRepository;
 import madstodolist.model.Usuario;
 import madstodolist.repository.UsuarioRepository;
+import madstodolist.dto.ResumenPlanificador;
 import madstodolist.dto.TareaData;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -142,6 +143,32 @@ public class TareaService {
                 .filter(tarea -> tarea.getFechaLimite() != null && toLocalDate(tarea.getFechaLimite()).equals(hoy)) //quita las que no tiene fecha limite y deja solo las que tienen fecha para hoy
                 .sorted(Comparator.comparing(TareaData::getFechaLimite))
                 .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<TareaData> tareasPlanificadasDia(Long idUsuario, LocalDate dia) {
+        Date inicio = Date.from(dia.atStartOfDay(ZoneId.systemDefault()).toInstant());
+        Date fin = Date.from(dia.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant());
+        return tareaRepository.findPlanificadasDia(idUsuario, inicio, fin).stream()
+                .map(this::toData)
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public ResumenPlanificador resumenPlanificador(Long idUsuario, LocalDate dia) {
+        List<TareaData> tareas = tareasPlanificadasDia(idUsuario, dia);
+        int planificados = tareas.stream()
+                .map(TareaData::getDuracionMinutos)
+                .filter(Objects::nonNull)
+                .mapToInt(Integer::intValue)
+                .sum();
+        int completados = tareas.stream()
+                .filter(tarea -> tarea.getEstado() == Estado.DONE)
+                .map(TareaData::getDuracionMinutos)
+                .filter(Objects::nonNull)
+                .mapToInt(Integer::intValue)
+                .sum();
+        return new ResumenPlanificador(planificados, completados);
     }
 
     @Transactional(readOnly = true)
@@ -310,6 +337,26 @@ public class TareaService {
     }
 
     @Transactional
+    public TareaData planificarTarea(Long idTarea, Date fechaPlanificada) {
+        logger.debug("Planificando tarea " + idTarea + " para " + fechaPlanificada);
+        Tarea tarea = findTareaOrThrow(idTarea);
+        tarea.setFechaPlanificada(fechaPlanificada);
+        tarea.setFechaUltimaModificacion(new Date());
+        tarea = tareaRepository.save(tarea);
+        return toData(tarea);
+    }
+
+    @Transactional
+    public TareaData desplanificarTarea(Long idTarea) {
+        logger.debug("Quitando tarea " + idTarea + " del plan");
+        Tarea tarea = findTareaOrThrow(idTarea);
+        tarea.setFechaPlanificada(null);
+        tarea.setFechaUltimaModificacion(new Date());
+        tarea = tareaRepository.save(tarea);
+        return toData(tarea);
+    }
+
+    @Transactional
     public void borraTarea(Long idTarea) {
         logger.debug("Borrando tarea " + idTarea);
         Tarea tarea = findTareaOrThrow(idTarea);
@@ -412,6 +459,12 @@ public class TareaService {
         if (tarea.getAsignadaPor() != null) {
             data.setAsignadaPorId(tarea.getAsignadaPor().getId());
             data.setAsignadaPorNombre(nombreVisible(tarea.getAsignadaPor()));
+        }
+        if (tarea.getFechaLimite() != null) {
+            data.setFechaLimite(new Date(tarea.getFechaLimite().getTime()));
+        }
+        if (tarea.getFechaPlanificada() != null) {
+            data.setFechaPlanificada(new Date(tarea.getFechaPlanificada().getTime()));
         }
         return data;
     }

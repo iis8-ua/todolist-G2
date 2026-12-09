@@ -1132,4 +1132,110 @@ public class TareaWebTest {
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
                 .andExpect(content().string(containsString("1 h 30 min")));
     }
+
+    @Test
+    public void planificadorMuestraLasTareasDelDia() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.planificarTarea(tareaId, fechaHora(2026, 12, 9, 10, 30));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/planificador")
+                        .param("fecha", "2026-12-09"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("planificador"))
+                .andExpect(model().attributeExists("tareas", "resumen", "fecha"))
+                .andExpect(content().string(containsString("Lavar coche")));
+    }
+
+    @Test
+    public void postPlanificarTareaAsignaFechaYHoraYRedirige() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/planificador/planificar")
+                        .param("tareaId", tareaId.toString())
+                        .param("fecha", "2026-12-09")
+                        .param("hora", "10:30"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/planificador?fecha=2026-12-09"));
+
+        assertThat(tareaService.findById(tareaId).getFechaPlanificada()).isNotNull();
+        assertThat(tareaService.tareasPlanificadasDia(usuarioId, LocalDate.of(2026, 12, 9)))
+                .extracting(TareaData::getTitulo)
+                .contains("Lavar coche");
+    }
+
+    @Test
+    public void postDesplanificarTareaQuitaLaFechaYRedirige() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.planificarTarea(tareaId, fechaHora(2026, 12, 9, 10, 30));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/desplanificar")
+                        .param("fecha", "2026-12-09"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/planificador?fecha=2026-12-09"));
+
+        assertThat(tareaService.findById(tareaId).getFechaPlanificada()).isNull();
+    }
+
+    @Test
+    public void planificadorMuestraMenuTotalesProgresoYOrden() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tarea1 = ids.get("tareaId");
+        TareaData tarea2 = tareaService.nuevaTareaUsuario(usuarioId, "Otra tarea", null, null, 60);
+        tareaService.modificaTarea(tarea1, "Lavar coche", null, null, null, null, false, 30, true);
+        tareaService.planificarTarea(tarea1, fechaHora(2026, 12, 9, 10, 30));
+        tareaService.planificarTarea(tarea2.getId(), fechaHora(2026, 12, 9, 9, 0));
+        tareaService.cambiaEstadoTarea(tarea2.getId(), Estado.DONE);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/planificador")
+                        .param("fecha", "2026-12-09"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Planificado:"),
+                        containsString("90"),
+                        containsString("Completado:"),
+                        containsString("60"),
+                        containsString("66%"),
+                        stringContainsInOrder(java.util.Arrays.asList("Otra tarea", "Lavar coche"))
+                )));
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(containsString("Planificador")));
+    }
+
+    @Test
+    public void planificacionSeMantieneAlRecargarYSeFiltraPorDia() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/planificador/planificar")
+                        .param("tareaId", tareaId.toString())
+                        .param("fecha", "2026-12-09")
+                        .param("hora", "10:30"))
+                .andExpect(status().is3xxRedirection());
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/planificador")
+                        .param("fecha", "2026-12-10"))
+                .andExpect(content().string(not(containsString("Lavar coche"))));
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/planificador")
+                        .param("fecha", "2026-12-09"))
+                .andExpect(content().string(containsString("Lavar coche")));
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/planificador")
+                        .param("fecha", "2026-12-09"))
+                .andExpect(content().string(containsString("Lavar coche")));
+    }
 }

@@ -56,6 +56,10 @@ public class Tarea implements Serializable {
     @Temporal(TemporalType.TIMESTAMP)
     private Date fechaLimite;
 
+    @Column(name = "fecha_planificada")
+    @Temporal(TemporalType.TIMESTAMP)
+    private Date fechaPlanificada;
+
     @Column(name = "duracion_minutos")
     private Integer duracionMinutos;
 
@@ -149,6 +153,14 @@ public class Tarea implements Serializable {
 
     public void setFechaLimite(Date fechaLimite) {
         this.fechaLimite = fechaLimite;
+    }
+
+    public Date getFechaPlanificada() {
+        return fechaPlanificada;
+    }
+
+    public void setFechaPlanificada(Date fechaPlanificada) {
+        this.fechaPlanificada = fechaPlanificada;
     }
 
     public Integer getDuracionMinutos() {

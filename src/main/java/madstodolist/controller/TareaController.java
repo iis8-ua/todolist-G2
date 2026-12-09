@@ -4,12 +4,14 @@ import madstodolist.authentication.ManagerUserSession;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.dto.ProyectoData;
+import madstodolist.dto.ResumenPlanificador;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.ColorTarea;
 import madstodolist.model.Estado;
 import madstodolist.service.ProyectoService;
 import madstodolist.service.TareaService;
+import madstodolist.service.TareaServiceException;
 import madstodolist.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -19,6 +21,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpSession;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -30,6 +33,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Controller
 public class TareaController {
@@ -130,6 +134,96 @@ public class TareaController {
         model.addAttribute("porcentaje", porcentaje);
         model.addAttribute("tareasHoy", tareasHoy);
         return "listaTareas";
+    }
+
+    @GetMapping("/usuarios/{id}/planificador")
+    public String planificador(@PathVariable(value = "id") Long idUsuario,
+            @RequestParam(value = "fecha", required = false) String fechaParam,
+            Model model, HttpSession session) {
+
+        comprobarUsuarioLogeado(idUsuario);
+
+        LocalDate fecha;
+        try {
+            fecha = (fechaParam == null || fechaParam.isEmpty())
+                    ? LocalDate.now()
+                    : LocalDate.parse(fechaParam);
+        } catch (DateTimeParseException e) {
+            fecha = LocalDate.now();
+        }
+
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+        List<TareaData> tareas = tareaService.tareasPlanificadasDia(idUsuario, fecha);
+        ResumenPlanificador resumen = tareaService.resumenPlanificador(idUsuario, fecha);
+        List<TareaData> tareasDisponibles = tareaService.allTareasUsuario(idUsuario).stream()
+                .filter(tarea -> !tarea.isArchivada())
+                .filter(tarea -> tarea.getEstado() != Estado.DONE)
+                .filter(tarea -> tarea.getFechaPlanificada() == null)
+                .sorted(Comparator.comparing(TareaData::getTitulo, String.CASE_INSENSITIVE_ORDER))
+                .collect(Collectors.toList());
+
+        DateTimeFormatter formatoFecha = DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM 'de' yyyy", new Locale("es", "ES"));
+        String fechaTexto = formatoFecha.format(fecha);
+        fechaTexto = Character.toUpperCase(fechaTexto.charAt(0)) + fechaTexto.substring(1);
+
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("usuarioLogueado", usuario);
+        model.addAttribute("fecha", fecha);
+        model.addAttribute("fechaTexto", fechaTexto);
+        model.addAttribute("fechaAnterior", fecha.minusDays(1));
+        model.addAttribute("fechaSiguiente", fecha.plusDays(1));
+        model.addAttribute("tareas", tareas);
+        model.addAttribute("resumen", resumen);
+        model.addAttribute("tareasDisponibles", tareasDisponibles);
+        return "planificador";
+    }
+
+    @PostMapping("/usuarios/{id}/planificador/planificar")
+    public String planificarTarea(@PathVariable(value = "id") Long idUsuario,
+            @RequestParam(value = "tareaId", required = false) Long tareaId,
+            @RequestParam(value = "fecha", required = false) String fechaParam,
+            @RequestParam(value = "hora", required = false) String horaParam,
+            RedirectAttributes flash, HttpSession session) {
+
+        comprobarUsuarioLogeado(idUsuario);
+
+        try {
+            if (tareaId == null) {
+                throw new TareaServiceException("Debes seleccionar una tarea");
+            }
+            if (fechaParam == null || horaParam == null) {
+                throw new TareaServiceException("Debes indicar fecha y hora");
+            }
+
+            LocalDate fecha = LocalDate.parse(fechaParam);
+            LocalTime hora = LocalTime.parse(horaParam);
+            Date fechaHora = Date.from(fecha.atTime(hora).atZone(ZoneId.systemDefault()).toInstant());
+
+            TareaData tarea = tareaService.findById(tareaId);
+            if (tarea == null || !idUsuario.equals(tarea.getUsuarioId())) {
+                throw new TareaServiceException("No existe la tarea indicada");
+            }
+
+            tareaService.planificarTarea(tareaId, fechaHora);
+            flash.addFlashAttribute("mensaje", "Tarea añadida al plan");
+            return "redirect:/usuarios/" + idUsuario + "/planificador?fecha=" + fecha;
+        } catch (DateTimeParseException | TareaServiceException e) {
+            flash.addFlashAttribute("error", "No se pudo planificar la tarea: " + e.getMessage());
+            return "redirect:/usuarios/" + idUsuario + "/planificador";
+        }
+    }
+
+    @PostMapping("/tareas/{id}/desplanificar")
+    public String desplanificarTarea(@PathVariable(value = "id") Long idTarea,
+            @RequestParam(value = "fecha", required = false) String fechaParam,
+            RedirectAttributes flash, HttpSession session) {
+
+        TareaData tarea = comprobarTareaDeUsuario(idTarea);
+        tareaService.desplanificarTarea(idTarea);
+        flash.addFlashAttribute("mensaje", "Tarea quitada del plan");
+
+        String sufijoFecha = (fechaParam == null || fechaParam.isEmpty()) ? "" : "?fecha=" + fechaParam;
+        return "redirect:/usuarios/" + tarea.getUsuarioId() + "/planificador" + sufijoFecha;
     }
 
     @GetMapping("/tareas/{id}/editar")
