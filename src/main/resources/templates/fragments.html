@@ -42,7 +42,8 @@
 <nav th:fragment="menu" class="navbar navbar-expand-lg navbar-light bg-light">
     <div class="container">
 
-        <a class="navbar-brand" th:href="@{/about}">
+        <a class="navbar-brand"
+           th:href="@{/usuarios/{id}/tareas(id=${usuarioLogueado.id})}">
             <svg class="icono icono-marca" aria-hidden="true" focusable="false">
                 <use href="#icono-guardar"></use>
             </svg>
@@ -50,14 +51,6 @@
         </a>
 
         <div class="navbar-nav">
-            <a class="nav-item nav-link"
-               th:href="@{/usuarios/{id}/tareas(id=${usuarioLogueado.id})}">
-                <svg class="icono" aria-hidden="true" focusable="false">
-                    <use href="#icono-tareas"></use>
-                </svg>
-                Tareas
-            </a>
-
             <a class="nav-item nav-link"
                th:href="@{/usuarios/{id}/planificador(id=${usuarioLogueado.id})}">
                 <svg class="icono" aria-hidden="true" focusable="false">
