@@ -83,4 +83,28 @@ public class SesionTrabajoServiceTest {
 
         assertThat(sesionTrabajoService.tiempoRealTarea(tareaId)).isEqualTo(75);
     }
+
+    @Test
+    public void tiempoRealDiaSumaSoloLasSesionesDelDiaYUsuario() {
+        Map<String, Long> ids = addUsuarioTareaBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        sesionTrabajoService.registrarSesion(tareaId, usuarioId,
+                fechaHora(2026, 12, 9, 9, 0), fechaHora(2026, 12, 9, 10, 0), TipoSesion.POMODORO);
+        sesionTrabajoService.registrarSesion(tareaId, usuarioId,
+                fechaHora(2026, 12, 9, 11, 0), fechaHora(2026, 12, 9, 11, 30), TipoSesion.POMODORO);
+        sesionTrabajoService.registrarSesion(tareaId, usuarioId,
+                fechaHora(2026, 12, 10, 9, 0), fechaHora(2026, 12, 10, 10, 0), TipoSesion.POMODORO);
+
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("otro@ua");
+        otro.setPassword("123");
+        Long otroId = usuarioService.registrar(otro).getId();
+        TareaData otraTarea = tareaService.nuevaTareaUsuario(otroId, "Otra tarea");
+        sesionTrabajoService.registrarSesion(otraTarea.getId(), otroId,
+                fechaHora(2026, 12, 9, 9, 0), fechaHora(2026, 12, 9, 10, 0), TipoSesion.POMODORO);
+
+        assertThat(sesionTrabajoService.tiempoRealDia(usuarioId, LocalDate.of(2026, 12, 9))).isEqualTo(90);
+    }
 }
