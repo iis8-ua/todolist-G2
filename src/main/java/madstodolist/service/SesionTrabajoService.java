@@ -31,6 +31,12 @@ public class SesionTrabajoService {
     @Transactional
     public SesionTrabajoData registrarSesion(Long idTarea, Long idUsuario, Date inicio, Date fin,
                                              TipoSesion tipo) {
+        return registrarSesion(idTarea, idUsuario, inicio, fin, tipo, null);
+    }
+
+    @Transactional
+    public SesionTrabajoData registrarSesion(Long idTarea, Long idUsuario, Date inicio, Date fin,
+                                             TipoSesion tipo, Integer duracionMinutos) {
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
             throw new SesionTrabajoServiceException("No existe la tarea " + idTarea);
@@ -50,8 +56,17 @@ public class SesionTrabajoService {
             throw new SesionTrabajoServiceException("No existe el usuario " + idUsuario);
         }
 
-        long minutos = Math.max(1L, (fin.getTime() - inicio.getTime()) / 60000L);
-        SesionTrabajo sesion = new SesionTrabajo(tarea, usuario, inicio, fin, (int) minutos, tipo);
+        int minutos;
+        if (duracionMinutos != null) {
+            if (duracionMinutos <= 0) {
+                throw new SesionTrabajoServiceException("La duración debe ser mayor que cero");
+            }
+            minutos = duracionMinutos;
+        } else {
+            minutos = (int) Math.max(1L, (fin.getTime() - inicio.getTime()) / 60000L);
+        }
+
+        SesionTrabajo sesion = new SesionTrabajo(tarea, usuario, inicio, fin, minutos, tipo);
         sesion = sesionTrabajoRepository.save(sesion);
         return toData(sesion);
     }
