@@ -122,4 +122,21 @@ public class SesionTrabajoServiceTest {
         assertThat(sesion.getDuracionMinutos()).isEqualTo(25);
         assertThat(sesionTrabajoService.tiempoRealTarea(tareaId)).isEqualTo(25);
     }
+
+    @Test
+    public void registrarSesionDuplicadaNoSumaDosVeces() {
+        Map<String, Long> ids = addUsuarioTareaBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        Date inicio = fechaHora(2026, 12, 9, 10, 0);
+        Date fin = fechaHora(2026, 12, 9, 11, 30);
+
+        SesionTrabajoData primera = sesionTrabajoService.registrarSesion(
+                tareaId, usuarioId, inicio, fin, TipoSesion.POMODORO);
+        SesionTrabajoData segunda = sesionTrabajoService.registrarSesion(
+                tareaId, usuarioId, inicio, fin, TipoSesion.POMODORO);
+
+        assertThat(segunda.getId()).isEqualTo(primera.getId());
+        assertThat(sesionTrabajoService.tiempoRealTarea(tareaId)).isEqualTo(90);
+    }
 }
