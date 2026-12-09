@@ -124,4 +124,24 @@ public class SesionTrabajoWebTest {
                         containsString("1 h 30 min")
                 )));
     }
+
+    @Test
+    public void postSesionDeTareaDeOtroUsuarioDevuelveNoAutorizado() throws Exception {
+        Map<String, Long> ids = addUsuarioTareaBD();
+        Long tareaId = ids.get("tareaId");
+
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("otro@ua");
+        otro.setPassword("123");
+        Long otroId = usuarioService.registrar(otro).getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(otroId);
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/sesiones")
+                        .param("inicio", "2026-12-09T10:00")
+                        .param("fin", "2026-12-09T11:00")
+                        .param("tipo", "POMODORO"))
+                .andExpect(status().isUnauthorized());
+
+        assertThat(sesionTrabajoService.tiempoRealTarea(tareaId)).isZero();
+    }
 }
