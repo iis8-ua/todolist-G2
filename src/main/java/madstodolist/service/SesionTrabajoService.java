@@ -54,6 +54,12 @@ public class SesionTrabajoService {
         return toData(sesion);
     }
 
+    @Transactional(readOnly = true)
+    public int tiempoRealTarea(Long idTarea) {
+        Long suma = sesionTrabajoRepository.sumaMinutosTarea(idTarea);
+        return suma == null ? 0 : suma.intValue();
+    }
+
     private SesionTrabajoData toData(SesionTrabajo sesion) {
         SesionTrabajoData data = new SesionTrabajoData();
         data.setId(sesion.getId());
