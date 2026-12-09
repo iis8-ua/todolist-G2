@@ -10,8 +10,10 @@ import madstodolist.dto.UsuarioData;
 import madstodolist.model.ColorTarea;
 import madstodolist.model.Estado;
 import madstodolist.service.ProyectoService;
+import madstodolist.service.SesionTrabajoService;
 import madstodolist.service.TareaService;
 import madstodolist.service.TareaServiceException;
+import madstodolist.service.TiempoFormatter;
 import madstodolist.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -49,6 +51,9 @@ public class TareaController {
 
     @Autowired
     madstodolist.service.EquipoService equipoService;
+
+    @Autowired
+    SesionTrabajoService sesionTrabajoService;
 
     @Autowired
     ManagerUserSession managerUserSession;
@@ -155,6 +160,7 @@ public class TareaController {
         UsuarioData usuario = usuarioService.findById(idUsuario);
         List<TareaData> tareas = tareaService.tareasPlanificadasDia(idUsuario, fecha);
         ResumenPlanificador resumen = tareaService.resumenPlanificador(idUsuario, fecha);
+        int tiempoRealDia = sesionTrabajoService.tiempoRealDia(idUsuario, fecha);
         List<TareaData> tareasDisponibles = tareaService.allTareasUsuario(idUsuario).stream()
                 .filter(tarea -> !tarea.isArchivada())
                 .filter(tarea -> tarea.getEstado() != Estado.DONE)
@@ -175,6 +181,8 @@ public class TareaController {
         model.addAttribute("tareas", tareas);
         model.addAttribute("resumen", resumen);
         model.addAttribute("tareasDisponibles", tareasDisponibles);
+        model.addAttribute("tiempoRealDia", tiempoRealDia);
+        model.addAttribute("tiempoRealDiaTexto", TiempoFormatter.formatearMinutos(tiempoRealDia));
         return "planificador";
     }
 
