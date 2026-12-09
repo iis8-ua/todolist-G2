@@ -161,4 +161,22 @@ public class SesionTrabajoWebTest {
         this.mockMvc.perform(get("/tareas/" + tareaId))
                 .andExpect(content().string(containsString("1 h 30 min")));
     }
+
+    @Test
+    public void postSesionConDuracionRealGuardaElTiempoTrabajado() throws Exception {
+        Map<String, Long> ids = addUsuarioTareaBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/sesiones")
+                        .param("inicio", "2026-12-09T10:00")
+                        .param("fin", "2026-12-09T11:00")
+                        .param("tipo", "TIEMPO_ESTIMADO")
+                        .param("duracionMinutos", "25"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/tareas/" + tareaId));
+
+        assertThat(sesionTrabajoService.tiempoRealTarea(tareaId)).isEqualTo(25);
+    }
 }
