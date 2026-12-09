@@ -85,6 +85,37 @@
     </div>
 
     <div class="page-header mt-5">
+        <h3>Sesiones de trabajo</h3>
+    </div>
+
+    <div class="panel">
+        <div class="table-responsive">
+            <table class="table table-striped mb-0">
+                <thead>
+                <tr>
+                    <th>Inicio</th>
+                    <th>Fin</th>
+                    <th>Duración</th>
+                    <th>Tipo</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="sesion : ${sesiones}">
+                    <td th:text="${#dates.format(sesion.inicio, 'dd/MM/yyyy HH:mm')}">09/12/2026 10:00</td>
+                    <td th:text="${#dates.format(sesion.fin, 'dd/MM/yyyy HH:mm')}">09/12/2026 11:30</td>
+                    <td th:text="${sesion.duracionTexto}">1 h 30 min</td>
+                    <td th:text="${sesion.tipoTexto}">Pomodoro</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <p th:if="${#lists.isEmpty(sesiones)}" class="empty-state mb-0">
+            Todavía no hay sesiones registradas.
+        </p>
+    </div>
+
+    <div class="page-header mt-5">
         <h3>Comentarios</h3>
     </div>
 

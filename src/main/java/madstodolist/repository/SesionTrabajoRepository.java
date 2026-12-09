@@ -6,6 +6,7 @@ import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.query.Param;
 
 import java.util.Date;
+import java.util.List;
 import java.util.Optional;
 
 public interface SesionTrabajoRepository extends CrudRepository<SesionTrabajo, Long> {
@@ -21,4 +22,6 @@ public interface SesionTrabajoRepository extends CrudRepository<SesionTrabajo, L
 
     Optional<SesionTrabajo> findFirstByTareaIdAndUsuarioIdAndInicioAndFin(
             Long tareaId, Long usuarioId, Date inicio, Date fin);
+
+    List<SesionTrabajo> findByTareaIdOrderByInicioDesc(Long idTarea);
 }

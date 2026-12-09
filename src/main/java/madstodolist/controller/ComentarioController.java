@@ -87,6 +87,7 @@ public class ComentarioController {
         model.addAttribute("usuarioLogueado", usuarioService.findById(tarea.getUsuarioId()));
         model.addAttribute("comentarios", comentarioService.comentariosTarea(idTarea));
         model.addAttribute("historial", historialService.historialTarea(idTarea));
+        model.addAttribute("sesiones", sesionTrabajoService.sesionesTarea(idTarea));
         model.addAttribute("tiempoReal", tiempoReal);
         model.addAttribute("tiempoRealTexto", TiempoFormatter.formatearMinutos(tiempoReal));
         return "detalleTarea";

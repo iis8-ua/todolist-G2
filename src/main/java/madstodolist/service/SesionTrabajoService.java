@@ -15,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Date;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 public class SesionTrabajoService {
@@ -90,6 +92,13 @@ public class SesionTrabajoService {
         Date fin = Date.from(dia.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant());
         Long suma = sesionTrabajoRepository.sumaMinutosDia(idUsuario, inicio, fin);
         return suma == null ? 0 : suma.intValue();
+    }
+
+    @Transactional(readOnly = true)
+    public List<SesionTrabajoData> sesionesTarea(Long idTarea) {
+        return sesionTrabajoRepository.findByTareaIdOrderByInicioDesc(idTarea).stream()
+                .map(this::toData)
+                .collect(Collectors.toList());
     }
 
     private SesionTrabajoData toData(SesionTrabajo sesion) {
