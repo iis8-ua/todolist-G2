@@ -144,4 +144,21 @@ public class SesionTrabajoWebTest {
 
         assertThat(sesionTrabajoService.tiempoRealTarea(tareaId)).isZero();
     }
+
+    @Test
+    public void tiempoRealSeMantieneAlRecargar() throws Exception {
+        Map<String, Long> ids = addUsuarioTareaBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        sesionTrabajoService.registrarSesion(tareaId, usuarioId,
+                fechaHora(2026, 12, 9, 10, 0), fechaHora(2026, 12, 9, 11, 30), TipoSesion.POMODORO);
+
+        this.mockMvc.perform(get("/tareas/" + tareaId))
+                .andExpect(content().string(containsString("1 h 30 min")));
+
+        this.mockMvc.perform(get("/tareas/" + tareaId))
+                .andExpect(content().string(containsString("1 h 30 min")));
+    }
 }
