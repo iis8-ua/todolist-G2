@@ -25,6 +25,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -262,5 +263,51 @@ public class SesionTrabajoWebTest {
                 .andExpect(redirectedUrl("/tareas/" + tareaId));
 
         assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo(Estado.DONE);
+    }
+
+    @Test
+    public void botonesDeConcentracionDependenDelEstado() throws Exception {
+        Map<String, Long> ids = addUsuarioTareaBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.planificarTarea(tareaId, fechaHora(2026, 12, 9, 10, 0));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/tareas/" + tareaId))
+                .andExpect(content().string(containsString("Iniciar concentración")));
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/planificador")
+                        .param("fecha", "2026-12-09"))
+                .andExpect(content().string(containsString("Iniciar concentración")));
+
+        tareaService.cambiaEstadoTarea(tareaId, Estado.IN_PROGRESS);
+
+        this.mockMvc.perform(get("/tareas/" + tareaId))
+                .andExpect(content().string(allOf(
+                        containsString("Continuar concentración"),
+                        not(containsString("Iniciar concentración"))
+                )));
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/planificador")
+                        .param("fecha", "2026-12-09"))
+                .andExpect(content().string(allOf(
+                        containsString("Continuar concentración"),
+                        not(containsString("Iniciar concentración"))
+                )));
+
+        tareaService.cambiaEstadoTarea(tareaId, Estado.DONE);
+
+        this.mockMvc.perform(get("/tareas/" + tareaId))
+                .andExpect(content().string(allOf(
+                        not(containsString("Iniciar concentración")),
+                        not(containsString("Continuar concentración"))
+                )));
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/planificador")
+                        .param("fecha", "2026-12-09"))
+                .andExpect(content().string(allOf(
+                        not(containsString("Iniciar concentración")),
+                        not(containsString("Continuar concentración"))
+                )));
+
+        this.mockMvc.perform(get("/tareas/" + tareaId + "/concentracion"))
+                .andExpect(status().isForbidden());
     }
 }
