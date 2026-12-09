@@ -20,6 +20,7 @@ public class TareaData implements Serializable {
     private Long asignadaPorId;
     private String asignadaPorNombre;
     private ProyectoData proyecto;
+    private Long proyectoId;
     private Prioridad prioridad = null;
     private Estado estado = Estado.TODO;
     private boolean destacada;
@@ -117,6 +118,14 @@ public class TareaData implements Serializable {
 
     public ProyectoData getProyecto() {
         return proyecto;
+    }
+
+    public Long getProyectoId() {
+        return proyectoId;
+    }
+
+    public void setProyectoId(Long proyectoId) {
+        this.proyectoId = proyectoId;
     }
 
     public void setProyecto(ProyectoData proyecto) {

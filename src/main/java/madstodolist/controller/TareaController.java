@@ -16,10 +16,14 @@ import madstodolist.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpSession;
+import java.beans.PropertyEditorSupport;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.YearMonth;
@@ -52,6 +56,35 @@ public class TareaController {
 
     @Autowired
     ManagerUserSession managerUserSession;
+
+    @InitBinder
+    public void initBinder(WebDataBinder binder) {
+        binder.registerCustomEditor(Date.class, "fechaLimite", new PropertyEditorSupport() {
+            @Override
+            public void setAsText(String text) {
+                if (text == null || text.trim().isEmpty()) {
+                    setValue(null);
+                    return;
+                }
+                try {
+                    SimpleDateFormat formato = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm");
+                    formato.setLenient(false);
+                    setValue(formato.parse(text.trim()));
+                } catch (ParseException e) {
+                    throw new IllegalArgumentException("Formato de fecha límite no válido", e);
+                }
+            }
+
+            @Override
+            public String getAsText() {
+                Date fecha = (Date) getValue();
+                if (fecha == null) {
+                    return "";
+                }
+                return new SimpleDateFormat("yyyy-MM-dd'T'HH:mm").format(fecha);
+            }
+        });
+    }
 
     private void comprobarUsuarioLogeado(Long idUsuario) {
         Long idUsuarioLogeado = managerUserSession.usuarioLogeado();
@@ -121,13 +154,10 @@ public class TareaController {
 
         tareas.removeAll(tareasHoy);
 
-        List<ProyectoData> proyectos = proyectoService.findAll();
         int porcentaje = tareaService.porcentajeTareasCompletadas(idUsuario);
         model.addAttribute("usuario", usuario);
         model.addAttribute("usuarioLogueado", usuario);
         model.addAttribute("tareas", tareas);
-        model.addAttribute("proyectos", proyectos);
-        model.addAttribute("companerosEquipo", equipoService.companerosDeEquipo(idUsuario));
         model.addAttribute("estadoSeleccionado", estado);
         model.addAttribute("prioridadSeleccionada", prioridad);
         model.addAttribute("ordenSeleccionado", orden);
@@ -237,19 +267,26 @@ public class TareaController {
         model.addAttribute("usuarioLogueado", usuarioLogueado);
         model.addAttribute("tarea", tarea);
         model.addAttribute("colores", ColorTarea.values());
+        model.addAttribute("proyectos", proyectoService.findAll());
+        model.addAttribute("companerosEquipo", equipoService.companerosDeEquipo(tarea.getUsuarioId()));
         tareaData.setTitulo(tarea.getTitulo());
         tareaData.setPrioridad(tarea.getPrioridad());
         tareaData.setEstado(tarea.getEstado());
         tareaData.setColor(tarea.getColor());
         tareaData.setFechaLimite(tarea.getFechaLimite());
         tareaData.setDuracionMinutos(tarea.getDuracionMinutos());
+        tareaData.setProyectoId(tarea.getProyecto() != null ? tarea.getProyecto().getId() : null);
         return "formEditarTarea";
     }
 
     @PostMapping("/tareas/{id}/editar")
     public String grabaTareaModificada(@PathVariable(value = "id") Long idTarea, @ModelAttribute TareaData tareaData,
-            org.springframework.validation.BindingResult result, Model model, RedirectAttributes flash,
-            HttpSession session) {
+            org.springframework.validation.BindingResult result,
+            @RequestParam(value = "proyectoNombre", required = false) String proyectoNombre,
+            @RequestParam(value = "proyectoId", required = false) String proyectoId,
+            @RequestParam(value = "nuevoProyectoNombre", required = false) String nuevoProyectoNombre,
+            @RequestParam(value = "destinoId", required = false) Long destinoId,
+            Model model, RedirectAttributes flash, HttpSession session) {
         TareaData tarea = comprobarTareaDeUsuario(idTarea);
 
         if (result.hasErrors()) {
@@ -257,6 +294,8 @@ public class TareaController {
             model.addAttribute("usuarioLogueado", usuarioLogueado);
             model.addAttribute("tarea", tarea);
             model.addAttribute("colores", ColorTarea.values());
+            model.addAttribute("proyectos", proyectoService.findAll());
+            model.addAttribute("companerosEquipo", equipoService.companerosDeEquipo(tarea.getUsuarioId()));
             model.addAttribute("errorFecha", "La fecha límite no tiene un formato válido (dd/mm/aaaa hh:mm).");
             return "formEditarTarea";
         }
@@ -264,7 +303,45 @@ public class TareaController {
         tareaService.modificaTarea(idTarea, tareaData.getTitulo(), tareaData.getPrioridad(), tareaData.getEstado(),
                 tareaData.getColor(), tareaData.getFechaLimite(), true,
                 tareaData.getDuracionMinutos(), true);
-        flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
+
+        if (proyectoNombre != null) {
+            Long destinoProyectoId = null;
+            String nombre = proyectoNombre.trim();
+            if (!nombre.isEmpty()) {
+                destinoProyectoId = proyectoService.findAll().stream()
+                        .filter(proyecto -> proyecto.getNombre().equalsIgnoreCase(nombre))
+                        .map(ProyectoData::getId)
+                        .findFirst()
+                        .orElse(null);
+                if (destinoProyectoId == null) {
+                    destinoProyectoId = proyectoService.crearProyectoConNombre(nombre).getId();
+                }
+            }
+            proyectoService.moverTarea(idTarea, destinoProyectoId);
+        } else if (proyectoId != null) {
+            Long destinoProyectoId = null;
+            if (nuevoProyectoNombre != null && !nuevoProyectoNombre.trim().isEmpty()) {
+                ProyectoData nuevoProyecto = proyectoService.crearProyectoConNombre(nuevoProyectoNombre);
+                destinoProyectoId = nuevoProyecto.getId();
+            } else if ("__new__".equals(proyectoId)) {
+                ProyectoData nuevoProyecto = proyectoService.crearProyectoConNombre(nuevoProyectoNombre);
+                destinoProyectoId = nuevoProyecto.getId();
+            } else if (!proyectoId.trim().isEmpty() && !"none".equals(proyectoId)) {
+                destinoProyectoId = Long.valueOf(proyectoId);
+            }
+            proyectoService.moverTarea(idTarea, destinoProyectoId);
+        }
+
+        if (destinoId != null) {
+            try {
+                tareaService.asignarTarea(idTarea, tarea.getUsuarioId(), destinoId);
+                flash.addFlashAttribute("mensaje", "Tarea modificada y asignada correctamente");
+            } catch (TareaServiceException e) {
+                flash.addFlashAttribute("error", e.getMessage());
+            }
+        } else {
+            flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
+        }
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
 

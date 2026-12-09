@@ -149,7 +149,7 @@
                 <tr th:each="tarea: ${tareas}"
                     th:classappend="|${tarea.color != null ? 'fila-color-' + #strings.toLowerCase(tarea.color.name()) : ''} ${tarea.destacada ? 'fila-destacada' : ''}|">
                     <td>
-                        <span th:replace="fragments :: tituloTarea(tarea=${tarea})"></span>
+                        <strong><span th:replace="fragments :: tituloTarea(tarea=${tarea})"></span></strong>
                         <div class="tarea-asignada-por text-muted small" th:if="${tarea.asignadaPorNombre != null}">
                             Asignada por <span th:text="${tarea.asignadaPorNombre}">usuario</span>
                         </div>
@@ -223,16 +223,7 @@
                                 </svg>
                                 Editar
                             </a>
-                            <button type="button" class="btn btn-secondary btn-xs"
-                                    data-toggle="modal" data-target="#moverProyectoModal"
-                                    th:attr="data-tarea-id=${tarea.id},data-tarea-titulo=${tarea.titulo}">
-                                Mover al proyecto
-                            </button>
-                            <button type="button" class="btn btn-info btn-xs"
-                                    data-toggle="modal" data-target="#asignarTareaModal"
-                                    th:attr="data-tarea-id=${tarea.id},data-tarea-titulo=${tarea.titulo}">
-                                Asignar
-                            </button>
+
                             <button class="btn btn-danger btn-xs"
                                     th:onclick="'del(\'/tareas/' + ${tarea.id} + '\')'">
                                 <svg class="icono" aria-hidden="true" focusable="false">
@@ -276,80 +267,6 @@
 
 </div>
 
-<div class="modal fade" id="moverProyectoModal" tabindex="-1" role="dialog" aria-labelledby="moverProyectoModalLabel" aria-hidden="true">
-    <div class="modal-dialog" role="document">
-        <div class="modal-content">
-            <form id="moverProyectoForm" method="post">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="moverProyectoModalLabel">Mover al proyecto</h5>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
-                </div>
-                <div class="modal-body">
-                    <p class="mb-3">Tarea: <strong id="moverProyectoTareaTitulo"></strong></p>
-                    <div class="form-group">
-                        <label for="buscarProyectoInput">Buscar proyecto</label>
-                        <input type="text" class="form-control" id="buscarProyectoInput"
-                               placeholder="Escribe para buscar o crear un proyecto">
-                    </div>
-                    <div class="form-group mb-0">
-                        <label for="proyectoSelect">Proyecto</label>
-                        <select class="form-control" id="proyectoSelect" name="proyectoId">
-                            <option value="none" data-nombre="">Ninguno</option>
-                            <option th:each="proyecto : ${proyectos}"
-                                    th:value="${proyecto.id}"
-                                    th:text="${proyecto.nombre}"
-                                    th:attr="data-nombre=${proyecto.nombre}"></option>
-                        </select>
-                    </div>
-                    <input type="hidden" id="nuevoProyectoNombre" name="nuevoProyectoNombre">
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-link" data-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-primary">Mover</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<div class="modal fade" id="asignarTareaModal" tabindex="-1" role="dialog" aria-labelledby="asignarTareaModalLabel" aria-hidden="true">
-    <div class="modal-dialog" role="document">
-        <div class="modal-content">
-            <form id="asignarTareaForm" method="post">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="asignarTareaModalLabel">Asignar tarea</h5>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
-                </div>
-                <div class="modal-body">
-                    <p class="mb-3">Tarea: <strong id="asignarTareaTitulo"></strong></p>
-                    <div class="alert alert-warning mb-0" th:if="${#lists.isEmpty(companerosEquipo)}">
-                        No perteneces a ningún equipo con otros miembros disponibles para asignar tareas.
-                    </div>
-                    <div class="form-group mb-0" th:if="${!#lists.isEmpty(companerosEquipo)}">
-                        <label for="destinoId">Miembro del equipo</label>
-                        <select class="form-control" id="destinoId" name="destinoId" required>
-                            <option value="">Selecciona un miembro</option>
-                            <option th:each="companero : ${companerosEquipo}"
-                                    th:value="${companero.id}"
-                                    th:text="${companero.nombre != null and !#strings.isEmpty(companero.nombre) ? companero.nombre + ' (' + companero.email + ')' : companero.email}">
-                            </option>
-                        </select>
-                        <small class="form-text text-muted">Solo se muestran miembros de equipos que compartes contigo.</small>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-link" data-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-primary" th:disabled="${#lists.isEmpty(companerosEquipo)}">Asignar</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
 <div th:replace="fragments::javascript"/>
 
 <!-- Lanzamos una petición DELETE por JavaScript para borrar una tarea -->
@@ -363,95 +280,6 @@
         }
     }
 
-    (function () {
-        var proyectosBase = [];
-        $('#proyectoSelect option').each(function () {
-            var value = $(this).val();
-            if (value !== 'none' && value !== '__new__') {
-                proyectosBase.push({ id: value, nombre: $(this).attr('data-nombre') || $(this).text() });
-            }
-        });
-
-        function normaliza(texto) {
-            return (texto || '').toString().trim().toLowerCase();
-        }
-
-        function reconstruirOpciones(filtro) {
-            var select = $('#proyectoSelect');
-            var valorActual = select.val();
-            var filtroNorm = normaliza(filtro);
-            select.empty();
-            select.append($('<option>', { value: 'none', text: 'Ninguno', 'data-nombre': '' }));
-
-            var hayExacto = filtroNorm === '';
-            proyectosBase.forEach(function (proyecto) {
-                var nombreNorm = normaliza(proyecto.nombre);
-                if (!filtroNorm || nombreNorm.indexOf(filtroNorm) !== -1) {
-                    select.append($('<option>', {
-                        value: proyecto.id,
-                        text: proyecto.nombre,
-                        'data-nombre': proyecto.nombre
-                    }));
-                }
-                if (nombreNorm === filtroNorm) {
-                    hayExacto = true;
-                }
-            });
-
-            if (filtroNorm && !hayExacto) {
-                var texto = "Crear el proyecto '" + filtro + "'";
-                select.append($('<option>', {
-                    value: '__new__',
-                    text: texto,
-                    'data-nombre': filtro
-                }));
-                select.val('__new__');
-            } else if (select.find('option[value="' + valorActual + '"]').length) {
-                select.val(valorActual);
-            } else {
-                select.val('none');
-            }
-
-            actualizarNuevoNombre();
-        }
-
-        function actualizarNuevoNombre() {
-            var select = $('#proyectoSelect');
-            var valor = select.val();
-            if (valor === '__new__') {
-                $('#nuevoProyectoNombre').val($('#buscarProyectoInput').val().trim());
-            } else {
-                $('#nuevoProyectoNombre').val('');
-            }
-        }
-
-        $('#moverProyectoModal').on('show.bs.modal', function (event) {
-            var button = $(event.relatedTarget);
-            var tareaId = button.data('tarea-id');
-            var tareaTitulo = button.data('tarea-titulo');
-            $('#moverProyectoTareaTitulo').text(tareaTitulo || '');
-            $('#moverProyectoForm').attr('action', '/tareas/' + tareaId + '/mover');
-            $('#buscarProyectoInput').val('');
-            reconstruirOpciones('');
-        });
-
-        $('#buscarProyectoInput').on('input', function () {
-            reconstruirOpciones($(this).val());
-        });
-
-        $('#proyectoSelect').on('change', function () {
-            actualizarNuevoNombre();
-        });
-
-        $('#asignarTareaModal').on('show.bs.modal', function (event) {
-            var button = $(event.relatedTarget);
-            var tareaId = button.data('tarea-id');
-            var tareaTitulo = button.data('tarea-titulo');
-            $('#asignarTareaTitulo').text(tareaTitulo || '');
-            $('#asignarTareaForm').attr('action', '/tareas/' + tareaId + '/asignar');
-            $('#destinoId').val('');
-        });
-    })();
 </script>
 
 </body>
