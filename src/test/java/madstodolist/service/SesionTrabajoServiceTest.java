@@ -107,4 +107,19 @@ public class SesionTrabajoServiceTest {
 
         assertThat(sesionTrabajoService.tiempoRealDia(usuarioId, LocalDate.of(2026, 12, 9))).isEqualTo(90);
     }
+
+    @Test
+    public void registrarSesionConDuracionRealNoCuentaElTiempoEnPausa() {
+        Map<String, Long> ids = addUsuarioTareaBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        Date inicio = fechaHora(2026, 12, 9, 10, 0);
+        Date fin = fechaHora(2026, 12, 9, 11, 0);
+
+        SesionTrabajoData sesion = sesionTrabajoService.registrarSesion(
+                tareaId, usuarioId, inicio, fin, TipoSesion.TIEMPO_ESTIMADO, 25);
+
+        assertThat(sesion.getDuracionMinutos()).isEqualTo(25);
+        assertThat(sesionTrabajoService.tiempoRealTarea(tareaId)).isEqualTo(25);
+    }
 }
