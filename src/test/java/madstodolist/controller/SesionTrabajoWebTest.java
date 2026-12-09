@@ -347,6 +347,8 @@ public class SesionTrabajoWebTest {
                 .andExpect(content().string(allOf(
                         containsString("concentracionNavbar"),
                         containsString("guardando"),
+                        containsString("finalizando"),
+                        containsString("guardarAlSalir"),
                         containsString("nueva")
                 )));
 
