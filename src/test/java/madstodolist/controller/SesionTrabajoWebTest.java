@@ -212,4 +212,20 @@ public class SesionTrabajoWebTest {
         this.mockMvc.perform(get("/tareas/" + tareaId))
                 .andExpect(content().string(containsString("Iniciar concentración")));
     }
+
+    @Test
+    public void concentracionSinDuracionUsa25MinutosPorDefecto() throws Exception {
+        Map<String, Long> ids = addUsuarioTareaBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/tareas/" + tareaId + "/concentracion"))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("duracionMinutos", 25))
+                .andExpect(content().string(allOf(
+                        containsString("25 min"),
+                        containsString("por defecto")
+                )));
+    }
 }

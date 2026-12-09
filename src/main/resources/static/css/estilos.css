@@ -1268,3 +1268,48 @@ select.form-control {
         grid-template-columns: 1fr;
     }
 }
+
+/* Modo concentración */
+.concentracion-card {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 2rem;
+    text-align: center;
+}
+
+.concentracion-duracion {
+    color: var(--color-texto-suave);
+}
+
+.concentracion-tiempo {
+    margin: 1.5rem 0 0.5rem;
+    color: var(--color-primario);
+    font-size: 5rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+}
+
+.concentracion-estado {
+    color: var(--color-texto-suave);
+}
+
+.concentracion-aviso {
+    max-width: 520px;
+    margin: 0 auto 1rem;
+}
+
+.concentracion-controles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    justify-content: center;
+    margin: 1.5rem 0;
+}
+
+@media (max-width: 575.98px) {
+    .concentracion-tiempo {
+        font-size: 3.5rem;
+    }
+}

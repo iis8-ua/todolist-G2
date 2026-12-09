@@ -74,6 +74,7 @@
     </div>
 
     <div class="page-actions mt-3">
+        <a class="btn btn-success" th:href="@{/tareas/{id}/concentracion(id=${tarea.id})}">Iniciar concentración</a>
         <a class="btn btn-primary" th:href="@{/tareas/{id}/editar(id=${tarea.id})}">Editar tarea</a>
         <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}">Volver al listado</a>
     </div>

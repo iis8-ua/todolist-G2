@@ -101,10 +101,16 @@
                         <span th:replace="fragments :: badgeEstado(estado=${tarea.estado})"></span>
                     </td>
                     <td class="col-central">
-                        <form method="post" th:action="@{/tareas/{id}/desplanificar(id=${tarea.id})}">
-                            <input type="hidden" name="fecha" th:value="${fecha}"/>
-                            <button type="submit" class="btn btn-secondary btn-xs">Quitar del plan</button>
-                        </form>
+                        <div class="table-actions">
+                            <a class="btn btn-success btn-xs"
+                               th:href="@{/tareas/{id}/concentracion(id=${tarea.id})}">
+                                Iniciar concentración
+                            </a>
+                            <form method="post" th:action="@{/tareas/{id}/desplanificar(id=${tarea.id})}">
+                                <input type="hidden" name="fecha" th:value="${fecha}"/>
+                                <button type="submit" class="btn btn-secondary btn-xs">Quitar del plan</button>
+                            </form>
+                        </div>
                     </td>
                 </tr>
                 </tbody>
