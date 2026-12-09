@@ -3,6 +3,7 @@ package madstodolist.controller;
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.TipoSesion;
 import madstodolist.service.SesionTrabajoService;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
@@ -14,12 +15,19 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -56,6 +64,13 @@ public class SesionTrabajoWebTest {
         return ids;
     }
 
+    private Date fechaHora(int anio, int mes, int dia, int hora, int minuto) {
+        return Date.from(LocalDate.of(anio, mes, dia)
+                .atTime(hora, minuto)
+                .atZone(ZoneId.systemDefault())
+                .toInstant());
+    }
+
     @Test
     public void postSesionRegistraTiempoRealYRedirigeAlDetalle() throws Exception {
         Map<String, Long> ids = addUsuarioTareaBD();
@@ -71,5 +86,23 @@ public class SesionTrabajoWebTest {
                 .andExpect(redirectedUrl("/tareas/" + tareaId));
 
         assertThat(sesionTrabajoService.tiempoRealTarea(tareaId)).isEqualTo(90);
+    }
+
+    @Test
+    public void detalleTareaMuestraTiempoRealAcumulado() throws Exception {
+        Map<String, Long> ids = addUsuarioTareaBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        sesionTrabajoService.registrarSesion(tareaId, usuarioId,
+                fechaHora(2026, 12, 9, 10, 0), fechaHora(2026, 12, 9, 11, 30), TipoSesion.POMODORO);
+
+        this.mockMvc.perform(get("/tareas/" + tareaId))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Tiempo real"),
+                        containsString("1 h 30 min")
+                )));
     }
 }
