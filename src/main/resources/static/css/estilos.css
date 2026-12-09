@@ -1161,6 +1161,24 @@ select.form-control {
     background-color: #f2d97a;
 }
 
+.btn-destacar {
+    background: transparent;
+    border: 1px solid gray;
+    border-radius: 0.25rem;
+    color: var(--color-secundario);
+    padding: 0.35rem;
+    aspect-ratio: 1;
+}
+
+.btn-destacar:hover,
+.btn-destacar:focus {
+    color: #b7950b;
+}
+
+.btn-destacar.destacada {
+    color: #e0a800;
+}
+
 .seccion-hoy {
     margin-bottom: 1.5rem;
     border: none;
