@@ -355,4 +355,25 @@ public class SesionTrabajoWebTest {
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
                 .andExpect(content().string(containsString("concentracionNavbar")));
     }
+
+    @Test
+    public void finalizarConcentracionEnElMismoMinutoMarcaTareaTerminada() throws Exception {
+        Map<String, Long> ids = addUsuarioTareaBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.cambiaEstadoTarea(tareaId, Estado.IN_PROGRESS);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/sesiones")
+                        .param("inicio", "2026-12-09T10:00")
+                        .param("fin", "2026-12-09T10:00")
+                        .param("tipo", "TIEMPO_ESTIMADO")
+                        .param("duracionMinutos", "1")
+                        .param("finalizar", "true"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/tareas/" + tareaId));
+
+        assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo(Estado.DONE);
+        assertThat(sesionTrabajoService.tiempoRealTarea(tareaId)).isEqualTo(1);
+    }
 }

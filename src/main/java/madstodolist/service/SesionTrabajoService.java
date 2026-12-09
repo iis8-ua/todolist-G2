@@ -46,8 +46,8 @@ public class SesionTrabajoService {
         if (tarea.getUsuario() == null || !tarea.getUsuario().getId().equals(idUsuario)) {
             throw new SesionTrabajoServiceException("La tarea no pertenece al usuario autenticado");
         }
-        if (inicio == null || fin == null || !fin.after(inicio)) {
-            throw new SesionTrabajoServiceException("La fecha de fin debe ser posterior a la de inicio");
+        if (inicio == null || fin == null || fin.before(inicio)) {
+            throw new SesionTrabajoServiceException("La fecha de fin no puede ser anterior a la de inicio");
         }
         if (tipo == null) {
             throw new SesionTrabajoServiceException("Debes indicar el tipo de sesión");
@@ -65,6 +65,9 @@ public class SesionTrabajoService {
             }
             minutos = duracionMinutos;
         } else {
+            if (!fin.after(inicio)) {
+                throw new SesionTrabajoServiceException("La fecha de fin debe ser posterior a la de inicio");
+            }
             minutos = (int) Math.max(1L, (fin.getTime() - inicio.getTime()) / 60000L);
         }
 
