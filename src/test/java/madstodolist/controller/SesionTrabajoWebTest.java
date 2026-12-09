@@ -243,4 +243,24 @@ public class SesionTrabajoWebTest {
 
         assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo(Estado.IN_PROGRESS);
     }
+
+    @Test
+    public void finalizarConcentracionMarcaTareaTerminada() throws Exception {
+        Map<String, Long> ids = addUsuarioTareaBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.cambiaEstadoTarea(tareaId, Estado.IN_PROGRESS);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/sesiones")
+                        .param("inicio", "2026-12-09T10:00")
+                        .param("fin", "2026-12-09T10:05")
+                        .param("tipo", "TIEMPO_ESTIMADO")
+                        .param("duracionMinutos", "5")
+                        .param("finalizar", "true"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/tareas/" + tareaId));
+
+        assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo(Estado.DONE);
+    }
 }
