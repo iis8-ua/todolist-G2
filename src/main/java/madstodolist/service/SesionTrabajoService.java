@@ -12,6 +12,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Date;
 
 @Service
@@ -57,6 +59,14 @@ public class SesionTrabajoService {
     @Transactional(readOnly = true)
     public int tiempoRealTarea(Long idTarea) {
         Long suma = sesionTrabajoRepository.sumaMinutosTarea(idTarea);
+        return suma == null ? 0 : suma.intValue();
+    }
+
+    @Transactional(readOnly = true)
+    public int tiempoRealDia(Long idUsuario, LocalDate dia) {
+        Date inicio = Date.from(dia.atStartOfDay(ZoneId.systemDefault()).toInstant());
+        Date fin = Date.from(dia.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant());
+        Long suma = sesionTrabajoRepository.sumaMinutosDia(idUsuario, inicio, fin);
         return suma == null ? 0 : suma.intValue();
     }
 
