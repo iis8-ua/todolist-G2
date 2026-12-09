@@ -51,6 +51,13 @@
         var tareaId = tarjeta.getAttribute('data-tarea-id');
         var duracionMinutos = parseInt(tarjeta.getAttribute('data-duracion-minutos'), 10) || 25;
         var clave = 'concentracion_tarea_' + tareaId;
+        var parametros = new URLSearchParams(window.location.search);
+        if (parametros.get('nueva') === '1') {
+            localStorage.removeItem(clave);
+            if (window.history && window.history.replaceState) {
+                window.history.replaceState({}, '', window.location.pathname);
+            }
+        }
         var duracionSegundos = duracionMinutos * 60;
 
         var display = document.getElementById('temporizador');
@@ -62,6 +69,7 @@
         var btnFinalizar = document.getElementById('btnFinalizar');
 
         var intervalo = null;
+        var guardando = false;
         var estado = cargarEstado();
 
         function nuevoEstado() {
@@ -70,7 +78,8 @@
                 estado: 'inicial',
                 inicioSesion: null,
                 reanudadoEn: null,
-                acumuladoMs: 0
+                acumuladoMs: 0,
+                duracionMinutos: duracionMinutos
             };
         }
 
@@ -83,6 +92,9 @@
                 var datos = JSON.parse(guardado);
                 if (String(datos.tareaId) !== String(tareaId)) {
                     return nuevoEstado();
+                }
+                if (!datos.duracionMinutos) {
+                    datos.duracionMinutos = duracionMinutos;
                 }
                 return datos;
             } catch (e) {
@@ -99,7 +111,7 @@
             if (estado.estado === 'en_marcha' && estado.reanudadoEn) {
                 ms += Date.now() - estado.reanudadoEn;
             }
-            return ms;
+            return Math.min(ms, duracionSegundos * 1000);
         }
 
         function restanteSegundos() {
@@ -165,7 +177,8 @@
                 estado: 'en_marcha',
                 inicioSesion: Date.now(),
                 reanudadoEn: Date.now(),
-                acumuladoMs: 0
+                acumuladoMs: 0,
+                duracionMinutos: duracionMinutos
             };
             guardar();
             pintar();
@@ -205,9 +218,10 @@
         }
 
         function finalizar() {
-            if (estado.estado === 'inicial') {
+            if (estado.estado === 'inicial' || guardando) {
                 return;
             }
+            guardando = true;
 
             var ms = trabajadoMs();
             var minutos = Math.max(1, Math.round(ms / 60000));
@@ -226,6 +240,7 @@
             cuerpo.append('fin', fin);
             cuerpo.append('tipo', 'TIEMPO_ESTIMADO');
             cuerpo.append('duracionMinutos', String(minutos));
+            cuerpo.append('finalizar', 'true');
 
             fetch('/tareas/' + tareaId + '/sesiones', {
                 method: 'POST',
@@ -235,6 +250,7 @@
                 localStorage.removeItem(clave);
                 window.location.href = '/tareas/' + tareaId;
             }).catch(function () {
+                guardando = false;
                 estadoTexto.textContent = 'No se pudo guardar la sesión';
                 btnFinalizar.disabled = false;
             });

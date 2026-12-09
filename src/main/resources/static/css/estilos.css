@@ -1313,3 +1313,7 @@ select.form-control {
         font-size: 3.5rem;
     }
 }
+
+.concentracion-navbar {
+    white-space: nowrap;
+}
