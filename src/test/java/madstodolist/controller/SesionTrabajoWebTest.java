@@ -28,8 +28,10 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -178,5 +180,36 @@ public class SesionTrabajoWebTest {
                 .andExpect(redirectedUrl("/tareas/" + tareaId));
 
         assertThat(sesionTrabajoService.tiempoRealTarea(tareaId)).isEqualTo(25);
+    }
+
+    @Test
+    public void concentracionMuestraTemporizadorYBotones() throws Exception {
+        Map<String, Long> ids = addUsuarioTareaBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.modificaTarea(tareaId, "Lavar coche", null, null, null, null, false, 90, true);
+        tareaService.planificarTarea(tareaId, fechaHora(2026, 12, 9, 10, 0));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/tareas/" + tareaId + "/concentracion"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("concentracion"))
+                .andExpect(model().attributeExists("tarea", "duracionMinutos"))
+                .andExpect(content().string(allOf(
+                        containsString("Iniciar concentración"),
+                        containsString("1 h 30 min"),
+                        containsString("Pausar"),
+                        containsString("Reanudar"),
+                        containsString("Finalizar"),
+                        containsString("Tiempo terminado"),
+                        containsString("localStorage")
+                )));
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/planificador")
+                        .param("fecha", "2026-12-09"))
+                .andExpect(content().string(containsString("Iniciar concentración")));
+
+        this.mockMvc.perform(get("/tareas/" + tareaId))
+                .andExpect(content().string(containsString("Iniciar concentración")));
     }
 }
