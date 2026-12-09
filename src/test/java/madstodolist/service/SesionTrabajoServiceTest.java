@@ -69,4 +69,18 @@ public class SesionTrabajoServiceTest {
         assertThat(sesion.getDuracionMinutos()).isEqualTo(90);
         assertThat(sesion.getTipo()).isEqualTo(TipoSesion.POMODORO);
     }
+
+    @Test
+    public void tiempoRealTareaSumaSesiones() {
+        Map<String, Long> ids = addUsuarioTareaBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        sesionTrabajoService.registrarSesion(tareaId, usuarioId,
+                fechaHora(2026, 12, 9, 10, 0), fechaHora(2026, 12, 9, 10, 30), TipoSesion.POMODORO);
+        sesionTrabajoService.registrarSesion(tareaId, usuarioId,
+                fechaHora(2026, 12, 9, 11, 0), fechaHora(2026, 12, 9, 11, 45), TipoSesion.TIEMPO_ESTIMADO);
+
+        assertThat(sesionTrabajoService.tiempoRealTarea(tareaId)).isEqualTo(75);
+    }
 }
