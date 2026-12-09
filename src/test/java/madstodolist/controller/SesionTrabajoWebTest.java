@@ -3,6 +3,7 @@ package madstodolist.controller;
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.Estado;
 import madstodolist.model.TipoSesion;
 import madstodolist.service.SesionTrabajoService;
 import madstodolist.service.TareaService;
@@ -227,5 +228,19 @@ public class SesionTrabajoWebTest {
                         containsString("25 min"),
                         containsString("por defecto")
                 )));
+    }
+
+    @Test
+    public void iniciarConcentracionPoneTareaEnProgreso() throws Exception {
+        Map<String, Long> ids = addUsuarioTareaBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/concentracion/iniciar"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/tareas/" + tareaId + "/concentracion?nueva=1"));
+
+        assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo(Estado.IN_PROGRESS);
     }
 }
