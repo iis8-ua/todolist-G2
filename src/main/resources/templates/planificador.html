@@ -102,9 +102,14 @@
                     </td>
                     <td class="col-central">
                         <div class="table-actions">
-                            <a class="btn btn-success btn-xs"
+                            <form th:if="${tarea.estado.name() == 'TODO'}" method="post"
+                                  th:action="@{/tareas/{id}/concentracion/iniciar(id=${tarea.id})}">
+                                <button type="submit" class="btn btn-success btn-xs">Iniciar concentración</button>
+                            </form>
+                            <a th:if="${tarea.estado.name() == 'IN_PROGRESS'}"
+                               class="btn btn-success btn-xs"
                                th:href="@{/tareas/{id}/concentracion(id=${tarea.id})}">
-                                Iniciar concentración
+                                Continuar concentración
                             </a>
                             <form method="post" th:action="@{/tareas/{id}/desplanificar(id=${tarea.id})}">
                                 <input type="hidden" name="fecha" th:value="${fecha}"/>

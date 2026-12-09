@@ -74,7 +74,12 @@
     </div>
 
     <div class="page-actions mt-3">
-        <a class="btn btn-success" th:href="@{/tareas/{id}/concentracion(id=${tarea.id})}">Iniciar concentración</a>
+        <form th:if="${tarea.estado.name() == 'TODO'}" method="post"
+              th:action="@{/tareas/{id}/concentracion/iniciar(id=${tarea.id})}">
+            <button type="submit" class="btn btn-success">Iniciar concentración</button>
+        </form>
+        <a th:if="${tarea.estado.name() == 'IN_PROGRESS'}" class="btn btn-success"
+           th:href="@{/tareas/{id}/concentracion(id=${tarea.id})}">Continuar concentración</a>
         <a class="btn btn-primary" th:href="@{/tareas/{id}/editar(id=${tarea.id})}">Editar tarea</a>
         <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}">Volver al listado</a>
     </div>

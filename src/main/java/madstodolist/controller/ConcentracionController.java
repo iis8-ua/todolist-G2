@@ -9,11 +9,13 @@ import madstodolist.service.TareaService;
 import madstodolist.service.TiempoFormatter;
 import madstodolist.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -38,6 +40,9 @@ public class ConcentracionController {
         }
         if (idUsuario == null || !idUsuario.equals(tarea.getUsuarioId())) {
             throw new UsuarioNoLogeadoException();
+        }
+        if (tarea.getEstado() == Estado.DONE) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "La tarea ya está terminada");
         }
 
         int duracionMinutos = tarea.getDuracionMinutos() != null ? tarea.getDuracionMinutos() : 25;
