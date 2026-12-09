@@ -163,3 +163,21 @@ ADD COLUMN IF NOT EXISTS destacada boolean NOT NULL DEFAULT false;
 
 ALTER TABLE public.tareas
 ADD COLUMN IF NOT EXISTS fecha_planificada timestamp without time zone;
+
+CREATE TABLE IF NOT EXISTS public.sesiones_trabajo (
+    id bigserial PRIMARY KEY,
+    tarea_id bigint NOT NULL,
+    usuario_id bigint NOT NULL,
+    inicio timestamp without time zone NOT NULL,
+    fin timestamp without time zone NOT NULL,
+    duracion_minutos integer NOT NULL,
+    tipo character varying(20) NOT NULL,
+    CONSTRAINT sesiones_trabajo_tarea_fkey FOREIGN KEY (tarea_id) REFERENCES public.tareas(id) ON DELETE CASCADE,
+    CONSTRAINT sesiones_trabajo_usuario_fkey FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS sesiones_trabajo_usuario_inicio_idx
+    ON public.sesiones_trabajo (usuario_id, inicio);
+
+CREATE INDEX IF NOT EXISTS sesiones_trabajo_tarea_idx
+    ON public.sesiones_trabajo (tarea_id);
