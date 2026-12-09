@@ -1,0 +1,20 @@
+package madstodolist.repository;
+
+import madstodolist.model.SesionTrabajo;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.CrudRepository;
+import org.springframework.data.repository.query.Param;
+
+import java.util.Date;
+
+public interface SesionTrabajoRepository extends CrudRepository<SesionTrabajo, Long> {
+
+    @Query("SELECT COALESCE(SUM(s.duracionMinutos), 0) FROM SesionTrabajo s WHERE s.tarea.id = :idTarea")
+    Long sumaMinutosTarea(@Param("idTarea") Long idTarea);
+
+    @Query("SELECT COALESCE(SUM(s.duracionMinutos), 0) FROM SesionTrabajo s " +
+            "WHERE s.usuario.id = :idUsuario AND s.inicio >= :inicio AND s.inicio < :fin")
+    Long sumaMinutosDia(@Param("idUsuario") Long idUsuario,
+                        @Param("inicio") Date inicio,
+                        @Param("fin") Date fin);
+}
