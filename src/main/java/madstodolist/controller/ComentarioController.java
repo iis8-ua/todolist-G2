@@ -9,7 +9,9 @@ import madstodolist.dto.TareaData;
 import madstodolist.service.ComentarioService;
 import madstodolist.service.ComentarioServiceException;
 import madstodolist.service.HistorialService;
+import madstodolist.service.SesionTrabajoService;
 import madstodolist.service.TareaService;
+import madstodolist.service.TiempoFormatter;
 import madstodolist.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -35,6 +37,9 @@ public class ComentarioController {
 
     @Autowired
     HistorialService historialService;
+
+    @Autowired
+    SesionTrabajoService sesionTrabajoService;
 
     @Autowired
     ManagerUserSession managerUserSession;
@@ -76,10 +81,14 @@ public class ComentarioController {
     public String detalleTarea(@PathVariable(value = "id") Long idTarea, Model model, HttpSession session) {
         TareaData tarea = comprobarTareaDeUsuario(idTarea);
 
+        int tiempoReal = sesionTrabajoService.tiempoRealTarea(idTarea);
+
         model.addAttribute("tarea", tarea);
         model.addAttribute("usuarioLogueado", usuarioService.findById(tarea.getUsuarioId()));
         model.addAttribute("comentarios", comentarioService.comentariosTarea(idTarea));
         model.addAttribute("historial", historialService.historialTarea(idTarea));
+        model.addAttribute("tiempoReal", tiempoReal);
+        model.addAttribute("tiempoRealTexto", TiempoFormatter.formatearMinutos(tiempoReal));
         return "detalleTarea";
     }
 
