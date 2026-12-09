@@ -438,6 +438,7 @@ body {
 
 .page-header h2 {
     font-size: 1.9rem;
+    margin-bottom: 1.5rem;
 }
 
 .page-header::after {
@@ -1388,7 +1389,7 @@ select.form-control {
 }
 
 .seccion-hoy-vacia {
-    margin: 1rem 1.25rem;
+    margin: 1rem 1.25rem !important;
 }
 
 /* Planificador diario */
