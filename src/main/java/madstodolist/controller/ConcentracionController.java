@@ -4,6 +4,7 @@ import madstodolist.authentication.ManagerUserSession;
 import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.dto.TareaData;
+import madstodolist.model.Estado;
 import madstodolist.service.TareaService;
 import madstodolist.service.TiempoFormatter;
 import madstodolist.service.UsuarioService;
@@ -12,6 +13,8 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class ConcentracionController {
@@ -45,5 +48,26 @@ public class ConcentracionController {
         model.addAttribute("duracionPorDefecto", tarea.getDuracionMinutos() == null);
         model.addAttribute("duracionTexto", TiempoFormatter.formatearMinutos(duracionMinutos));
         return "concentracion";
+    }
+
+    @PostMapping("/tareas/{id}/concentracion/iniciar")
+    public String iniciarConcentracion(@PathVariable(value = "id") Long idTarea,
+            RedirectAttributes flash) {
+        Long idUsuario = managerUserSession.usuarioLogeado();
+        TareaData tarea = tareaService.findById(idTarea);
+
+        if (tarea == null) {
+            throw new TareaNotFoundException();
+        }
+        if (idUsuario == null || !idUsuario.equals(tarea.getUsuarioId())) {
+            throw new UsuarioNoLogeadoException();
+        }
+        if (tarea.getEstado() != Estado.TODO) {
+            flash.addFlashAttribute("error", "Solo se puede iniciar la concentración de una tarea por hacer");
+            return "redirect:/tareas/" + idTarea;
+        }
+
+        tareaService.cambiaEstadoTarea(idTarea, Estado.IN_PROGRESS);
+        return "redirect:/tareas/" + idTarea + "/concentracion?nueva=1";
     }
 }
