@@ -36,6 +36,7 @@ public class SesionTrabajoController {
             @RequestParam("inicio") @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") Date inicio,
             @RequestParam("fin") @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") Date fin,
             @RequestParam("tipo") TipoSesion tipo,
+            @RequestParam(value = "duracionMinutos", required = false) Integer duracionMinutos,
             RedirectAttributes flash, HttpSession session) {
 
         Long idUsuario = managerUserSession.usuarioLogeado();
@@ -52,7 +53,7 @@ public class SesionTrabajoController {
         }
 
         try {
-            sesionTrabajoService.registrarSesion(idTarea, idUsuario, inicio, fin, tipo);
+            sesionTrabajoService.registrarSesion(idTarea, idUsuario, inicio, fin, tipo, duracionMinutos);
             flash.addFlashAttribute("mensaje", "Sesión registrada correctamente");
         } catch (SesionTrabajoServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
