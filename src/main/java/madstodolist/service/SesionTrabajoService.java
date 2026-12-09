@@ -66,6 +66,13 @@ public class SesionTrabajoService {
             minutos = (int) Math.max(1L, (fin.getTime() - inicio.getTime()) / 60000L);
         }
 
+        SesionTrabajo existente = sesionTrabajoRepository
+                .findFirstByTareaIdAndUsuarioIdAndInicioAndFin(idTarea, idUsuario, inicio, fin)
+                .orElse(null);
+        if (existente != null) {
+            return toData(existente);
+        }
+
         SesionTrabajo sesion = new SesionTrabajo(tarea, usuario, inicio, fin, minutos, tipo);
         sesion = sesionTrabajoRepository.save(sesion);
         return toData(sesion);

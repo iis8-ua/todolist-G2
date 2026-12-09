@@ -6,6 +6,7 @@ import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.query.Param;
 
 import java.util.Date;
+import java.util.Optional;
 
 public interface SesionTrabajoRepository extends CrudRepository<SesionTrabajo, Long> {
 
@@ -17,4 +18,7 @@ public interface SesionTrabajoRepository extends CrudRepository<SesionTrabajo, L
     Long sumaMinutosDia(@Param("idUsuario") Long idUsuario,
                         @Param("inicio") Date inicio,
                         @Param("fin") Date fin);
+
+    Optional<SesionTrabajo> findFirstByTareaIdAndUsuarioIdAndInicioAndFin(
+            Long tareaId, Long usuarioId, Date inicio, Date fin);
 }
