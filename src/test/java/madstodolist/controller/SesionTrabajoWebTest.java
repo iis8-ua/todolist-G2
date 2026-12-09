@@ -334,4 +334,23 @@ public class SesionTrabajoWebTest {
                         not(containsString("Borrar sesión"))
                 )));
     }
+
+    @Test
+    public void concentracionTieneIndicadorGlobalYProteccionDeFinalizacion() throws Exception {
+        Map<String, Long> ids = addUsuarioTareaBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/tareas/" + tareaId + "/concentracion"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("concentracionNavbar"),
+                        containsString("guardando"),
+                        containsString("nueva")
+                )));
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(containsString("concentracionNavbar")));
+    }
 }
