@@ -6,6 +6,7 @@ import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.dto.ProyectoData;
 import madstodolist.dto.ResumenPlanificador;
 import madstodolist.dto.TareaData;
+import madstodolist.dto.TareaPlanificadaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.ColorTarea;
 import madstodolist.model.Estado;
@@ -191,6 +192,10 @@ public class TareaController {
         List<TareaData> tareas = tareaService.tareasPlanificadasDia(idUsuario, fecha);
         ResumenPlanificador resumen = tareaService.resumenPlanificador(idUsuario, fecha);
         int tiempoRealDia = sesionTrabajoService.tiempoRealDia(idUsuario, fecha);
+        List<TareaPlanificadaData> desgloseTareas = tareas.stream()
+                .map(tarea -> new TareaPlanificadaData(tarea,
+                        sesionTrabajoService.tiempoRealTarea(tarea.getId())))
+                .collect(Collectors.toList());
         List<TareaData> tareasDisponibles = tareaService.allTareasUsuario(idUsuario).stream()
                 .filter(tarea -> !tarea.isArchivada())
                 .filter(tarea -> tarea.getEstado() != Estado.DONE)
@@ -209,6 +214,7 @@ public class TareaController {
         model.addAttribute("fechaAnterior", fecha.minusDays(1));
         model.addAttribute("fechaSiguiente", fecha.plusDays(1));
         model.addAttribute("tareas", tareas);
+        model.addAttribute("desgloseTareas", desgloseTareas);
         model.addAttribute("resumen", resumen);
         model.addAttribute("tareasDisponibles", tareasDisponibles);
         model.addAttribute("tiempoRealDia", tiempoRealDia);

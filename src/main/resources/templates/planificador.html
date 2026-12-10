@@ -58,8 +58,8 @@
 
     <div class="planificador-resumen panel">
         <div class="planificador-resumen-datos">
-            <span><strong>Planificado:</strong> <span th:text="${resumen.minutosPlanificados}">0</span> min</span>
-            <span><strong>Completado:</strong> <span th:text="${resumen.minutosCompletados}">0</span> min</span>
+            <span><strong>Planificado:</strong> <span th:text="${resumen.minutosPlanificados} + ' min'">0 min</span></span>
+            <span><strong>Completado:</strong> <span th:text="${resumen.minutosCompletados} + ' min'">0 min</span></span>
             <span><strong>Real:</strong> <span th:text="${tiempoRealDiaTexto}">0 min</span></span>
         </div>
 
@@ -74,6 +74,11 @@
             </div>
             <span class="progreso-porcentaje" th:text="${resumen.porcentaje} + '%'">0%</span>
         </div>
+
+        <p class="planificador-progreso-texto">
+            Progreso: <span th:text="${resumen.minutosCompletados}">0</span> de
+            <span th:text="${resumen.minutosPlanificados}">0</span> min
+        </p>
     </div>
 
     <div class="panel planificador-dia-panel">
@@ -121,6 +126,41 @@
 
         <p th:if="${#lists.isEmpty(tareas)}" class="empty-state mb-0">
             No hay tareas planificadas para este día.
+        </p>
+    </div>
+
+    <div class="panel planificador-desglose-panel">
+        <div class="planificador-panel-cabecera">
+            <h3>Desglose por tarea</h3>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-striped mb-0">
+                <thead>
+                <tr>
+                    <th>Tarea</th>
+                    <th class="col-central">Planificado</th>
+                    <th class="col-central">Real</th>
+                    <th class="col-central">Estado</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="item : ${desgloseTareas}">
+                    <td>
+                        <span th:replace="fragments :: tituloTarea(tarea=${item.tarea})"></span>
+                    </td>
+                    <td class="col-central" th:text="${item.tarea.duracionTexto}">1 h</td>
+                    <td class="col-central" th:text="${item.tiempoRealTexto}">0 min</td>
+                    <td class="col-central">
+                        <span th:replace="fragments :: badgeEstado(estado=${item.tarea.estado})"></span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <p th:if="${#lists.isEmpty(desgloseTareas)}" class="empty-state mb-0">
+            No hay tareas planificadas.
         </p>
     </div>
 
