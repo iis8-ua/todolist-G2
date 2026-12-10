@@ -37,4 +37,23 @@ public class ConfiguracionPomodoroServiceTest {
         assertThat(configuracion.getMinutosDescansoLargo()).isEqualTo(15);
         assertThat(configuracion.getPomodorosHastaDescansoLargo()).isEqualTo(4);
     }
+
+    @Test
+    public void guardarConfiguracionPersisteLosCuatroValores() {
+        Long usuarioId = addUsuarioBD();
+
+        ConfiguracionPomodoroData guardada = configuracionPomodoroService.guardarConfiguracion(
+                usuarioId, 40, 10, 20, 3);
+
+        assertThat(guardada.getMinutosTrabajo()).isEqualTo(40);
+        assertThat(guardada.getMinutosDescanso()).isEqualTo(10);
+        assertThat(guardada.getMinutosDescansoLargo()).isEqualTo(20);
+        assertThat(guardada.getPomodorosHastaDescansoLargo()).isEqualTo(3);
+
+        ConfiguracionPomodoroData recargada = configuracionPomodoroService.obtenerConfiguracion(usuarioId);
+        assertThat(recargada.getMinutosTrabajo()).isEqualTo(40);
+        assertThat(recargada.getMinutosDescanso()).isEqualTo(10);
+        assertThat(recargada.getMinutosDescansoLargo()).isEqualTo(20);
+        assertThat(recargada.getPomodorosHastaDescansoLargo()).isEqualTo(3);
+    }
 }
