@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -438,5 +439,34 @@ public class SesionTrabajoWebTest {
                 .andExpect(redirectedUrl("/tareas/" + tareaId));
 
         assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo(Estado.DONE);
+    }
+
+    @Test
+    public void sesionQueSuperaLaEstimacionProponeReajustar() throws Exception {
+        Map<String, Long> ids = addUsuarioTareaBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.modificaTarea(tareaId, "Lavar coche", null, null, null, null, false, 30, true);
+        tareaService.planificarTarea(tareaId, fechaHora(2026, 12, 10, 10, 0));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        MockHttpSession session = new MockHttpSession();
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/sesiones")
+                        .session(session)
+                        .param("inicio", "2026-12-10T10:00")
+                        .param("fin", "2026-12-10T10:40")
+                        .param("tipo", "POMODORO")
+                        .param("duracionMinutos", "40")
+                        .param("finalizar", "true"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/tareas/" + tareaId));
+
+        this.mockMvc.perform(get("/tareas/" + tareaId).session(session))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Te has pasado 10 minutos"),
+                        containsString("Reajustar el día")
+                )));
     }
 }
