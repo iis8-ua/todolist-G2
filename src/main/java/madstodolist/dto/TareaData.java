@@ -1,6 +1,8 @@
 package madstodolist.dto;
 
 import java.io.Serializable;
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.Objects;
 
@@ -20,6 +22,7 @@ public class TareaData implements Serializable {
     private Long asignadaPorId;
     private String asignadaPorNombre;
     private ProyectoData proyecto;
+    private Long proyectoId;
     private Prioridad prioridad = null;
     private Estado estado = Estado.TODO;
     private boolean destacada;
@@ -119,6 +122,14 @@ public class TareaData implements Serializable {
         return proyecto;
     }
 
+    public Long getProyectoId() {
+        return proyectoId;
+    }
+
+    public void setProyectoId(Long proyectoId) {
+        this.proyectoId = proyectoId;
+    }
+
     public void setProyecto(ProyectoData proyecto) {
         this.proyecto = proyecto;
     }
@@ -160,6 +171,21 @@ public class TareaData implements Serializable {
             return horas + " h";
         }
         return horas + " h " + resto + " min";
+    }
+
+    public String getRangoPlanificado() {
+        if (fechaPlanificada == null) {
+            return "";
+        }
+        SimpleDateFormat formato = new SimpleDateFormat("HH:mm");
+        String inicio = formato.format(fechaPlanificada);
+        if (duracionMinutos == null || duracionMinutos <= 0) {
+            return inicio;
+        }
+        Calendar fin = Calendar.getInstance();
+        fin.setTime(fechaPlanificada);
+        fin.add(Calendar.MINUTE, duracionMinutos);
+        return inicio + "–" + formato.format(fin.getTime());
     }
 
     public boolean isVencida() {

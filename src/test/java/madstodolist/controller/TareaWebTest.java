@@ -680,6 +680,56 @@ public class TareaWebTest {
     }
 
     @Test
+    public void formEditarTareaMuestraFechaEnFormatoDatetimeLocal() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.modificaTarea(tareaId, "Lavar coche", null, Estado.TODO, null,
+                fechaHora(LocalDate.of(2026, 12, 20), 9, 0), true, null, true);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/tareas/" + tareaId + "/editar"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("value=\"2026-12-20T09:00\"")));
+    }
+
+    @Test
+    public void nuevaTareaSinFechaLimiteSeCreaCorrectamente() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Tarea sin fecha")
+                        .param("fechaLimite", ""))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        TareaData tarea = tareaService.allTareasUsuario(usuarioId).stream()
+                .filter(t -> t.getTitulo().equals("Tarea sin fecha"))
+                .findFirst().orElse(null);
+        assertThat(tarea).isNotNull();
+        assertThat(tarea.getFechaLimite()).isNull();
+    }
+
+    @Test
+    public void editarTareaSinFechaLimiteNoMuestraErrorDeFormato() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Lavar coche")
+                        .param("estado", "TODO")
+                        .param("fechaLimite", ""))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        assertThat(tareaService.findById(tareaId).getFechaLimite()).isNull();
+    }
+
+    @Test
     public void listadoFiltraPorPrioridad() throws Exception {
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
@@ -879,9 +929,10 @@ public class TareaWebTest {
     }
 
     @Test
-    public void listadoMuestraAccionAsignarYCompaneros() throws Exception {
+    public void formEditarTareaMuestraProyectoYMiembroAsignado() throws Exception {
         Map<String, Long> ids = addUsuarioTareasBD();
         Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
 
         UsuarioData maria = new UsuarioData();
         maria.setEmail("maria@ua");
@@ -891,13 +942,70 @@ public class TareaWebTest {
         Long equipoId = equipoService.crearEquipo("Equipo Web", usuarioId).getId();
         equipoService.añadirUsuarioAEquipo(equipoId, mariaId);
 
+        ProyectoData proyecto = proyectoService.crearProyectoConNombre("Proyecto Web");
+        proyectoService.moverTarea(tareaId, proyecto.getId());
+
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
-        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+        this.mockMvc.perform(get("/tareas/" + tareaId + "/editar"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Asignar")))
-                .andExpect(content().string(containsString("María")))
-                .andExpect(content().string(containsString("maria@ua")));
+                .andExpect(view().name("formEditarTarea"))
+                .andExpect(content().string(allOf(
+                        containsString("name=\"proyectoNombre\""),
+                        containsString("list=\"proyectosDisponibles\""),
+                        containsString("Proyecto Web"),
+                        containsString("name=\"destinoId\""),
+                        containsString("María"),
+                        containsString("maria@ua"))));
+    }
+
+    @Test
+    public void editarTareaPermiteMoverProyectoYAsignarMiembro() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        UsuarioData maria = new UsuarioData();
+        maria.setEmail("maria-edit@ua");
+        maria.setPassword("123");
+        maria.setNombre("María");
+        Long mariaId = usuarioService.registrar(maria).getId();
+        Long equipoId = equipoService.crearEquipo("Equipo Editar", usuarioId).getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, mariaId);
+
+        ProyectoData proyecto = proyectoService.crearProyectoConNombre("Proyecto Editado");
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Lavar coche")
+                        .param("estado", "TODO")
+                        .param("proyectoNombre", proyecto.getNombre())
+                        .param("destinoId", String.valueOf(mariaId)))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        TareaData tarea = tareaService.findById(tareaId);
+        assertThat(tarea.getUsuarioId()).isEqualTo(mariaId);
+        assertThat(tarea.getProyecto()).isNotNull();
+        assertThat(tarea.getProyecto().getNombre()).isEqualTo("Proyecto Editado");
+    }
+
+    @Test
+    public void editarTareaCreaProyectoSiElNombreNoExiste() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Lavar coche")
+                        .param("estado", "TODO")
+                        .param("proyectoNombre", "Proyecto Nuevo"))
+                .andExpect(status().is3xxRedirection());
+
+        assertThat(tareaService.findById(tareaId).getProyecto()).isNotNull();
+        assertThat(tareaService.findById(tareaId).getProyecto().getNombre()).isEqualTo("Proyecto Nuevo");
     }
 
     @Test

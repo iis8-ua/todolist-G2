@@ -24,6 +24,15 @@
             <span th:if="${duracionPorDefecto}">(25 min por defecto)</span>
         </p>
 
+        <div class="tarea-widget-meta concentracion-meta">
+            <span class="proyecto-tarea" th:if="${tarea.proyecto != null}"
+                  th:text="${tarea.proyecto.nombre}">Proyecto</span>
+            <span class="texto-sin-proyecto" th:if="${tarea.proyecto == null}">Sin proyecto</span>
+            <span class="tarea-widget-dato"
+                  th:text="${tarea.prioridad != null ? tarea.prioridad : 'Sin prioridad'}">Media</span>
+            <span th:replace="fragments :: badgeEstado(estado=${tarea.estado})"></span>
+        </div>
+
         <div id="temporizador" class="concentracion-tiempo">--:--</div>
         <p id="estadoTemporizador" class="concentracion-estado">Listo para empezar</p>
 

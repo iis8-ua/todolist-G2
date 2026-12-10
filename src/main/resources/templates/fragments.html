@@ -6,6 +6,9 @@
     <title th:text="${titulo}"></title>
     <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}">
     <link rel="stylesheet" th:href="@{/css/estilos.css}">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap');
+    </style>
 </head>
 
 <nav th:fragment="menuAnonimo" class="navbar navbar-expand-lg navbar-light bg-light">
@@ -39,7 +42,8 @@
 <nav th:fragment="menu" class="navbar navbar-expand-lg navbar-light bg-light">
     <div class="container">
 
-        <a class="navbar-brand" th:href="@{/about}">
+        <a class="navbar-brand"
+           th:href="@{/usuarios/{id}/tareas(id=${usuarioLogueado.id})}">
             <svg class="icono icono-marca" aria-hidden="true" focusable="false">
                 <use href="#icono-guardar"></use>
             </svg>
@@ -47,14 +51,6 @@
         </a>
 
         <div class="navbar-nav">
-            <a class="nav-item nav-link"
-               th:href="@{/usuarios/{id}/tareas(id=${usuarioLogueado.id})}">
-                <svg class="icono" aria-hidden="true" focusable="false">
-                    <use href="#icono-tareas"></use>
-                </svg>
-                Tareas
-            </a>
-
             <a class="nav-item nav-link"
                th:href="@{/usuarios/{id}/planificador(id=${usuarioLogueado.id})}">
                 <svg class="icono" aria-hidden="true" focusable="false">
@@ -351,6 +347,94 @@
         <span th:text="${#dates.format(entrada.fecha, 'dd/MM/yyyy HH:mm')}">Fecha</span>
     </div>
     <p class="historial-descripcion" th:text="${entrada.descripcion}">Descripción</p>
+</div>
+<div th:fragment="widgetTarea(tarea, mostrarHora)" class="tarea-widget"
+     th:classappend="|${tarea.color != null ? 'tarea-widget-color-' + #strings.toLowerCase(tarea.color.name()) : ''} ${tarea.destacada ? 'tarea-widget-destacada' : ''} ${tarea.estado.name() == 'DONE' ? 'tarea-widget-finalizada' : ''}|"
+     th:attr="data-href=@{/tareas/{id}(id=${tarea.id})}"
+     role="link" tabindex="0">
+    <div class="tarea-widget-principal">
+        <form method="post" th:action="@{/tareas/{id}/estado(id=${tarea.id})}" class="tarea-widget-completar">
+            <input type="hidden" name="estado"
+                   th:value="${tarea.estado.name() == 'DONE' ? 'TODO' : 'DONE'}"/>
+            <input type="checkbox" th:checked="${tarea.estado.name() == 'DONE'}"
+                   onchange="this.form.submit()"
+                   th:attr="aria-label=${tarea.estado.name() == 'DONE' ? 'Marcar como pendiente' : 'Marcar como completada'}"/>
+            <span class="sr-only">Finalizada</span>
+        </form>
+
+        <h4 class="tarea-widget-titulo">
+            <span th:replace="fragments :: tituloTarea(tarea=${tarea})"></span>
+        </h4>
+
+        <form method="post" th:action="@{/tareas/{id}/destacar(id=${tarea.id})}" class="tarea-widget-destacar">
+            <button type="submit"
+                    class="btn btn-destacar"
+                    th:classappend="${tarea.destacada ? 'destacada' : ''}"
+                    th:attr="aria-label=${tarea.destacada ? 'Quitar destacado' : 'Destacar tarea'},title=${tarea.destacada ? 'Quitar destacado' : 'Destacar tarea'}">
+                <svg class="icono" aria-hidden="true" focusable="false">
+                    <use th:href="${tarea.destacada ? '#icono-estrella-llena' : '#icono-estrella'}"></use>
+                </svg>
+            </button>
+        </form>
+    </div>
+
+    <div class="tarea-widget-meta">
+        <span class="tarea-widget-hora" th:if="${mostrarHora}"
+              th:text="${#dates.format(tarea.fechaLimite, 'HH:mm')}">10:30</span>
+        <span class="proyecto-tarea" th:if="${tarea.proyecto != null}"
+              th:text="${tarea.proyecto.nombre}">Proyecto</span>
+        <span class="texto-sin-proyecto" th:if="${tarea.proyecto == null}">Sin proyecto</span>
+        <span class="tarea-widget-dato" th:if="${tarea.fechaLimite != null}">
+            <span th:text="${#dates.format(tarea.fechaLimite, 'dd/MM/yyyy HH:mm')}">15/12/2026 10:30</span>
+            <span class="badge badge-vencida" th:if="${tarea.vencida}">Vencida</span>
+        </span>
+        <span class="tarea-widget-dato texto-sin-fecha" th:if="${tarea.fechaLimite == null}">Sin fecha</span>
+        <span class="tarea-widget-dato" th:if="${tarea.duracionTexto != null and !#strings.isEmpty(tarea.duracionTexto)}"
+              th:text="${tarea.duracionTexto}"></span>
+        <span class="tarea-widget-dato"
+              th:text="${tarea.prioridad != null ? tarea.prioridad : 'Sin prioridad'}"></span>
+        <span th:replace="fragments :: badgeEstado(estado=${tarea.estado})"></span>
+    </div>
+
+    <div class="tarea-widget-asignada" th:if="${tarea.asignadaPorNombre != null}">
+        Asignada por <span th:text="${tarea.asignadaPorNombre}">usuario</span>
+    </div>
+
+    <div class="tarea-widget-acciones">
+        <form method="post"
+              th:action="@{/tareas/{id}/estado(id=${tarea.id})}"
+              class="estado-form">
+            <select class="form-control form-control-sm" name="estado" aria-label="Cambiar estado" onchange="this.form.submit()">
+                <option value="TODO" th:selected="${tarea.estado.name() == 'TODO'}">Por hacer</option>
+                <option value="IN_PROGRESS" th:selected="${tarea.estado.name() == 'IN_PROGRESS'}">En progreso</option>
+                <option value="DONE" th:selected="${tarea.estado.name() == 'DONE'}">Terminada</option>
+            </select>
+            <noscript>
+                <button class="btn btn-primary btn-xs" type="submit">Cambiar</button>
+            </noscript>
+        </form>
+
+        <form method="post" th:if="${tarea.estado.name() == 'DONE'}"
+              th:action="@{/tareas/{id}/archivar(id=${tarea.id})}" class="form-archivar">
+            <button type="submit" class="btn btn-secondary btn-xs">Archivar</button>
+        </form>
+
+        <a class="btn btn-primary btn-xs"
+           th:href="@{/tareas/{id}/editar(id=${tarea.id})}">
+            <svg class="icono" aria-hidden="true" focusable="false">
+                <use href="#icono-editar"></use>
+            </svg>
+            Editar
+        </a>
+
+        <button class="btn btn-danger btn-xs"
+                th:onclick="'del(\'/tareas/' + ${tarea.id} + '\')'">
+            <svg class="icono" aria-hidden="true" focusable="false">
+                <use href="#icono-borrar"></use>
+            </svg>
+            Borrar
+        </button>
+    </div>
 </div>
 
 </html>
