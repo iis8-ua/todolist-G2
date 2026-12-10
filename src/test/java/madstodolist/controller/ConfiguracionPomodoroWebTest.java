@@ -103,4 +103,18 @@ public class ConfiguracionPomodoroWebTest {
         assertThat(configuracionPomodoroService.obtenerConfiguracion(usuarioId).getMinutosTrabajo())
                 .isEqualTo(25);
     }
+
+    @Test
+    public void enlacesConfiguracionPomodoroVisibles() throws Exception {
+        Long usuarioId = addUsuarioBD();
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/cuenta"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/cuenta/pomodoro\"")));
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/planificador"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/cuenta/pomodoro\"")));
+    }
 }
