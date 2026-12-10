@@ -57,10 +57,13 @@
             </div>
 
             <div class="form-group">
-                <label for="duracionMinutos">Duración estimada:</label>
-                <select class="form-control" name="duracionMinutos" id="duracionMinutos" th:field="*{duracionMinutos}">
-                    <option th:replace="fragments :: opcionesDuracion"></option>
-                </select>
+                <label for="duracionMinutos">Duración estimada (minutos):</label>
+                <input type="number" class="form-control" id="duracionMinutos" name="duracionMinutos"
+                       min="1" max="1440" step="1" placeholder="Sin duración"
+                       th:field="*{duracionMinutos}"/>
+                <small class="form-text text-muted">Déjala vacía si no quieres estimar la duración.</small>
+                <small class="text-danger" th:if="${#fields.hasErrors('duracionMinutos')}"
+                       th:errors="*{duracionMinutos}"></small>
             </div>
 
             <div class="form-group">

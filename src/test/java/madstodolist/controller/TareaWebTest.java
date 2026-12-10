@@ -1114,7 +1114,7 @@ public class TareaWebTest {
     }
 
     @Test
-    public void formNuevaTareaMuestraSelectorDuracion() throws Exception {
+    public void formNuevaTareaMuestraDuracionLibre() throws Exception {
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
@@ -1123,13 +1123,10 @@ public class TareaWebTest {
                 .andExpect(view().name("formNuevaTarea"))
                 .andExpect(content().string(allOf(
                         containsString("name=\"duracionMinutos\""),
-                        containsString("Sin duración"),
-                        containsString("value=\"30\""),
-                        containsString("value=\"60\""),
-                        containsString("value=\"90\""),
-                        containsString("value=\"120\""),
-                        containsString("value=\"180\""),
-                        containsString("value=\"240\""))));
+                        containsString("type=\"number\""),
+                        containsString("min=\"1\""),
+                        containsString("max=\"1440\""),
+                        containsString("Sin duración"))));
     }
 
     @Test
@@ -1345,5 +1342,19 @@ public class TareaWebTest {
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/planificador")
                         .param("fecha", "2026-12-09"))
                 .andExpect(content().string(containsString("Lavar coche")));
+    }
+
+    @Test
+    public void formularioNuevaTareaPermiteDuracionLibreEnMinutos() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas/nueva"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("id=\"duracionMinutos\""),
+                        containsString("type=\"number\"")
+                )));
     }
 }
