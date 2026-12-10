@@ -5,6 +5,7 @@ DELETE FROM historial;
 DELETE FROM sesiones_trabajo;
 DELETE FROM configuraciones_pomodoro;
 DELETE FROM tareas;
+DELETE FROM categorias;
 DELETE FROM proyectos;
 DELETE FROM equipos;
 DELETE FROM cuentas_externas;

@@ -27,6 +27,9 @@ public class TareaData implements Serializable {
     private Estado estado = Estado.TODO;
     private boolean destacada;
     private ColorTarea color = null;
+    private Long categoriaId;
+    private String categoriaNombre;
+    private String categoriaColor;
     @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm")
     private Date fechaLimite;
     @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm")
@@ -85,6 +88,13 @@ public class TareaData implements Serializable {
     public void setColor(ColorTarea color) {
         this.color = color;
     }
+
+    public Long getCategoriaId() { return categoriaId; }
+    public void setCategoriaId(Long categoriaId) { this.categoriaId = categoriaId; }
+    public String getCategoriaNombre() { return categoriaNombre; }
+    public void setCategoriaNombre(String categoriaNombre) { this.categoriaNombre = categoriaNombre; }
+    public String getCategoriaColor() { return categoriaColor; }
+    public void setCategoriaColor(String categoriaColor) { this.categoriaColor = categoriaColor; }
 
     public boolean isArchivada() {
         return archivada;
