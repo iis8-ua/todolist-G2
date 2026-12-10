@@ -15,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Date;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 public class SesionTrabajoService {
@@ -31,6 +33,12 @@ public class SesionTrabajoService {
     @Transactional
     public SesionTrabajoData registrarSesion(Long idTarea, Long idUsuario, Date inicio, Date fin,
                                              TipoSesion tipo) {
+        return registrarSesion(idTarea, idUsuario, inicio, fin, tipo, null);
+    }
+
+    @Transactional
+    public SesionTrabajoData registrarSesion(Long idTarea, Long idUsuario, Date inicio, Date fin,
+                                             TipoSesion tipo, Integer duracionMinutos) {
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
             throw new SesionTrabajoServiceException("No existe la tarea " + idTarea);
@@ -38,8 +46,8 @@ public class SesionTrabajoService {
         if (tarea.getUsuario() == null || !tarea.getUsuario().getId().equals(idUsuario)) {
             throw new SesionTrabajoServiceException("La tarea no pertenece al usuario autenticado");
         }
-        if (inicio == null || fin == null || !fin.after(inicio)) {
-            throw new SesionTrabajoServiceException("La fecha de fin debe ser posterior a la de inicio");
+        if (inicio == null || fin == null || fin.before(inicio)) {
+            throw new SesionTrabajoServiceException("La fecha de fin no puede ser anterior a la de inicio");
         }
         if (tipo == null) {
             throw new SesionTrabajoServiceException("Debes indicar el tipo de sesión");
@@ -50,8 +58,27 @@ public class SesionTrabajoService {
             throw new SesionTrabajoServiceException("No existe el usuario " + idUsuario);
         }
 
-        long minutos = Math.max(1L, (fin.getTime() - inicio.getTime()) / 60000L);
-        SesionTrabajo sesion = new SesionTrabajo(tarea, usuario, inicio, fin, (int) minutos, tipo);
+        int minutos;
+        if (duracionMinutos != null) {
+            if (duracionMinutos <= 0) {
+                throw new SesionTrabajoServiceException("La duración debe ser mayor que cero");
+            }
+            minutos = duracionMinutos;
+        } else {
+            if (!fin.after(inicio)) {
+                throw new SesionTrabajoServiceException("La fecha de fin debe ser posterior a la de inicio");
+            }
+            minutos = (int) Math.max(1L, (fin.getTime() - inicio.getTime()) / 60000L);
+        }
+
+        SesionTrabajo existente = sesionTrabajoRepository
+                .findFirstByTareaIdAndUsuarioIdAndInicioAndFin(idTarea, idUsuario, inicio, fin)
+                .orElse(null);
+        if (existente != null) {
+            return toData(existente);
+        }
+
+        SesionTrabajo sesion = new SesionTrabajo(tarea, usuario, inicio, fin, minutos, tipo);
         sesion = sesionTrabajoRepository.save(sesion);
         return toData(sesion);
     }
@@ -68,6 +95,13 @@ public class SesionTrabajoService {
         Date fin = Date.from(dia.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant());
         Long suma = sesionTrabajoRepository.sumaMinutosDia(idUsuario, inicio, fin);
         return suma == null ? 0 : suma.intValue();
+    }
+
+    @Transactional(readOnly = true)
+    public List<SesionTrabajoData> sesionesTarea(Long idTarea) {
+        return sesionTrabajoRepository.findByTareaIdOrderByInicioDesc(idTarea).stream()
+                .map(this::toData)
+                .collect(Collectors.toList());
     }
 
     private SesionTrabajoData toData(SesionTrabajo sesion) {

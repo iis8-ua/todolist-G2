@@ -1458,3 +1458,112 @@ select.form-control {
         grid-template-columns: 1fr;
     }
 }
+
+/* Modo concentración */
+.concentracion-card {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 2rem;
+    text-align: center;
+}
+
+.concentracion-duracion {
+    color: var(--color-texto-suave);
+}
+
+.concentracion-tiempo {
+    margin: 1.5rem 0 0.5rem;
+    color: var(--color-primario);
+    font-size: 5rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+}
+
+.concentracion-estado {
+    color: var(--color-texto-suave);
+}
+
+.concentracion-aviso {
+    max-width: 520px;
+    margin: 0 auto 1rem;
+}
+
+.concentracion-controles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    justify-content: center;
+    margin: 1.5rem 0;
+}
+
+@media (max-width: 575.98px) {
+    .concentracion-tiempo {
+        font-size: 3.5rem;
+    }
+}
+
+.concentracion-navbar {
+    white-space: nowrap;
+}
+
+/* Adaptación del planificador y concentración al estilo de widgets */
+.planificador-fecha,
+.planificador-resumen,
+.planificador-dia-panel,
+.planificador-form-panel {
+    border-radius: 1rem;
+}
+
+.planificador-dia-panel {
+    padding: 1.5rem;
+}
+
+.planificador-panel-cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+}
+
+.planificador-panel-cabecera h3 {
+    margin: 0;
+    font-size: 1.15rem;
+}
+
+.planificador-panel-nota {
+    color: var(--color-texto-suave);
+    font-size: 0.85rem;
+}
+
+.planificador-widgets {
+    margin-bottom: 0;
+}
+
+.tarea-widget-planificador {
+    cursor: default;
+}
+
+.tarea-widget-planificador:hover {
+    transform: none;
+    box-shadow: 0 0.45rem 1.1rem rgba(15, 23, 42, 0.16);
+}
+
+.tarea-widget-planificador .tarea-widget-meta,
+.tarea-widget-planificador .tarea-widget-acciones {
+    padding-left: 0;
+}
+
+.concentracion-card {
+    border-radius: 1rem;
+    box-shadow: 0 0.45rem 1.1rem rgba(15, 23, 42, 0.16);
+}
+
+.concentracion-meta {
+    justify-content: center;
+    padding-left: 0;
+    margin-bottom: 0.75rem;
+}

@@ -1,6 +1,8 @@
 package madstodolist.dto;
 
 import java.io.Serializable;
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.Objects;
 
@@ -169,6 +171,21 @@ public class TareaData implements Serializable {
             return horas + " h";
         }
         return horas + " h " + resto + " min";
+    }
+
+    public String getRangoPlanificado() {
+        if (fechaPlanificada == null) {
+            return "";
+        }
+        SimpleDateFormat formato = new SimpleDateFormat("HH:mm");
+        String inicio = formato.format(fechaPlanificada);
+        if (duracionMinutos == null || duracionMinutos <= 0) {
+            return inicio;
+        }
+        Calendar fin = Calendar.getInstance();
+        fin.setTime(fechaPlanificada);
+        fin.add(Calendar.MINUTE, duracionMinutos);
+        return inicio + "–" + formato.format(fin.getTime());
     }
 
     public boolean isVencida() {

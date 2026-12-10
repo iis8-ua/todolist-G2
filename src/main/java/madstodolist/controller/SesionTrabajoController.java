@@ -4,6 +4,7 @@ import madstodolist.authentication.ManagerUserSession;
 import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.dto.TareaData;
+import madstodolist.model.Estado;
 import madstodolist.model.TipoSesion;
 import madstodolist.service.SesionTrabajoService;
 import madstodolist.service.SesionTrabajoServiceException;
@@ -36,6 +37,8 @@ public class SesionTrabajoController {
             @RequestParam("inicio") @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") Date inicio,
             @RequestParam("fin") @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") Date fin,
             @RequestParam("tipo") TipoSesion tipo,
+            @RequestParam(value = "duracionMinutos", required = false) Integer duracionMinutos,
+            @RequestParam(value = "finalizar", required = false, defaultValue = "false") boolean finalizar,
             RedirectAttributes flash, HttpSession session) {
 
         Long idUsuario = managerUserSession.usuarioLogeado();
@@ -52,7 +55,10 @@ public class SesionTrabajoController {
         }
 
         try {
-            sesionTrabajoService.registrarSesion(idTarea, idUsuario, inicio, fin, tipo);
+            sesionTrabajoService.registrarSesion(idTarea, idUsuario, inicio, fin, tipo, duracionMinutos);
+            if (finalizar) {
+                tareaService.cambiaEstadoTarea(idTarea, Estado.DONE);
+            }
             flash.addFlashAttribute("mensaje", "Sesión registrada correctamente");
         } catch (SesionTrabajoServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
