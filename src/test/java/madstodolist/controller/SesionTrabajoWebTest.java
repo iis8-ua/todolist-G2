@@ -208,7 +208,7 @@ public class SesionTrabajoWebTest {
                         containsString("Reanudar"),
                         containsString("Finalizar"),
                         containsString("Tiempo terminado"),
-                        containsString("localStorage")
+                        containsString("/js/concentracion.js")
                 )));
 
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/planificador")
@@ -350,10 +350,17 @@ public class SesionTrabajoWebTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(allOf(
                         containsString("concentracionNavbar"),
+                        containsString("/js/concentracion.js")
+                )));
+
+        this.mockMvc.perform(get("/js/concentracion.js"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
                         containsString("guardando"),
                         containsString("finalizando"),
                         containsString("guardarAlSalir"),
-                        containsString("nueva")
+                        containsString("nueva"),
+                        containsString("localStorage")
                 )));
 
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
