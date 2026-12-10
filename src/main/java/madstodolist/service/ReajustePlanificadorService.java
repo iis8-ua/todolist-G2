@@ -1,0 +1,84 @@
+package madstodolist.service;
+
+import madstodolist.dto.PropuestaReajuste;
+import madstodolist.dto.TareaData;
+import madstodolist.model.Estado;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Date;
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+public class ReajustePlanificadorService {
+
+    private static final int BUFFER_MINUTOS = 5;
+    private static final int DURACION_POR_DEFECTO = 30;
+    private static final LocalTime FIN_DIA = LocalTime.of(23, 59);
+
+    @Autowired
+    private TareaService tareaService;
+
+    @Transactional(readOnly = true)
+    public List<PropuestaReajuste> calcularReajuste(Long idUsuario, LocalDate dia,
+            LocalDateTime ahora) {
+        List<TareaData> pendientes = tareaService.tareasPlanificadasDia(idUsuario, dia).stream()
+                .filter(tarea -> tarea.getEstado() != Estado.DONE)
+                .filter(tarea -> !tarea.isArchivada())
+                .sorted(Comparator.comparing(TareaData::getFechaPlanificada))
+                .collect(Collectors.toList());
+
+        List<PropuestaReajuste> propuestas = new ArrayList<>();
+        if (pendientes.isEmpty()) {
+            return propuestas;
+        }
+
+        LocalDateTime momento = ahora != null ? ahora : LocalDateTime.now();
+        LocalDateTime primerInicio = toLocalDateTime(pendientes.get(0).getFechaPlanificada());
+        LocalDateTime cursor = (momento.isAfter(primerInicio) ? momento : primerInicio)
+                .plusMinutes(BUFFER_MINUTOS);
+        LocalDateTime finDia = dia.atTime(FIN_DIA);
+
+        for (TareaData tarea : pendientes) {
+            int duracion = tarea.getDuracionMinutos() != null
+                    ? tarea.getDuracionMinutos()
+                    : DURACION_POR_DEFECTO;
+            LocalDateTime finBloque = cursor.plusMinutes(duracion);
+            Date fechaOriginal = new Date(tarea.getFechaPlanificada().getTime());
+
+            if (finBloque.isAfter(finDia)) {
+                LocalDateTime manana = dia.plusDays(1)
+                        .atTime(toLocalDateTime(tarea.getFechaPlanificada()).toLocalTime());
+                propuestas.add(new PropuestaReajuste(tarea, fechaOriginal, toDate(manana), true));
+            } else {
+                propuestas.add(new PropuestaReajuste(tarea, fechaOriginal, toDate(cursor), false));
+                cursor = finBloque.plusMinutes(BUFFER_MINUTOS);
+            }
+        }
+
+        return propuestas;
+    }
+
+    @Transactional
+    public void aplicarReajuste(Long idUsuario, LocalDate dia, LocalDateTime ahora) {
+        for (PropuestaReajuste propuesta : calcularReajuste(idUsuario, dia, ahora)) {
+            tareaService.planificarTarea(propuesta.getTarea().getId(), propuesta.getNuevaFecha());
+        }
+    }
+
+    private LocalDateTime toLocalDateTime(Date fecha) {
+        return fecha.toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime();
+    }
+
+    private Date toDate(LocalDateTime fecha) {
+        return Date.from(fecha.atZone(ZoneId.systemDefault()).toInstant());
+    }
+}
