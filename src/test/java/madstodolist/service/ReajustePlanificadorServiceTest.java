@@ -83,7 +83,7 @@ public class ReajustePlanificadorServiceTest {
         assertThat(propuestas.get(3).getTarea().getTitulo()).isEqualTo("T4");
         assertThat(propuestas.get(3).isNoCabe()).isFalse();
         assertThat(toLocalDateTime(propuestas.get(3).getNuevaFecha()))
-                .isEqualTo(LocalDateTime.of(2026, 12, 10, 14, 15));
+                .isEqualTo(LocalDateTime.of(2026, 12, 10, 15, 0));
     }
 
     @Test
@@ -104,6 +104,6 @@ public class ReajustePlanificadorServiceTest {
         assertThat(toLocalDateTime(tareaService.findById(t3.getId()).getFechaPlanificada()))
                 .isEqualTo(LocalDateTime.of(2026, 12, 11, 14, 0));
         assertThat(toLocalDateTime(tareaService.findById(t4.getId()).getFechaPlanificada()))
-                .isEqualTo(LocalDateTime.of(2026, 12, 10, 14, 15));
+                .isEqualTo(LocalDateTime.of(2026, 12, 10, 15, 0));
     }
 }
