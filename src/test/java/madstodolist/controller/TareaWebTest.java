@@ -1386,4 +1386,22 @@ public class TareaWebTest {
                         containsString("type=\"number\"")
                 )));
     }
+
+    @Test
+    public void planificadorAvisaDeRetrasoDeTareasVencidas() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.modificaTarea(tareaId, "Lavar coche", null, null, null, null, false, 30, true);
+        tareaService.planificarTarea(tareaId, fechaHora(LocalDate.now(), 0, 1));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/planificador"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Vas"),
+                        containsString("minutos tarde"),
+                        containsString("Reajustar las tareas siguientes")
+                )));
+    }
 }
