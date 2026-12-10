@@ -399,4 +399,22 @@ public class SesionTrabajoWebTest {
                         containsString("3 pomodoros")
                 )));
     }
+
+    @Test
+    public void concentracionPermiteElegirModoPomodoroYVerCiclo() throws Exception {
+        Map<String, Long> ids = addUsuarioTareaBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        configuracionPomodoroService.guardarConfiguracion(usuarioId, 25, 5, 15, 4);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/tareas/" + tareaId + "/concentracion"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Tiempo estimado"),
+                        containsString("Pomodoro"),
+                        containsString("pomodoros completados"),
+                        containsString("Ciclo")
+                )));
+    }
 }
