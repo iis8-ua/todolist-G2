@@ -160,18 +160,26 @@
                                 && estado.estado !== 'terminado')) {
                             continue;
                         }
-                        var duracion = (estado.duracionMinutos || 25) * 60;
-                        var ms = estado.acumuladoMs || 0;
-                        if (estado.estado === 'en_marcha' && estado.reanudadoEn) {
-                            ms += Date.now() - estado.reanudadoEn;
+                        var duracion = estado.duracionFaseSegundos
+                            || ((estado.duracionMinutos || 25) * 60);
+                        var ms = estado.faseAcumuladoMs != null
+                            ? estado.faseAcumuladoMs
+                            : (estado.acumuladoMs || 0);
+                        var reanudado = estado.faseReanudadoEn || estado.reanudadoEn;
+                        if (estado.estado === 'en_marcha' && reanudado) {
+                            ms += Date.now() - reanudado;
                         }
                         ms = Math.min(ms, duracion * 1000);
                         var restante = Math.max(0, duracion - Math.floor(ms / 1000));
+                        var etiqueta = estado.fase === 'DESCANSO'
+                            ? 'Descanso '
+                            : (estado.fase === 'DESCANSO_LARGO' ? 'Descanso largo ' : '');
                         if (!mejor || restante < mejor.restante) {
                             mejor = {
                                 tareaId: estado.tareaId,
                                 restante: restante,
-                                estado: estado.estado
+                                estado: estado.estado,
+                                etiqueta: etiqueta
                             };
                         }
                     } catch (e) {
@@ -189,8 +197,10 @@
                 }
                 enlace.style.display = 'inline-flex';
                 enlace.href = '/tareas/' + concentracion.tareaId + '/concentracion';
-                tiempo.textContent = (concentracion.estado === 'pausado' ? 'Pausa ' : '')
-                    + formatear(concentracion.restante);
+                var prefijo = concentracion.estado === 'pausado'
+                    ? 'Pausa '
+                    : (concentracion.etiqueta || '');
+                tiempo.textContent = prefijo + formatear(concentracion.restante);
             }
 
             actualizar();

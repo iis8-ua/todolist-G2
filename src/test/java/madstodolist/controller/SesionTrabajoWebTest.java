@@ -208,7 +208,7 @@ public class SesionTrabajoWebTest {
                         containsString("Reanudar"),
                         containsString("Finalizar"),
                         containsString("Tiempo terminado"),
-                        containsString("localStorage")
+                        containsString("/js/concentracion.js")
                 )));
 
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/planificador")
@@ -350,10 +350,17 @@ public class SesionTrabajoWebTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(allOf(
                         containsString("concentracionNavbar"),
+                        containsString("/js/concentracion.js")
+                )));
+
+        this.mockMvc.perform(get("/js/concentracion.js"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
                         containsString("guardando"),
                         containsString("finalizando"),
                         containsString("guardarAlSalir"),
-                        containsString("nueva")
+                        containsString("nueva"),
+                        containsString("localStorage")
                 )));
 
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
@@ -398,5 +405,38 @@ public class SesionTrabajoWebTest {
                         containsString("20 min"),
                         containsString("3 pomodoros")
                 )));
+    }
+
+    @Test
+    public void concentracionPermiteElegirModoPomodoroYVerCiclo() throws Exception {
+        Map<String, Long> ids = addUsuarioTareaBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        configuracionPomodoroService.guardarConfiguracion(usuarioId, 25, 5, 15, 4);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/tareas/" + tareaId + "/concentracion"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Tiempo estimado"),
+                        containsString("Pomodoro"),
+                        containsString("pomodoros completados"),
+                        containsString("Ciclo")
+                )));
+    }
+
+    @Test
+    public void finalizarConcentracionDesdeDescansoMarcaTareaTerminada() throws Exception {
+        Map<String, Long> ids = addUsuarioTareaBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.cambiaEstadoTarea(tareaId, Estado.IN_PROGRESS);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/concentracion/finalizar"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/tareas/" + tareaId));
+
+        assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo(Estado.DONE);
     }
 }

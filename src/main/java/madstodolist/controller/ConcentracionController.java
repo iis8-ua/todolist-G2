@@ -85,4 +85,24 @@ public class ConcentracionController {
         tareaService.cambiaEstadoTarea(idTarea, Estado.IN_PROGRESS);
         return "redirect:/tareas/" + idTarea + "/concentracion?nueva=1";
     }
+
+    @PostMapping("/tareas/{id}/concentracion/finalizar")
+    public String finalizarConcentracion(@PathVariable(value = "id") Long idTarea,
+            RedirectAttributes flash) {
+        Long idUsuario = managerUserSession.usuarioLogeado();
+        TareaData tarea = tareaService.findById(idTarea);
+
+        if (tarea == null) {
+            throw new TareaNotFoundException();
+        }
+        if (idUsuario == null || !idUsuario.equals(tarea.getUsuarioId())) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        if (tarea.getEstado() != Estado.DONE) {
+            tareaService.cambiaEstadoTarea(idTarea, Estado.DONE);
+        }
+        flash.addFlashAttribute("mensaje", "Concentración finalizada");
+        return "redirect:/tareas/" + idTarea;
+    }
 }
