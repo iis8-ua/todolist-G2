@@ -2,6 +2,7 @@ package madstodolist.service;
 
 import madstodolist.dto.ConfiguracionPomodoroData;
 import madstodolist.model.ConfiguracionPomodoro;
+import madstodolist.model.Usuario;
 import madstodolist.repository.ConfiguracionPomodoroRepository;
 import madstodolist.repository.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +26,28 @@ public class ConfiguracionPomodoroService {
         if (configuracion == null) {
             return new ConfiguracionPomodoroData();
         }
+        return toData(configuracion);
+    }
+
+    @Transactional
+    public ConfiguracionPomodoroData guardarConfiguracion(Long idUsuario, Integer minutosTrabajo,
+            Integer minutosDescanso, Integer minutosDescansoLargo,
+            Integer pomodorosHastaDescansoLargo) {
+        Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
+        if (usuario == null) {
+            throw new ConfiguracionPomodoroServiceException("No existe el usuario " + idUsuario);
+        }
+
+        ConfiguracionPomodoro configuracion = configuracionPomodoroRepository
+                .findByUsuarioId(idUsuario)
+                .orElseGet(() -> new ConfiguracionPomodoro(usuario));
+
+        configuracion.setMinutosTrabajo(minutosTrabajo);
+        configuracion.setMinutosDescanso(minutosDescanso);
+        configuracion.setMinutosDescansoLargo(minutosDescansoLargo);
+        configuracion.setPomodorosHastaDescansoLargo(pomodorosHastaDescansoLargo);
+
+        configuracion = configuracionPomodoroRepository.save(configuracion);
         return toData(configuracion);
     }
 
