@@ -16,7 +16,7 @@
     </div>
 
     <div class="panel concentracion-card"
-         th:attr="data-tarea-id=${tarea.id},data-duracion-minutos=${duracionMinutos},data-tipo=${tarea.duracionMinutos == null ? 'POMODORO' : 'TIEMPO_ESTIMADO'}">
+         th:attr="data-tarea-id=${tarea.id},data-duracion-minutos=${duracionMinutos},data-tipo=${tarea.duracionMinutos == null ? 'POMODORO' : 'TIEMPO_ESTIMADO'},data-minutos-trabajo=${configuracionPomodoro.minutosTrabajo},data-minutos-descanso=${configuracionPomodoro.minutosDescanso},data-minutos-descanso-largo=${configuracionPomodoro.minutosDescansoLargo},data-pomodoros-largo=${configuracionPomodoro.pomodorosHastaDescansoLargo}">
 
         <p class="concentracion-duracion">
             <strong>Duración:</strong>
@@ -32,6 +32,17 @@
             cada <span th:text="${configuracionPomodoro.pomodorosHastaDescansoLargo} + ' pomodoros'">4 pomodoros</span>
         </p>
 
+        <div class="concentracion-modo" id="selectorModo">
+            <label class="concentracion-modo-opcion">
+                <input type="radio" name="modo" value="ESTIMADO" checked/>
+                Tiempo estimado
+            </label>
+            <label class="concentracion-modo-opcion">
+                <input type="radio" name="modo" value="POMODORO"/>
+                Pomodoro
+            </label>
+        </div>
+
         <div class="tarea-widget-meta concentracion-meta">
             <span class="proyecto-tarea" th:if="${tarea.proyecto != null}"
                   th:text="${tarea.proyecto.nombre}">Proyecto</span>
@@ -43,6 +54,12 @@
 
         <div id="temporizador" class="concentracion-tiempo">--:--</div>
         <p id="estadoTemporizador" class="concentracion-estado">Listo para empezar</p>
+
+        <div class="concentracion-ciclo">
+            <span id="faseTemporizador">Trabajo</span>
+            <span id="cicloActual">Ciclo 1</span>
+            <span id="pomodorosCompletados">0 pomodoros completados</span>
+        </div>
 
         <div id="avisoFin" class="alert alert-success concentracion-aviso" style="display:none">
             ¡Tiempo terminado! Pulsa Finalizar para guardar la sesión.
