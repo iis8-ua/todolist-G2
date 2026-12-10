@@ -194,6 +194,9 @@
     </div>
 
     <div class="page-actions">
+        <a class="btn btn-warning" th:href="@{/usuarios/{id}/planificador/reajustar(id=${usuario.id}, fecha=${fecha})}">
+            Reajustar el día
+        </a>
         <a class="btn btn-outline-secondary" th:href="@{/cuenta/pomodoro}">
             <svg class="icono" aria-hidden="true" focusable="false">
                 <use href="#icono-reloj"></use>

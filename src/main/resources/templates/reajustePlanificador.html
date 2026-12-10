@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Reajustar el día')"></head>
+
+<body>
+
+<div th:replace="fragments :: iconos"></div>
+<div th:replace="fragments :: menu"></div>
+
+<div class="container py-4">
+
+    <div class="page-header">
+        <h2>Reajustar el día</h2>
+        <p class="page-subtitle mb-0" th:text="${fechaTexto}">Fecha</p>
+    </div>
+
+    <div class="flash-messages">
+        <div class="alert alert-success alert-dismissible fade show" role="alert"
+             th:if="${!#strings.isEmpty(mensaje)}">
+            <span th:text="${mensaje}"></span>
+            <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="alert alert-info">
+        Revisa la propuesta. Nada cambia hasta que pulses <strong>Confirmar reajuste</strong>.
+    </div>
+
+    <div class="panel table-panel" th:if="${!#lists.isEmpty(propuestas)}">
+        <div class="table-responsive">
+            <table class="table table-striped table-hover mb-0">
+                <thead>
+                <tr>
+                    <th>Hora actual</th>
+                    <th>Tarea</th>
+                    <th>Nueva hora</th>
+                    <th class="col-central">Duración</th>
+                    <th class="col-central">Estado</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="item : ${propuestas}">
+                    <td th:text="${#dates.format(item.fechaOriginal, 'HH:mm')}">11:00</td>
+                    <td>
+                        <span th:replace="fragments :: tituloTarea(tarea=${item.tarea})"></span>
+                    </td>
+                    <td>
+                        <span th:if="${!item.noCabe}"
+                              th:text="${#dates.format(item.nuevaFecha, 'HH:mm')}">12:05</span>
+                        <span th:if="${item.noCabe}" class="badge badge-vencida">No cabe hoy</span>
+                        <span th:if="${item.noCabe}"
+                              th:text="'Mañana ' + ${#dates.format(item.nuevaFecha, 'dd/MM HH:mm')}"></span>
+                    </td>
+                    <td class="col-central" th:text="${item.tarea.duracionTexto}">1 h</td>
+                    <td class="col-central">
+                        <span th:replace="fragments :: badgeEstado(estado=${item.tarea.estado})"></span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <p th:if="${#lists.isEmpty(propuestas)}" class="empty-state">
+        No hay tareas pendientes para reajustar.
+    </p>
+
+    <form method="post" th:action="@{/usuarios/{id}/planificador/reajustar(id=${usuario.id})}"
+          class="page-actions">
+        <input type="hidden" name="fecha" th:value="${fecha}"/>
+        <button type="submit" class="btn btn-primary" th:disabled="${#lists.isEmpty(propuestas)}">
+            Confirmar reajuste
+        </button>
+        <a class="btn btn-link" th:href="@{/usuarios/{id}/planificador(id=${usuario.id}, fecha=${fecha})}">
+            Cancelar
+        </a>
+    </form>
+
+</div>
+
+<div th:replace="fragments::javascript"></div>
+
+</body>
+</html>

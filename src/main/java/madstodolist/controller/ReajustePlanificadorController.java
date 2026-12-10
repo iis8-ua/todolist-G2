@@ -1,0 +1,92 @@
+package madstodolist.controller;
+
+import madstodolist.authentication.ManagerUserSession;
+import madstodolist.controller.exception.UsuarioNoLogeadoException;
+import madstodolist.dto.PropuestaReajuste;
+import madstodolist.dto.UsuarioData;
+import madstodolist.service.ReajustePlanificadorService;
+import madstodolist.service.UsuarioService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import javax.servlet.http.HttpSession;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.List;
+import java.util.Locale;
+
+@Controller
+public class ReajustePlanificadorController {
+
+    @Autowired
+    private ReajustePlanificadorService reajustePlanificadorService;
+
+    @Autowired
+    private UsuarioService usuarioService;
+
+    @Autowired
+    private ManagerUserSession managerUserSession;
+
+    private void comprobarUsuarioLogeado(Long idUsuario) {
+        Long idUsuarioLogeado = managerUserSession.usuarioLogeado();
+        if (!idUsuario.equals(idUsuarioLogeado)) {
+            throw new UsuarioNoLogeadoException();
+        }
+    }
+
+    private LocalDate parseFecha(String fechaParam) {
+        try {
+            return (fechaParam == null || fechaParam.isEmpty())
+                    ? LocalDate.now()
+                    : LocalDate.parse(fechaParam);
+        } catch (DateTimeParseException e) {
+            return LocalDate.now();
+        }
+    }
+
+    private String fechaTexto(LocalDate fecha) {
+        DateTimeFormatter formato = DateTimeFormatter.ofPattern(
+                "EEEE, d 'de' MMMM 'de' yyyy", new Locale("es", "ES"));
+        String texto = formato.format(fecha);
+        return Character.toUpperCase(texto.charAt(0)) + texto.substring(1);
+    }
+
+    @GetMapping("/usuarios/{id}/planificador/reajustar")
+    public String verReajuste(@PathVariable(value = "id") Long idUsuario,
+            @RequestParam(value = "fecha", required = false) String fechaParam,
+            Model model, HttpSession session) {
+        comprobarUsuarioLogeado(idUsuario);
+
+        LocalDate fecha = parseFecha(fechaParam);
+        List<PropuestaReajuste> propuestas = reajustePlanificadorService.calcularReajuste(
+                idUsuario, fecha, LocalDateTime.now());
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("usuarioLogueado", usuario);
+        model.addAttribute("fecha", fecha);
+        model.addAttribute("fechaTexto", fechaTexto(fecha));
+        model.addAttribute("propuestas", propuestas);
+        return "reajustePlanificador";
+    }
+
+    @PostMapping("/usuarios/{id}/planificador/reajustar")
+    public String aplicarReajuste(@PathVariable(value = "id") Long idUsuario,
+            @RequestParam(value = "fecha", required = false) String fechaParam,
+            RedirectAttributes flash, HttpSession session) {
+        comprobarUsuarioLogeado(idUsuario);
+
+        LocalDate fecha = parseFecha(fechaParam);
+        reajustePlanificadorService.aplicarReajuste(idUsuario, fecha, LocalDateTime.now());
+        flash.addFlashAttribute("mensaje", "Día reajustado correctamente");
+        return "redirect:/usuarios/" + idUsuario + "/planificador?fecha=" + fecha;
+    }
+}
