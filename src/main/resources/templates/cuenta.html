@@ -61,6 +61,12 @@
             </svg>
             Cambiar contraseña
         </a>
+        <a th:href="@{/cuenta/pomodoro}" class="btn btn-secondary">
+            <svg class="icono" aria-hidden="true" focusable="false">
+                <use href="#icono-reloj"></use>
+            </svg>
+            Configuración Pomodoro
+        </a>
         <a th:href="@{/usuarios/{id}/tareas(id=${usuarioLogueado.id})}" class="btn btn-primary">
             <svg class="icono" aria-hidden="true" focusable="false">
                 <use href="#icono-volver"></use>
