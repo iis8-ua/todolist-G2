@@ -51,3 +51,20 @@ docker run -d --name postgres-test -p 5433:5432 \
 ## Listar contenedores
 
 docker ps
+
+## Servicio de correo
+export APP_MAIL_ENABLED=true
+export APP_BASE_URL=http://localhost:8080
+export MAIL_HOST=smtp.gmail.com
+export MAIL_PORT=587
+export MAIL_USERNAME=todolistg2@gmail.com
+export MAIL_PASSWORD='wwzz zoze sefu kahr'
+export MAIL_FROM=todolistg2@gmail.com
+export MAIL_SMTP_AUTH=true
+export MAIL_SMTP_STARTTLS=true
+
+## Servicio de inicio de sesion externo
+export GOOGLE_CLIENT_ID='623907207807-bkjgqp85e1jhtvp5koicbtjrm5aji5qq.apps.googleusercontent.com'
+export GOOGLE_CLIENT_SECRET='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'
+export GITHUB_CLIENT_ID='Ov23lipaXisQVm7glTJQ'
+export GITHUB_CLIENT_SECRET='08639dc7fcde653edc48c7a669812141be01ca94'

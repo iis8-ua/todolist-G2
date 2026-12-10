@@ -6,4 +6,5 @@ DELETE FROM sesiones_trabajo;
 DELETE FROM tareas;
 DELETE FROM proyectos;
 DELETE FROM equipos;
+DELETE FROM cuentas_externas;
 DELETE FROM usuarios;

@@ -1567,3 +1567,51 @@ select.form-control {
     padding-left: 0;
     margin-bottom: 0.75rem;
 }
+
+/* OAuth minimal buttons */
+.oauth-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 20px 0 14px;
+    color: #8a8f98;
+    font-size: 13px;
+}
+.oauth-divider::before,
+.oauth-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: #e5e7eb;
+}
+.oauth-actions-minimal {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.oauth-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border: 1px solid #d9dde3;
+    border-radius: 10px;
+    background: #fff;
+    color: #333;
+    font-size: 14px;
+    min-width: 120px;
+    justify-content: center;
+    box-shadow: none;
+}
+.oauth-btn:hover {
+    background: #f8f9fb;
+    border-color: #cfd5dd;
+    color: #111;
+    text-decoration: none;
+}
+.oauth-icon {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+}

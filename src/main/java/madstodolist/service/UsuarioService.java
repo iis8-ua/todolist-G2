@@ -70,7 +70,7 @@ public class UsuarioService {
         Optional<Usuario> usuario = usuarioRepository.findByEmail(eMail);
         if (!usuario.isPresent()) {
             return LoginStatus.USER_NOT_FOUND;
-        } else if (!usuario.get().getPassword().equals(password)) {
+        } else if (usuario.get().getPassword() == null || !usuario.get().getPassword().equals(password)) {
             return LoginStatus.ERROR_PASSWORD;
         } else if (usuario.get().isBloqueado()) {
             return LoginStatus.USER_BLOCKED;
