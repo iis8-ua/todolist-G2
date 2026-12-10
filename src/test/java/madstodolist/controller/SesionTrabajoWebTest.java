@@ -231,7 +231,7 @@ public class SesionTrabajoWebTest {
                 .andExpect(model().attribute("duracionMinutos", 25))
                 .andExpect(content().string(allOf(
                         containsString("25 min"),
-                        containsString("por defecto")
+                        containsString("según tu configuración")
                 )));
     }
 

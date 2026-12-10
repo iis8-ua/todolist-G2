@@ -1568,6 +1568,12 @@ select.form-control {
     margin-bottom: 0.75rem;
 }
 
+.concentracion-pomodoro {
+    margin-bottom: 0.75rem;
+    color: var(--color-texto-suave);
+    font-size: 0.9rem;
+}
+
 /* OAuth minimal buttons */
 .oauth-divider {
     display: flex;

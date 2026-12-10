@@ -16,12 +16,20 @@
     </div>
 
     <div class="panel concentracion-card"
-         th:attr="data-tarea-id=${tarea.id},data-duracion-minutos=${duracionMinutos}">
+         th:attr="data-tarea-id=${tarea.id},data-duracion-minutos=${duracionMinutos},data-tipo=${tarea.duracionMinutos == null ? 'POMODORO' : 'TIEMPO_ESTIMADO'}">
 
         <p class="concentracion-duracion">
             <strong>Duración:</strong>
             <span th:text="${duracionTexto}">25 min</span>
-            <span th:if="${duracionPorDefecto}">(25 min por defecto)</span>
+            <span th:if="${duracionPorDefecto}">(según tu configuración de Pomodoro)</span>
+        </p>
+
+        <p class="concentracion-pomodoro">
+            Pomodoro:
+            <span th:text="${configuracionPomodoro.minutosTrabajo} + ' min trabajo'">25 min trabajo</span> ·
+            <span th:text="${configuracionPomodoro.minutosDescanso} + ' min descanso'">5 min descanso</span> ·
+            <span th:text="${configuracionPomodoro.minutosDescansoLargo} + ' min descanso largo'">15 min descanso largo</span>
+            cada <span th:text="${configuracionPomodoro.pomodorosHastaDescansoLargo} + ' pomodoros'">4 pomodoros</span>
         </p>
 
         <div class="tarea-widget-meta concentracion-meta">
@@ -59,6 +67,7 @@
         var tarjeta = document.querySelector('.concentracion-card');
         var tareaId = tarjeta.getAttribute('data-tarea-id');
         var duracionMinutos = parseInt(tarjeta.getAttribute('data-duracion-minutos'), 10) || 25;
+        var tipoSesion = tarjeta.getAttribute('data-tipo') || 'TIEMPO_ESTIMADO';
         var clave = 'concentracion_tarea_' + tareaId;
         var parametros = new URLSearchParams(window.location.search);
         if (parametros.get('nueva') === '1') {
@@ -249,7 +258,7 @@
             var cuerpo = new URLSearchParams();
             cuerpo.append('inicio', inicio);
             cuerpo.append('fin', fin);
-            cuerpo.append('tipo', 'TIEMPO_ESTIMADO');
+            cuerpo.append('tipo', tipoSesion);
             cuerpo.append('duracionMinutos', String(minutos));
             cuerpo.append('finalizar', 'true');
 

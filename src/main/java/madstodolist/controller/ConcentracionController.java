@@ -3,8 +3,10 @@ package madstodolist.controller;
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
+import madstodolist.dto.ConfiguracionPomodoroData;
 import madstodolist.dto.TareaData;
 import madstodolist.model.Estado;
+import madstodolist.service.ConfiguracionPomodoroService;
 import madstodolist.service.TareaService;
 import madstodolist.service.TiempoFormatter;
 import madstodolist.service.UsuarioService;
@@ -28,6 +30,9 @@ public class ConcentracionController {
     private UsuarioService usuarioService;
 
     @Autowired
+    private ConfiguracionPomodoroService configuracionPomodoroService;
+
+    @Autowired
     private ManagerUserSession managerUserSession;
 
     @GetMapping("/tareas/{id}/concentracion")
@@ -45,10 +50,15 @@ public class ConcentracionController {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "La tarea ya está terminada");
         }
 
-        int duracionMinutos = tarea.getDuracionMinutos() != null ? tarea.getDuracionMinutos() : 25;
+        ConfiguracionPomodoroData configuracionPomodoro =
+                configuracionPomodoroService.obtenerConfiguracion(idUsuario);
+        int duracionMinutos = tarea.getDuracionMinutos() != null
+                ? tarea.getDuracionMinutos()
+                : configuracionPomodoro.getMinutosTrabajo();
 
         model.addAttribute("tarea", tarea);
         model.addAttribute("usuarioLogueado", usuarioService.findById(tarea.getUsuarioId()));
+        model.addAttribute("configuracionPomodoro", configuracionPomodoro);
         model.addAttribute("duracionMinutos", duracionMinutos);
         model.addAttribute("duracionPorDefecto", tarea.getDuracionMinutos() == null);
         model.addAttribute("duracionTexto", TiempoFormatter.formatearMinutos(duracionMinutos));
