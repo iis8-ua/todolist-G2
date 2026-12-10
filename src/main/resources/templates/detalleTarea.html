@@ -37,6 +37,11 @@
 
     <div class="panel info-card">
         <dl class="row info-list mb-0">
+            <dt class="col-sm-4">Categoría</dt>
+            <dd class="col-sm-8">
+                <span th:replace="fragments :: badgeCategoria(tarea=${tarea})"></span>
+            </dd>
+
             <dt class="col-sm-4">Prioridad</dt>
             <dd class="col-sm-8" th:text="${tarea.prioridad != null ? tarea.prioridad : 'Sin prioridad'}"></dd>
 

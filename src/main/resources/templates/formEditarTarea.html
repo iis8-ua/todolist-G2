@@ -44,6 +44,16 @@
             </div>
 
             <div class="form-group">
+                <label for="categoriaId">Categoría:</label>
+                <select class="form-control" name="categoriaId" id="categoriaId" th:field="*{categoriaId}">
+                    <option value="">Sin categoría</option>
+                    <option th:each="cat : ${categorias}" th:value="${cat.id}" th:text="${cat.nombre}"></option>
+                </select>
+                <small class="form-text text-muted">
+                    <a th:href="@{/usuarios/{id}/categorias(id=${tarea.usuarioId})}">Gestionar categorías</a>
+                </small>
+            </div>
+            <div class="form-group">
                 <label for="color">Color:</label>
                 <select class="form-control" name="color" id="color" th:field="*{color}">
                     <option th:replace="fragments :: opcionesColor"></option>

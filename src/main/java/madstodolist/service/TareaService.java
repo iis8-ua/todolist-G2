@@ -1,10 +1,12 @@
 package madstodolist.service;
 
+import madstodolist.model.Categoria;
 import madstodolist.model.ColorTarea;
 import madstodolist.model.Estado;
 import madstodolist.model.Prioridad;
 import madstodolist.model.Tarea;
 import madstodolist.model.TipoHistorial;
+import madstodolist.repository.CategoriaRepository;
 import madstodolist.repository.TareaRepository;
 import madstodolist.model.Usuario;
 import madstodolist.repository.UsuarioRepository;
@@ -37,6 +39,8 @@ public class TareaService {
     @Autowired
     private TareaRepository tareaRepository;
     @Autowired
+    private CategoriaRepository categoriaRepository;
+    @Autowired
     private ModelMapper modelMapper;
     @Autowired
     private HistorialService historialService;
@@ -61,6 +65,12 @@ public class TareaService {
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea, ColorTarea color, Date fechaLimite,
             Integer duracionMinutos) {
+        return nuevaTareaUsuario(idUsuario, tituloTarea, color, fechaLimite, duracionMinutos, null);
+    }
+
+    @Transactional
+    public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea, ColorTarea color, Date fechaLimite,
+            Integer duracionMinutos, Long categoriaId) {
         logger.debug("Añadiendo tarea " + tituloTarea + " al usuario " + idUsuario);
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
         if (usuario == null) {
@@ -70,6 +80,7 @@ public class TareaService {
         tarea.setColor(color);
         tarea.setFechaLimite(fechaLimite);
         tarea.setDuracionMinutos(duracionMinutos);
+        tarea.setCategoria(obtenerCategoriaDeUsuario(categoriaId, idUsuario));
         tareaRepository.save(tarea);
         historialService.registrar(tarea, TipoHistorial.CREACION, "Tarea creada");
         return toData(tarea);
@@ -98,6 +109,11 @@ public class TareaService {
 
     @Transactional(readOnly = true)
     public List<TareaData> allTareasUsuarioFiltradas(Long idUsuario, Estado estado, String prioridad, String orden) {
+        return allTareasUsuarioFiltradas(idUsuario, estado, prioridad, orden, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TareaData> allTareasUsuarioFiltradas(Long idUsuario, Estado estado, String prioridad, String orden, Long categoriaId) {
         List<TareaData> tareas = allTareasUsuario(idUsuario).stream()
                 .filter(tarea -> !tarea.isArchivada())
                 .collect(Collectors.toList());
@@ -112,6 +128,14 @@ public class TareaService {
             } else {
                 Prioridad p = Prioridad.valueOf(prioridad);
                 tareas = tareas.stream().filter(t -> t.getPrioridad() == p).collect(Collectors.toList());
+            }
+        }
+
+        if (categoriaId != null) {
+            if (categoriaId == -1L) {
+                tareas = tareas.stream().filter(t -> t.getCategoriaId() == null).collect(Collectors.toList());
+            } else {
+                tareas = tareas.stream().filter(t -> Objects.equals(t.getCategoriaId(), categoriaId)).collect(Collectors.toList());
             }
         }
 
@@ -198,6 +222,15 @@ public class TareaService {
     public TareaData modificaTarea(Long idTarea, String nuevoTitulo, Prioridad nuevaPrioridad, Estado nuevoEstado,
             ColorTarea nuevoColor, Date fechaLimite, boolean actualizarFechaLimite,
             Integer duracionMinutos, boolean actualizarDuracion) {
+        return modificaTarea(idTarea, nuevoTitulo, nuevaPrioridad, nuevoEstado, nuevoColor,
+                fechaLimite, actualizarFechaLimite, duracionMinutos, actualizarDuracion, null, false);
+    }
+
+    @Transactional
+    public TareaData modificaTarea(Long idTarea, String nuevoTitulo, Prioridad nuevaPrioridad, Estado nuevoEstado,
+            ColorTarea nuevoColor, Date fechaLimite, boolean actualizarFechaLimite,
+            Integer duracionMinutos, boolean actualizarDuracion,
+            Long categoriaId, boolean actualizarCategoria) {
         logger.debug("Modificando tarea " + idTarea + " - " + nuevoTitulo);
         Tarea tarea = findTareaOrThrow(idTarea);
         boolean cambio = false;
@@ -242,6 +275,16 @@ public class TareaService {
                     "Duración: " + valorDuracion(tarea.getDuracionMinutos()) + " → " + valorDuracion(duracionMinutos));
             tarea.setDuracionMinutos(duracionMinutos);
             cambio = true;
+        }
+
+        if (actualizarCategoria) {
+            Categoria nuevaCategoria = obtenerCategoriaDeUsuario(categoriaId, tarea.getUsuario().getId());
+            Long actualId = tarea.getCategoria() != null ? tarea.getCategoria().getId() : null;
+            Long nuevaId = nuevaCategoria != null ? nuevaCategoria.getId() : null;
+            if (!Objects.equals(actualId, nuevaId)) {
+                tarea.setCategoria(nuevaCategoria);
+                cambio = true;
+            }
         }
 
         if (cambio) {
@@ -444,6 +487,20 @@ public class TareaService {
         return horas + " h " + resto + " min";
     }
 
+    private Categoria obtenerCategoriaDeUsuario(Long categoriaId, Long idUsuario) {
+        if (categoriaId == null) {
+            return null;
+        }
+        Categoria categoria = categoriaRepository.findById(categoriaId).orElse(null);
+        if (categoria == null) {
+            throw new TareaServiceException("La categoría seleccionada no existe");
+        }
+        if (categoria.getUsuario() == null || !Objects.equals(categoria.getUsuario().getId(), idUsuario)) {
+            throw new TareaServiceException("No tienes permiso para usar esa categoría");
+        }
+        return categoria;
+    }
+
     private String nombreVisible(Usuario usuario) {
         if (usuario == null) {
             return "Usuario";
@@ -459,6 +516,15 @@ public class TareaService {
         if (tarea.getAsignadaPor() != null) {
             data.setAsignadaPorId(tarea.getAsignadaPor().getId());
             data.setAsignadaPorNombre(nombreVisible(tarea.getAsignadaPor()));
+        }
+        if (tarea.getCategoria() != null) {
+            data.setCategoriaId(tarea.getCategoria().getId());
+            data.setCategoriaNombre(tarea.getCategoria().getNombre());
+            data.setCategoriaColor(tarea.getCategoria().getColor());
+        } else {
+            data.setCategoriaId(null);
+            data.setCategoriaNombre(null);
+            data.setCategoriaColor(null);
         }
         if (tarea.getFechaLimite() != null) {
             data.setFechaLimite(new Date(tarea.getFechaLimite().getTime()));

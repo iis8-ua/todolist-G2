@@ -68,6 +68,18 @@
 
         <span>-</span>
 
+        <label for="filtroCategoria">Categoría</label>
+        <select id="filtroCategoria" name="categoriaId" class="form-control form-control-sm" style="width:auto">
+            <option value="" th:selected="${categoriaSeleccionada == null}">Todas</option>
+            <option value="-1" th:selected="${categoriaSeleccionada != null and categoriaSeleccionada == -1}">Sin categoría</option>
+            <option th:each="cat : ${categorias}"
+                    th:value="${cat.id}"
+                    th:text="${cat.nombre}"
+                    th:selected="${categoriaSeleccionada != null and categoriaSeleccionada == cat.id}"></option>
+        </select>
+
+        <span>-</span>
+
         <label for="filtroOrden">Ordenar</label>
         <select id="filtroOrden" name="orden" class="form-control form-control-sm" style="width:auto">
             <option value="" th:selected="${ordenSeleccionado == null or ordenSeleccionado == ''}">Por defecto</option>
