@@ -8,6 +8,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
 @Sql(scripts = "/clean-db.sql")
@@ -55,5 +56,25 @@ public class ConfiguracionPomodoroServiceTest {
         assertThat(recargada.getMinutosDescanso()).isEqualTo(10);
         assertThat(recargada.getMinutosDescansoLargo()).isEqualTo(20);
         assertThat(recargada.getPomodorosHastaDescansoLargo()).isEqualTo(3);
+    }
+
+    @Test
+    public void guardarConfiguracionRechazaValoresNoRazonables() {
+        Long usuarioId = addUsuarioBD();
+
+        assertThatThrownBy(() -> configuracionPomodoroService.guardarConfiguracion(usuarioId, 0, 5, 15, 4))
+                .isInstanceOf(ConfiguracionPomodoroServiceException.class);
+        assertThatThrownBy(() -> configuracionPomodoroService.guardarConfiguracion(usuarioId, 121, 5, 15, 4))
+                .isInstanceOf(ConfiguracionPomodoroServiceException.class);
+        assertThatThrownBy(() -> configuracionPomodoroService.guardarConfiguracion(usuarioId, 25, 0, 15, 4))
+                .isInstanceOf(ConfiguracionPomodoroServiceException.class);
+        assertThatThrownBy(() -> configuracionPomodoroService.guardarConfiguracion(usuarioId, 25, 61, 15, 4))
+                .isInstanceOf(ConfiguracionPomodoroServiceException.class);
+        assertThatThrownBy(() -> configuracionPomodoroService.guardarConfiguracion(usuarioId, 25, 5, 121, 4))
+                .isInstanceOf(ConfiguracionPomodoroServiceException.class);
+        assertThatThrownBy(() -> configuracionPomodoroService.guardarConfiguracion(usuarioId, 25, 5, 15, 0))
+                .isInstanceOf(ConfiguracionPomodoroServiceException.class);
+        assertThatThrownBy(() -> configuracionPomodoroService.guardarConfiguracion(usuarioId, 25, 5, 15, 13))
+                .isInstanceOf(ConfiguracionPomodoroServiceException.class);
     }
 }
