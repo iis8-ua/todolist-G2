@@ -5,6 +5,7 @@ import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.Estado;
 import madstodolist.model.TipoSesion;
+import madstodolist.service.ConfiguracionPomodoroService;
 import madstodolist.service.SesionTrabajoService;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
@@ -51,6 +52,9 @@ public class SesionTrabajoWebTest {
 
     @Autowired
     private SesionTrabajoService sesionTrabajoService;
+
+    @Autowired
+    private ConfiguracionPomodoroService configuracionPomodoroService;
 
     @MockBean
     private ManagerUserSession managerUserSession;
@@ -375,5 +379,24 @@ public class SesionTrabajoWebTest {
 
         assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo(Estado.DONE);
         assertThat(sesionTrabajoService.tiempoRealTarea(tareaId)).isEqualTo(1);
+    }
+
+    @Test
+    public void concentracionUsaMinutosDeTrabajoDeLaConfiguracion() throws Exception {
+        Map<String, Long> ids = addUsuarioTareaBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        configuracionPomodoroService.guardarConfiguracion(usuarioId, 40, 8, 20, 3);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/tareas/" + tareaId + "/concentracion"))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("duracionMinutos", 40))
+                .andExpect(content().string(allOf(
+                        containsString("40 min"),
+                        containsString("8 min"),
+                        containsString("20 min"),
+                        containsString("3 pomodoros")
+                )));
     }
 }
