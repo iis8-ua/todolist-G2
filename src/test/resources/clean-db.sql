@@ -3,6 +3,7 @@ DELETE FROM equipo_usuario;
 DELETE FROM comentarios;
 DELETE FROM historial;
 DELETE FROM sesiones_trabajo;
+DELETE FROM configuraciones_pomodoro;
 DELETE FROM tareas;
 DELETE FROM proyectos;
 DELETE FROM equipos;
