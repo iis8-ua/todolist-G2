@@ -67,8 +67,8 @@ public class SesionTrabajoController {
                     && tiempoReal > tarea.getDuracionMinutos()) {
                 int exceso = tiempoReal - tarea.getDuracionMinutos();
                 flash.addFlashAttribute("avisoReajuste",
-                        "Te has pasado " + exceso
-                                + " minutos. ¿Quieres reajustar las tareas siguientes?");
+                        "Has dedicado " + exceso
+                                + " minutos más de lo estimado. ¿Reajustar las tareas siguientes?");
                 LocalDate fechaReajuste = tarea.getFechaPlanificada() != null
                         ? tarea.getFechaPlanificada().toInstant()
                                 .atZone(ZoneId.systemDefault()).toLocalDate()

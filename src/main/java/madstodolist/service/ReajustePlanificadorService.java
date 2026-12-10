@@ -1,12 +1,14 @@
 package madstodolist.service;
 
 import madstodolist.dto.PropuestaReajuste;
+import madstodolist.dto.ResumenRetraso;
 import madstodolist.dto.TareaData;
 import madstodolist.model.Estado;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -68,6 +70,36 @@ public class ReajustePlanificadorService {
         }
 
         return propuestas;
+    }
+
+    @Transactional(readOnly = true)
+    public ResumenRetraso calcularRetraso(Long idUsuario, LocalDate dia, LocalDateTime ahora) {
+        LocalDateTime momento = ahora != null ? ahora : LocalDateTime.now();
+        LocalDateTime ultimaFin = null;
+        int tareasVencidas = 0;
+
+        for (TareaData tarea : tareaService.tareasPlanificadasDia(idUsuario, dia)) {
+            if (tarea.getEstado() == Estado.DONE || tarea.isArchivada()
+                    || tarea.getFechaPlanificada() == null) {
+                continue;
+            }
+            int duracion = tarea.getDuracionMinutos() != null
+                    ? tarea.getDuracionMinutos()
+                    : DURACION_POR_DEFECTO;
+            LocalDateTime fin = toLocalDateTime(tarea.getFechaPlanificada()).plusMinutes(duracion);
+            if (fin.isBefore(momento)) {
+                tareasVencidas++;
+                if (ultimaFin == null || fin.isAfter(ultimaFin)) {
+                    ultimaFin = fin;
+                }
+            }
+        }
+
+        if (ultimaFin == null) {
+            return new ResumenRetraso(0, 0);
+        }
+        int minutos = (int) Math.max(0, Duration.between(ultimaFin, momento).toMinutes());
+        return new ResumenRetraso(minutos, tareasVencidas);
     }
 
     @Transactional

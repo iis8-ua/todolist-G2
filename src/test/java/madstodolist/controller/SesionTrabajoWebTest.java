@@ -465,7 +465,7 @@ public class SesionTrabajoWebTest {
         this.mockMvc.perform(get("/tareas/" + tareaId).session(session))
                 .andExpect(status().isOk())
                 .andExpect(content().string(allOf(
-                        containsString("Te has pasado 10 minutos"),
+                        containsString("Has dedicado 10 minutos más"),
                         containsString("Reajustar el día")
                 )));
     }

@@ -5,12 +5,14 @@ import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.dto.ProyectoData;
 import madstodolist.dto.ResumenPlanificador;
+import madstodolist.dto.ResumenRetraso;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.TareaPlanificadaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.ColorTarea;
 import madstodolist.model.Estado;
 import madstodolist.service.ProyectoService;
+import madstodolist.service.ReajustePlanificadorService;
 import madstodolist.service.SesionTrabajoService;
 import madstodolist.service.TareaService;
 import madstodolist.service.TareaServiceException;
@@ -28,6 +30,7 @@ import java.beans.PropertyEditorSupport;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.YearMonth;
 import java.time.ZoneId;
@@ -59,6 +62,9 @@ public class TareaController {
 
     @Autowired
     SesionTrabajoService sesionTrabajoService;
+
+    @Autowired
+    ReajustePlanificadorService reajustePlanificadorService;
 
     @Autowired
     ManagerUserSession managerUserSession;
@@ -192,6 +198,11 @@ public class TareaController {
         List<TareaData> tareas = tareaService.tareasPlanificadasDia(idUsuario, fecha);
         ResumenPlanificador resumen = tareaService.resumenPlanificador(idUsuario, fecha);
         int tiempoRealDia = sesionTrabajoService.tiempoRealDia(idUsuario, fecha);
+        ResumenRetraso retraso = new ResumenRetraso(0, 0);
+        if (fecha.equals(LocalDate.now())) {
+            retraso = reajustePlanificadorService.calcularRetraso(
+                    idUsuario, fecha, LocalDateTime.now());
+        }
         List<TareaPlanificadaData> desgloseTareas = tareas.stream()
                 .map(tarea -> new TareaPlanificadaData(tarea,
                         sesionTrabajoService.tiempoRealTarea(tarea.getId())))
@@ -219,6 +230,7 @@ public class TareaController {
         model.addAttribute("tareasDisponibles", tareasDisponibles);
         model.addAttribute("tiempoRealDia", tiempoRealDia);
         model.addAttribute("tiempoRealDiaTexto", TiempoFormatter.formatearMinutos(tiempoRealDia));
+        model.addAttribute("retraso", retraso);
         return "planificador";
     }
 

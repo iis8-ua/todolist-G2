@@ -56,6 +56,15 @@
 
     <h3 class="planificador-titulo" th:text="${fechaTexto}">Fecha</h3>
 
+    <div class="alert alert-warning" th:if="${retraso.hayRetraso}">
+        <strong>Vas <span th:text="${retraso.minutosRetraso}">15</span> minutos tarde.</strong>
+        Tienes <span th:text="${retraso.tareasVencidas}">2</span> tareas pendientes que ya deberían haber terminado.
+        <a class="alert-link"
+           th:href="@{/usuarios/{id}/planificador/reajustar(id=${usuario.id}, fecha=${fecha})}">
+            Reajustar las tareas siguientes
+        </a>
+    </div>
+
     <div class="planificador-resumen panel">
         <div class="planificador-resumen-datos">
             <span><strong>Planificado:</strong> <span th:text="${resumen.minutosPlanificados} + ' min'">0 min</span></span>
