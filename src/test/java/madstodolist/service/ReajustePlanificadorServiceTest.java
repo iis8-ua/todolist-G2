@@ -85,4 +85,25 @@ public class ReajustePlanificadorServiceTest {
         assertThat(toLocalDateTime(propuestas.get(3).getNuevaFecha()))
                 .isEqualTo(LocalDateTime.of(2026, 12, 10, 14, 15));
     }
+
+    @Test
+    public void aplicarReajusteGuardaNuevasHorasYManana() {
+        Long usuarioId = addUsuarioBD();
+        TareaData t1 = nuevaTareaPlanificada(usuarioId, "T1", 60, 11, 0);
+        TareaData t2 = nuevaTareaPlanificada(usuarioId, "T2", 60, 13, 0);
+        TareaData t3 = nuevaTareaPlanificada(usuarioId, "T3", 600, 14, 0);
+        TareaData t4 = nuevaTareaPlanificada(usuarioId, "T4", 30, 15, 0);
+
+        reajustePlanificadorService.aplicarReajuste(
+                usuarioId, LocalDate.of(2026, 12, 10), LocalDateTime.of(2026, 12, 10, 12, 0));
+
+        assertThat(toLocalDateTime(tareaService.findById(t1.getId()).getFechaPlanificada()))
+                .isEqualTo(LocalDateTime.of(2026, 12, 10, 12, 5));
+        assertThat(toLocalDateTime(tareaService.findById(t2.getId()).getFechaPlanificada()))
+                .isEqualTo(LocalDateTime.of(2026, 12, 10, 13, 10));
+        assertThat(toLocalDateTime(tareaService.findById(t3.getId()).getFechaPlanificada()))
+                .isEqualTo(LocalDateTime.of(2026, 12, 11, 14, 0));
+        assertThat(toLocalDateTime(tareaService.findById(t4.getId()).getFechaPlanificada()))
+                .isEqualTo(LocalDateTime.of(2026, 12, 10, 14, 15));
+    }
 }
