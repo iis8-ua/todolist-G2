@@ -7,7 +7,9 @@ import madstodolist.dto.UsuarioData;
 import madstodolist.model.ColorTarea;
 import madstodolist.model.Estado;
 import madstodolist.model.Prioridad;
+import madstodolist.model.TipoSesion;
 import madstodolist.service.ProyectoService;
+import madstodolist.service.SesionTrabajoService;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
 import org.junit.jupiter.api.Test;
@@ -42,6 +44,9 @@ public class TareaWebTest {
     // Declaramos los servicios como Autowired
     @Autowired
     private TareaService tareaService;
+
+    @Autowired
+    private SesionTrabajoService sesionTrabajoService;
 
     @Autowired
     private UsuarioService usuarioService;
@@ -1114,7 +1119,7 @@ public class TareaWebTest {
     }
 
     @Test
-    public void formNuevaTareaMuestraSelectorDuracion() throws Exception {
+    public void formNuevaTareaMuestraDuracionLibre() throws Exception {
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
@@ -1123,13 +1128,10 @@ public class TareaWebTest {
                 .andExpect(view().name("formNuevaTarea"))
                 .andExpect(content().string(allOf(
                         containsString("name=\"duracionMinutos\""),
-                        containsString("Sin duración"),
-                        containsString("value=\"30\""),
-                        containsString("value=\"60\""),
-                        containsString("value=\"90\""),
-                        containsString("value=\"120\""),
-                        containsString("value=\"180\""),
-                        containsString("value=\"240\""))));
+                        containsString("type=\"number\""),
+                        containsString("min=\"1\""),
+                        containsString("max=\"1440\""),
+                        containsString("Sin duración"))));
     }
 
     @Test
@@ -1345,5 +1347,43 @@ public class TareaWebTest {
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/planificador")
                         .param("fecha", "2026-12-09"))
                 .andExpect(content().string(containsString("Lavar coche")));
+    }
+
+    @Test
+    public void planificadorMuestraDesglosePorTareaYProgresoEnMinutos() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.modificaTarea(tareaId, "Lavar coche", null, null, null, null, false, 60, true);
+        tareaService.planificarTarea(tareaId, fechaHora(2026, 12, 10, 9, 0));
+        sesionTrabajoService.registrarSesion(tareaId, usuarioId,
+                fechaHora(2026, 12, 10, 9, 0), fechaHora(2026, 12, 10, 9, 30),
+                TipoSesion.POMODORO, 30);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/planificador")
+                        .param("fecha", "2026-12-10"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Desglose por tarea"),
+                        containsString("Progreso"),
+                        containsString("Lavar coche"),
+                        containsString("60 min"),
+                        containsString("30 min")
+                )));
+    }
+
+    @Test
+    public void formularioNuevaTareaPermiteDuracionLibreEnMinutos() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas/nueva"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("id=\"duracionMinutos\""),
+                        containsString("type=\"number\"")
+                )));
     }
 }

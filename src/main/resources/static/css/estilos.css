@@ -1512,8 +1512,21 @@ select.form-control {
 .planificador-fecha,
 .planificador-resumen,
 .planificador-dia-panel,
-.planificador-form-panel {
+.planificador-form-panel,
+.planificador-desglose-panel {
     border-radius: 1rem;
+}
+
+.planificador-desglose-panel {
+    padding: 1.5rem;
+    margin-top: 1.5rem;
+}
+
+.planificador-progreso-texto {
+    margin: 0.5rem 0 0;
+    color: var(--color-texto-suave);
+    font-size: 0.9rem;
+    text-align: center;
 }
 
 .planificador-dia-panel {
