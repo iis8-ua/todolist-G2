@@ -54,11 +54,11 @@ public class ReajustePlanificadorWebTest {
         usuario.setPassword("123");
         Long usuarioId = usuarioService.registrar(usuario).getId();
 
-        TareaData tarea1 = tareaService.nuevaTareaUsuario(usuarioId, "T1", null, null, 60);
+        TareaData tarea1 = tareaService.nuevaTareaUsuario(usuarioId, "T1", null, null, 120);
         tareaService.planificarTarea(tarea1.getId(), fechaHora(2026, 12, 11, 9, 0));
 
         TareaData tarea2 = tareaService.nuevaTareaUsuario(usuarioId, "T2", null, null, 60);
-        tareaService.planificarTarea(tarea2.getId(), fechaHora(2026, 12, 11, 13, 0));
+        tareaService.planificarTarea(tarea2.getId(), fechaHora(2026, 12, 11, 10, 0));
 
         Map<String, Long> ids = new HashMap<>();
         ids.put("usuarioId", usuarioId);
@@ -87,6 +87,7 @@ public class ReajustePlanificadorWebTest {
                 .andExpect(model().attributeExists("propuestas"))
                 .andExpect(content().string(allOf(
                         containsString("Reajustar el día"),
+                        containsString("Hora original"),
                         containsString("Confirmar reajuste"),
                         containsString("T1")
                 )));
@@ -100,6 +101,7 @@ public class ReajustePlanificadorWebTest {
         Map<String, Long> ids = addUsuarioTareasBD();
         Long usuarioId = ids.get("usuarioId");
         Long tarea1Id = ids.get("tarea1Id");
+        Long tarea2Id = ids.get("tarea2Id");
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
         this.mockMvc.perform(post("/usuarios/" + usuarioId + "/planificador/reajustar")
@@ -108,7 +110,9 @@ public class ReajustePlanificadorWebTest {
                 .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/planificador?fecha=2026-12-11"));
 
         assertThat(tareaService.findById(tarea1Id).getFechaPlanificada())
-                .isNotEqualTo(fechaHora(2026, 12, 11, 9, 0));
+                .isEqualTo(fechaHora(2026, 12, 11, 9, 0));
+        assertThat(tareaService.findById(tarea2Id).getFechaPlanificada())
+                .isNotEqualTo(fechaHora(2026, 12, 11, 10, 0));
     }
 
     @Test

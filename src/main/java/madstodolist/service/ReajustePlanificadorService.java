@@ -43,23 +43,26 @@ public class ReajustePlanificadorService {
 
         LocalDateTime momento = ahora != null ? ahora : LocalDateTime.now();
         LocalDateTime primerInicio = toLocalDateTime(pendientes.get(0).getFechaPlanificada());
-        LocalDateTime cursor = (momento.isAfter(primerInicio) ? momento : primerInicio)
-                .plusMinutes(BUFFER_MINUTOS);
+        LocalDateTime inicioPosible = momento.plusMinutes(BUFFER_MINUTOS);
+        LocalDateTime cursor = inicioPosible.isAfter(primerInicio)
+                ? inicioPosible
+                : primerInicio;
         LocalDateTime finDia = dia.atTime(FIN_DIA);
 
         for (TareaData tarea : pendientes) {
             int duracion = tarea.getDuracionMinutos() != null
                     ? tarea.getDuracionMinutos()
                     : DURACION_POR_DEFECTO;
-            LocalDateTime finBloque = cursor.plusMinutes(duracion);
+            LocalDateTime original = toLocalDateTime(tarea.getFechaPlanificada());
+            LocalDateTime inicio = original.isAfter(cursor) ? original : cursor;
+            LocalDateTime finBloque = inicio.plusMinutes(duracion);
             Date fechaOriginal = new Date(tarea.getFechaPlanificada().getTime());
 
             if (finBloque.isAfter(finDia)) {
-                LocalDateTime manana = dia.plusDays(1)
-                        .atTime(toLocalDateTime(tarea.getFechaPlanificada()).toLocalTime());
+                LocalDateTime manana = dia.plusDays(1).atTime(original.toLocalTime());
                 propuestas.add(new PropuestaReajuste(tarea, fechaOriginal, toDate(manana), true));
             } else {
-                propuestas.add(new PropuestaReajuste(tarea, fechaOriginal, toDate(cursor), false));
+                propuestas.add(new PropuestaReajuste(tarea, fechaOriginal, toDate(inicio), false));
                 cursor = finBloque.plusMinutes(BUFFER_MINUTOS);
             }
         }
