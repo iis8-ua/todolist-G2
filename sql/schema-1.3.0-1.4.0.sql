@@ -181,3 +181,43 @@ CREATE INDEX IF NOT EXISTS sesiones_trabajo_usuario_inicio_idx
 
 CREATE INDEX IF NOT EXISTS sesiones_trabajo_tarea_idx
     ON public.sesiones_trabajo (tarea_id);
+
+-- Login social (Google/GitHub): cuentas externas vinculadas
+
+CREATE TABLE IF NOT EXISTS public.cuentas_externas (
+    id bigint NOT NULL,
+    usuario_id bigint NOT NULL,
+    provider character varying(50) NOT NULL,
+    provider_user_id character varying(255) NOT NULL,
+    email character varying(255)
+);
+
+ALTER TABLE public.cuentas_externas OWNER TO mads;
+
+CREATE SEQUENCE IF NOT EXISTS public.cuentas_externas_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+ALTER TABLE public.cuentas_externas_id_seq OWNER TO mads;
+ALTER SEQUENCE public.cuentas_externas_id_seq OWNED BY public.cuentas_externas.id;
+ALTER TABLE ONLY public.cuentas_externas ALTER COLUMN id SET DEFAULT nextval('public.cuentas_externas_id_seq'::regclass);
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'cuentas_externas_pkey') THEN
+        ALTER TABLE ONLY public.cuentas_externas ADD CONSTRAINT cuentas_externas_pkey PRIMARY KEY (id);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'uk_cuenta_externa_provider_user') THEN
+        ALTER TABLE ONLY public.cuentas_externas ADD CONSTRAINT uk_cuenta_externa_provider_user UNIQUE (provider, provider_user_id);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'uk_cuenta_externa_usuario_provider') THEN
+        ALTER TABLE ONLY public.cuentas_externas ADD CONSTRAINT uk_cuenta_externa_usuario_provider UNIQUE (usuario_id, provider);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'cuentas_externas_usuario_fkey') THEN
+        ALTER TABLE ONLY public.cuentas_externas ADD CONSTRAINT cuentas_externas_usuario_fkey FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id);
+    END IF;
+END $$;
+
