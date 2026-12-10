@@ -4,11 +4,14 @@ import java.io.Serializable;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.List;
 import java.util.Objects;
 
 import madstodolist.model.ColorTarea;
 import madstodolist.model.Estado;
 import madstodolist.model.Prioridad;
+import madstodolist.dto.ProgresoSubtareas;
+import madstodolist.dto.SubtareaData;
 import org.springframework.format.annotation.DateTimeFormat;
 
 // Data Transfer Object para la clase Tarea
@@ -38,6 +41,8 @@ public class TareaData implements Serializable {
     private boolean archivada = false;
     private Date fechaCreacion;
     private Date fechaUltimaModificacion;
+    private List<SubtareaData> subtareas;
+    private ProgresoSubtareas progresoSubtareas;
 
     // Getters y setters
 
@@ -218,6 +223,22 @@ public class TareaData implements Serializable {
 
     public void setFechaUltimaModificacion(Date fechaUltimaModificacion) {
         this.fechaUltimaModificacion = fechaUltimaModificacion;
+    }
+
+    public List<SubtareaData> getSubtareas() {
+        return subtareas;
+    }
+
+    public void setSubtareas(List<SubtareaData> subtareas) {
+        this.subtareas = subtareas;
+    }
+
+    public ProgresoSubtareas getProgresoSubtareas() {
+        return progresoSubtareas;
+    }
+
+    public void setProgresoSubtareas(ProgresoSubtareas progresoSubtareas) {
+        this.progresoSubtareas = progresoSubtareas;
     }
 
     @Override

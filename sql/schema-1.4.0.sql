@@ -41,3 +41,32 @@ ALTER TABLE ONLY public.tareas
 
 CREATE INDEX IF NOT EXISTS categorias_usuario_idx ON public.categorias (usuario_id);
 CREATE INDEX IF NOT EXISTS tareas_categoria_idx ON public.tareas (categoria_id);
+
+-- Subtareas para dividir el trabajo en pasos más pequeños
+CREATE TABLE public.subtareas (
+    id bigint NOT NULL,
+    titulo character varying(255) NOT NULL,
+    tarea_id bigint NOT NULL,
+    completada boolean NOT NULL DEFAULT false
+);
+
+ALTER TABLE public.subtareas OWNER TO mads;
+
+CREATE SEQUENCE public.subtareas_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+ALTER TABLE public.subtareas_id_seq OWNER TO mads;
+ALTER SEQUENCE public.subtareas_id_seq OWNED BY public.subtareas.id;
+ALTER TABLE ONLY public.subtareas ALTER COLUMN id SET DEFAULT nextval('public.subtareas_id_seq'::regclass);
+
+ALTER TABLE ONLY public.subtareas
+    ADD CONSTRAINT subtareas_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.subtareas
+    ADD CONSTRAINT subtareas_tarea_fkey FOREIGN KEY (tarea_id) REFERENCES public.tareas(id) ON DELETE CASCADE;
+
+CREATE INDEX IF NOT EXISTS subtareas_tarea_idx ON public.subtareas (tarea_id);

@@ -350,6 +350,49 @@
     </form>
 </div>
 
+<div th:fragment="subtarea(subtarea, usuarioLogueadoId)" class="subtarea-item"
+     th:if="${subtarea != null}">
+    <div class="subtarea-cabecera">
+        <form method="post" th:action="@{/subtareas/{id}/completar(id=${subtarea.id})}"
+              class="subtarea-completar-form"
+              th:classappend="${subtarea.completada ? 'subtarea-completada' : ''}">
+            <input type="hidden" name="completada"
+                   th:value="${!subtarea.completada}"/>
+            <input type="checkbox" th:checked="${subtarea.completada}"
+                   onchange="this.form.submit()"
+                   th:attr="aria-label=${subtarea.completada ? 'Marcar como pendiente' : 'Marcar como completada'}"/>
+            <span class="sr-only">Completada</span>
+        </form>
+
+        <span class="subtarea-titulo"
+              th:id="${'subtarea-titulo-' + subtarea.id}"
+              th:text="${subtarea.titulo}">Título subtarea</span>
+
+        <div class="subtarea-acciones" th:if="${usuarioLogueadoId != null}">
+            <form method="post" th:action="@{/subtareas/{id}/editar(id=${subtarea.id})}"
+                  th:id="${'subtarea-editar-' + subtarea.id}"
+                  class="subtarea-editar-form"
+                  style="display:none"
+                  th:onsubmit="return toggleEdicionSubtarea(${subtarea.id}, this);">
+                <input type="text" name="titulo" class="subtarea-titulo-input"
+                       th:value="${subtarea.titulo}" maxlength="100" required/>
+                <button type="submit" class="btn btn-primary btn-xs">Guardar</button>
+                <button type="button" class="btn btn-link btn-xs"
+                        th:onclick="|cancelarEdicionSubtarea(${subtarea.id})|">Cancelar</button>
+            </form>
+
+            <button type="button" class="btn btn-link btn-xs subtarea-editar-btn"
+                    th:onclick="|toggleEdicionSubtarea(${subtarea.id}, document.getElementById('subtarea-editar-' + ${subtarea.id}))|">Editar</button>
+
+            <form method="post" th:action="@{/subtareas/{id}/eliminar(id=${subtarea.id})}"
+                  style="display:inline"
+                  onsubmit="return confirm('¿Seguro que quieres eliminar esta subtarea?');">
+                <button type="submit" class="btn btn-danger btn-xs">Eliminar</button>
+            </form>
+        </div>
+    </div>
+</div>
+
 <span th:fragment="badgeEstado(estado)" class="badge"
       th:if="${estado != null}"
       th:classappend="${'estado-' + #strings.replace(#strings.toLowerCase(estado.name()), '_', '-')}"
