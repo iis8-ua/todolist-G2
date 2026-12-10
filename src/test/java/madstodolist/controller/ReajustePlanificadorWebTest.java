@@ -1,0 +1,125 @@
+package madstodolist.controller;
+
+import madstodolist.authentication.ManagerUserSession;
+import madstodolist.dto.TareaData;
+import madstodolist.dto.UsuarioData;
+import madstodolist.service.TareaService;
+import madstodolist.service.UsuarioService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.jdbc.Sql;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.containsString;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@Sql(scripts = "/clean-db.sql")
+public class ReajustePlanificadorWebTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private UsuarioService usuarioService;
+
+    @Autowired
+    private TareaService tareaService;
+
+    @MockBean
+    private ManagerUserSession managerUserSession;
+
+    private Map<String, Long> addUsuarioTareasBD() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("user@ua");
+        usuario.setPassword("123");
+        Long usuarioId = usuarioService.registrar(usuario).getId();
+
+        TareaData tarea1 = tareaService.nuevaTareaUsuario(usuarioId, "T1", null, null, 60);
+        tareaService.planificarTarea(tarea1.getId(), fechaHora(2026, 12, 11, 9, 0));
+
+        TareaData tarea2 = tareaService.nuevaTareaUsuario(usuarioId, "T2", null, null, 60);
+        tareaService.planificarTarea(tarea2.getId(), fechaHora(2026, 12, 11, 13, 0));
+
+        Map<String, Long> ids = new HashMap<>();
+        ids.put("usuarioId", usuarioId);
+        ids.put("tarea1Id", tarea1.getId());
+        ids.put("tarea2Id", tarea2.getId());
+        return ids;
+    }
+
+    private Date fechaHora(int anio, int mes, int dia, int hora, int minuto) {
+        return Date.from(LocalDateTime.of(anio, mes, dia, hora, minuto)
+                .atZone(ZoneId.systemDefault())
+                .toInstant());
+    }
+
+    @Test
+    public void getReajusteMuestraPropuestaSinCambiarTareas() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tarea1Id = ids.get("tarea1Id");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/planificador/reajustar")
+                        .param("fecha", "2026-12-11"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reajustePlanificador"))
+                .andExpect(model().attributeExists("propuestas"))
+                .andExpect(content().string(allOf(
+                        containsString("Reajustar el día"),
+                        containsString("Confirmar reajuste"),
+                        containsString("T1")
+                )));
+
+        assertThat(tareaService.findById(tarea1Id).getFechaPlanificada())
+                .isEqualTo(fechaHora(2026, 12, 11, 9, 0));
+    }
+
+    @Test
+    public void postReajusteAplicaNuevasHorasYRedirige() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tarea1Id = ids.get("tarea1Id");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/planificador/reajustar")
+                        .param("fecha", "2026-12-11"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/planificador?fecha=2026-12-11"));
+
+        assertThat(tareaService.findById(tarea1Id).getFechaPlanificada())
+                .isNotEqualTo(fechaHora(2026, 12, 11, 9, 0));
+    }
+
+    @Test
+    public void planificadorMuestraBotonReajustarDia() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/planificador")
+                        .param("fecha", "2026-12-11"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Reajustar el día")));
+    }
+}
