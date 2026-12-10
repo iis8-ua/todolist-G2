@@ -154,6 +154,12 @@
     </div>
 
     <div class="page-actions">
+        <a class="btn btn-outline-secondary" th:href="@{/cuenta/pomodoro}">
+            <svg class="icono" aria-hidden="true" focusable="false">
+                <use href="#icono-reloj"></use>
+            </svg>
+            Configurar Pomodoro
+        </a>
         <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Volver al listado</a>
     </div>
 

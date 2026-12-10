@@ -221,3 +221,14 @@ BEGIN
     END IF;
 END $$;
 
+CREATE TABLE IF NOT EXISTS public.configuraciones_pomodoro (
+    id bigserial PRIMARY KEY,
+    usuario_id bigint NOT NULL UNIQUE,
+    minutos_trabajo integer NOT NULL,
+    minutos_descanso integer NOT NULL,
+    minutos_descanso_largo integer NOT NULL,
+    pomodoros_hasta_descanso_largo integer NOT NULL,
+    CONSTRAINT configuraciones_pomodoro_usuario_fkey
+        FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id) ON DELETE CASCADE
+);
+
