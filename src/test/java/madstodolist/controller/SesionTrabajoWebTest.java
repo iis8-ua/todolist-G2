@@ -111,7 +111,8 @@ public class SesionTrabajoWebTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(allOf(
                         containsString("Tiempo real"),
-                        containsString("1 h 30 min")
+                        containsString("1 h 30 min"),
+                        containsString("Sesión de trabajo")
                 )));
     }
 

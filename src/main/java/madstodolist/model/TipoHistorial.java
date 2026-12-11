@@ -12,5 +12,6 @@ public enum TipoHistorial {
     DESTACADO,
     ARCHIVADO,
     DESARCHIVADO,
-    ASIGNACION
+    ASIGNACION,
+    SESION_TRABAJO
 }

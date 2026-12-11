@@ -3,6 +3,7 @@ package madstodolist.service;
 import madstodolist.dto.SesionTrabajoData;
 import madstodolist.model.SesionTrabajo;
 import madstodolist.model.Tarea;
+import madstodolist.model.TipoHistorial;
 import madstodolist.model.TipoSesion;
 import madstodolist.model.Usuario;
 import madstodolist.repository.SesionTrabajoRepository;
@@ -29,6 +30,9 @@ public class SesionTrabajoService {
 
     @Autowired
     private SesionTrabajoRepository sesionTrabajoRepository;
+
+    @Autowired
+    private HistorialService historialService;
 
     @Transactional
     public SesionTrabajoData registrarSesion(Long idTarea, Long idUsuario, Date inicio, Date fin,
@@ -80,6 +84,11 @@ public class SesionTrabajoService {
 
         SesionTrabajo sesion = new SesionTrabajo(tarea, usuario, inicio, fin, minutos, tipo);
         sesion = sesionTrabajoRepository.save(sesion);
+
+        String tipoTexto = tipo == TipoSesion.POMODORO ? "Pomodoro" : "Tiempo estimado";
+        historialService.registrar(tarea, TipoHistorial.SESION_TRABAJO,
+                "Sesión de trabajo: " + minutos + " min (" + tipoTexto + ")");
+
         return toData(sesion);
     }
 
