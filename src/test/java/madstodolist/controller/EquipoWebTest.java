@@ -316,4 +316,67 @@ public class EquipoWebTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("miembro@ua"))));
     }
+
+    private String seccion(String html, String id) {
+        int inicio = html.indexOf("id=\"" + id + "\"");
+        int fin = html.indexOf("</section>", inicio);
+        return html.substring(inicio, fin);
+    }
+
+    @Test
+    public void listaEquiposSeparaMisEquiposYDisponibles() throws Exception {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("user@ua");
+        usuario.setPassword("123");
+        usuario = usuarioService.registrar(usuario);
+
+        EquipoData mio = equipoService.crearEquipo("Equipo Mío", usuario.getId());
+        equipoService.crearEquipo("Equipo Otro");
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuario.getId());
+
+        String html = this.mockMvc.perform(get("/equipos")).andReturn().getResponse().getContentAsString();
+
+        String mis = seccion(html, "mis-equipos");
+        String disponibles = seccion(html, "equipos-disponibles");
+
+        assertThat(mis).contains("Equipo Mío").doesNotContain("Equipo Otro");
+        assertThat(disponibles).contains("Equipo Otro").doesNotContain("Equipo Mío");
+        assertThat(html.indexOf("Mis equipos")).isLessThan(html.indexOf("Equipos disponibles"));
+    }
+    @Test
+    public void listaEquiposMuestraElNombreUnaSolaVez() throws Exception {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("user@ua");
+        usuario.setPassword("123");
+        usuario = usuarioService.registrar(usuario);
+
+        equipoService.crearEquipo("Equipo Único", usuario.getId());
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuario.getId());
+
+        String html = this.mockMvc.perform(get("/equipos")).andReturn().getResponse().getContentAsString();
+
+        assertThat(html.split("Equipo Único", -1).length - 1).isEqualTo(1);
+    }
+    @Test
+    public void listaEquiposMuestraBotonesSegunParticipacion() throws Exception {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("user@ua");
+        usuario.setPassword("123");
+        usuario = usuarioService.registrar(usuario);
+
+        equipoService.crearEquipo("Equipo Mío", usuario.getId());
+        equipoService.crearEquipo("Equipo Otro");
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuario.getId());
+
+        String html = this.mockMvc.perform(get("/equipos")).andReturn().getResponse().getContentAsString();
+
+        String mis = seccion(html, "mis-equipos");
+        String disponibles = seccion(html, "equipos-disponibles");
+
+        assertThat(mis).contains("Salir del equipo").doesNotContain("Unirme");
+        assertThat(disponibles).contains("Unirme").doesNotContain("Salir del equipo");
+    }
 }

@@ -1667,3 +1667,89 @@ select.form-control {
     height: 18px;
     flex: 0 0 18px;
 }
+
+/* Categorías */
+.badge-categoria {
+    display: inline-block;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.2;
+    border: 1px solid rgba(0,0,0,0.08);
+    white-space: nowrap;
+}
+.badge-categoria-sin {
+    background: #f3f4f6;
+    color: #6b7280;
+}
+.tarea-widget-categoria { padding-left: 2rem; margin-top: 2px; }
+.categoria-color-muestra {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    border: 1px solid rgba(0,0,0,0.12);
+    vertical-align: middle;
+    margin-right: 6px;
+}
+.form-inline-categorias { display: flex; flex-wrap: wrap; align-items: flex-end; }
+
+/* Subtareas */
+.subtareas-panel { margin-top: 1rem; padding 4rem;}
+.subtarea-progreso { margin-bottom: 1rem; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.subtarea-progreso-texto { font-size: 0.9rem; color: #495057; font-weight: 500; }
+.subtarea-progreso-barra { width: 200px; height: 20px; margin: 0; }
+.subtarea-progreso-porcentaje { font-size: 0.85rem; color: #6c757d; }
+
+.subtareas-lista { list-style: none; padding: 0; margin: 0; }
+.subtarea-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    margin-bottom: 6px;
+    background: #fff;
+}
+.subtarea-item.subtarea-completada { opacity: 0.6; }
+.subtarea-item.subtarea-completada .subtarea-titulo { text-decoration: line-through; color: #6c757d; }
+
+.subtarea-cabecera {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+}
+
+.subtarea-titulo { flex: 1; font-size: 0.95rem; min-width: 0; }
+.subtarea-titulo-input { flex: 1; font-size: 0.95rem; padding: 4px 6px; min-width: 0; }
+
+.subtarea-acciones { display: flex; gap: 4px; align-items: center; flex-shrink: 0; }
+.subtarea-editar-form { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+
+.subtarea-completar-form { display: flex; align-items: center; gap: 6px; margin: 0; flex-shrink: 0; }
+
+.subtarea-completar-form input[type="checkbox"] {
+    margin: 0;
+    cursor: pointer;
+}
+
+.subtarea-editar-btn {
+    font-size: 0.85rem;
+    padding: 0.1875rem 0.5rem;
+    color: #6c757d;
+    text-decoration: none;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+}
+.subtarea-editar-btn:hover { color: #495057; text-decoration: underline; }
+
+.form-inline-subtarea { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+.form-inline-subtarea .form-control { width: 220px; max-width: 100%; }
+
+.subtarea-progreso-barra { width: 100%; max-width: 200px; height: 20px; margin: 8px 0 0 10px; }
+

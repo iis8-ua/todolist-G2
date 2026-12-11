@@ -51,6 +51,7 @@
                                     <a th:href="@{/tareas/{id}/editar(id=${tarea.id})}"
                                        th:text="${tarea.titulo}"
                                        th:title="'Editar ' + ${tarea.titulo}"></a>
+                                    <span th:replace="fragments :: badgeCategoria(tarea=${tarea})"></span>
                                     <span class="badge calendario-prioridad"
                                           th:if="${tarea.prioridad != null}"
                                           th:text="${tarea.prioridad}"></span>
@@ -73,6 +74,7 @@
         <ul th:if="${!#lists.isEmpty(tareasSinFecha)}" class="sin-fecha-lista">
             <li th:each="tarea : ${tareasSinFecha}">
                 <a th:href="@{/tareas/{id}/editar(id=${tarea.id})}" th:text="${tarea.titulo}"></a>
+                <span th:replace="fragments :: badgeCategoria(tarea=${tarea})"></span>
                 <span class="badge calendario-prioridad"
                       th:if="${tarea.prioridad != null}"
                       th:text="${tarea.prioridad}"></span>

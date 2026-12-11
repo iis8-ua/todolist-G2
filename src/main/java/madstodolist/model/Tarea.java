@@ -52,6 +52,10 @@ public class Tarea implements Serializable {
     @Column(length = 20)
     private ColorTarea color = null;
 
+    @ManyToOne
+    @JoinColumn(name = "categoria_id")
+    private Categoria categoria;
+
     @Column(name = "fecha_limite")
     @Temporal(TemporalType.TIMESTAMP)
     private Date fechaLimite;
@@ -145,6 +149,14 @@ public class Tarea implements Serializable {
 
     public void setColor(ColorTarea color) {
         this.color = color;
+    }
+
+    public Categoria getCategoria() {
+        return categoria;
+    }
+
+    public void setCategoria(Categoria categoria) {
+        this.categoria = categoria;
     }
 
     public Date getFechaLimite() {

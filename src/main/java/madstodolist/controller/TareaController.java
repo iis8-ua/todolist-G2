@@ -12,6 +12,7 @@ import madstodolist.dto.TareaPlanificadaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.ColorTarea;
 import madstodolist.model.Estado;
+import madstodolist.service.CategoriaService;
 import madstodolist.service.ProyectoService;
 import madstodolist.service.ReajustePlanificadorService;
 import madstodolist.service.SesionTrabajoService;
@@ -57,6 +58,9 @@ public class TareaController {
 
     @Autowired
     ProyectoService proyectoService;
+
+    @Autowired
+    CategoriaService categoriaService;
 
     @Autowired
     madstodolist.service.EquipoService equipoService;
@@ -127,6 +131,7 @@ public class TareaController {
         model.addAttribute("usuario", usuario);
         model.addAttribute("usuarioLogueado", usuario);
         model.addAttribute("colores", ColorTarea.values());
+        model.addAttribute("categorias", categoriaService.listarPorUsuario(idUsuario));
         return "formNuevaTarea";
     }
 
@@ -142,12 +147,23 @@ public class TareaController {
             model.addAttribute("usuario", usuario);
             model.addAttribute("usuarioLogueado", usuario);
             model.addAttribute("colores", ColorTarea.values());
+            model.addAttribute("categorias", categoriaService.listarPorUsuario(idUsuario));
             model.addAttribute("errorFecha", "La fecha límite no tiene un formato válido (dd/mm/aaaa hh:mm).");
             return "formNuevaTarea";
         }
 
-        tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo(), tareaData.getColor(),
-                tareaData.getFechaLimite(), tareaData.getDuracionMinutos());
+        try {
+            tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo(), tareaData.getColor(),
+                    tareaData.getFechaLimite(), tareaData.getDuracionMinutos(), tareaData.getCategoriaId());
+        } catch (TareaServiceException e) {
+            UsuarioData usuario = usuarioService.findById(idUsuario);
+            model.addAttribute("usuario", usuario);
+            model.addAttribute("usuarioLogueado", usuario);
+            model.addAttribute("colores", ColorTarea.values());
+            model.addAttribute("categorias", categoriaService.listarPorUsuario(idUsuario));
+            model.addAttribute("error", e.getMessage());
+            return "formNuevaTarea";
+        }
         flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
         return "redirect:/usuarios/" + idUsuario + "/tareas";
     }
@@ -156,15 +172,16 @@ public class TareaController {
     public String listadoTareas(@PathVariable(value = "id") Long idUsuario,
                                 @RequestParam(value = "estado", required = false) Estado estado,
                                 @RequestParam(value = "prioridad", required = false) String prioridad,
-                                @RequestParam(value = "orden", required = false) String orden ,Model model,  HttpSession session){
+                                @RequestParam(value = "orden", required = false) String orden,
+                                @RequestParam(value = "categoriaId", required = false) Long categoriaId,
+                                Model model,  HttpSession session){
 
         comprobarUsuarioLogeado(idUsuario);
 
         UsuarioData usuario = usuarioService.findById(idUsuario);
-        List<TareaData> tareas = tareaService.allTareasUsuarioFiltradas(idUsuario, estado, prioridad, orden);
+        List<TareaData> tareas = tareaService.allTareasUsuarioFiltradas(idUsuario, estado, prioridad, orden, categoriaId);
         LocalDate hoy = LocalDate.now();
         List<TareaData> tareasHoy = tareaService.tareasDeHoy(idUsuario, hoy);
-
         tareas.removeAll(tareasHoy);
 
         int porcentaje = tareaService.porcentajeTareasCompletadas(idUsuario);
@@ -174,6 +191,8 @@ public class TareaController {
         model.addAttribute("estadoSeleccionado", estado);
         model.addAttribute("prioridadSeleccionada", prioridad);
         model.addAttribute("ordenSeleccionado", orden);
+        model.addAttribute("categoriaSeleccionada", categoriaId);
+        model.addAttribute("categorias", categoriaService.listarPorUsuario(idUsuario));
         model.addAttribute("porcentaje", porcentaje);
         model.addAttribute("tareasHoy", tareasHoy);
         return "listaTareas";
@@ -315,6 +334,7 @@ public class TareaController {
         model.addAttribute("colores", ColorTarea.values());
         model.addAttribute("proyectos", proyectoService.findAll());
         model.addAttribute("companerosEquipo", equipoService.companerosDeEquipo(tarea.getUsuarioId()));
+        model.addAttribute("categorias", categoriaService.listarPorUsuario(tarea.getUsuarioId()));
         tareaData.setTitulo(tarea.getTitulo());
         tareaData.setPrioridad(tarea.getPrioridad());
         tareaData.setEstado(tarea.getEstado());
@@ -322,6 +342,7 @@ public class TareaController {
         tareaData.setFechaLimite(tarea.getFechaLimite());
         tareaData.setDuracionMinutos(tarea.getDuracionMinutos());
         tareaData.setProyectoId(tarea.getProyecto() != null ? tarea.getProyecto().getId() : null);
+        tareaData.setCategoriaId(tarea.getCategoriaId());
         return "formEditarTarea";
     }
 
@@ -342,13 +363,27 @@ public class TareaController {
             model.addAttribute("colores", ColorTarea.values());
             model.addAttribute("proyectos", proyectoService.findAll());
             model.addAttribute("companerosEquipo", equipoService.companerosDeEquipo(tarea.getUsuarioId()));
+            model.addAttribute("categorias", categoriaService.listarPorUsuario(tarea.getUsuarioId()));
             model.addAttribute("errorFecha", "La fecha límite no tiene un formato válido (dd/mm/aaaa hh:mm).");
             return "formEditarTarea";
         }
 
-        tareaService.modificaTarea(idTarea, tareaData.getTitulo(), tareaData.getPrioridad(), tareaData.getEstado(),
-                tareaData.getColor(), tareaData.getFechaLimite(), true,
-                tareaData.getDuracionMinutos(), true);
+        try {
+            tareaService.modificaTarea(idTarea, tareaData.getTitulo(), tareaData.getPrioridad(), tareaData.getEstado(),
+                    tareaData.getColor(), tareaData.getFechaLimite(), true,
+                    tareaData.getDuracionMinutos(), true,
+                    tareaData.getCategoriaId(), true);
+        } catch (TareaServiceException e) {
+            UsuarioData usuarioLogueado = usuarioService.findById(tarea.getUsuarioId());
+            model.addAttribute("usuarioLogueado", usuarioLogueado);
+            model.addAttribute("tarea", tarea);
+            model.addAttribute("colores", ColorTarea.values());
+            model.addAttribute("proyectos", proyectoService.findAll());
+            model.addAttribute("companerosEquipo", equipoService.companerosDeEquipo(tarea.getUsuarioId()));
+            model.addAttribute("categorias", categoriaService.listarPorUsuario(tarea.getUsuarioId()));
+            model.addAttribute("error", e.getMessage());
+            return "formEditarTarea";
+        }
 
         if (proyectoNombre != null) {
             Long destinoProyectoId = null;

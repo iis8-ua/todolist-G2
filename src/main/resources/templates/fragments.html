@@ -80,6 +80,13 @@
                 </svg>
                 Equipos
             </a>
+
+            <a class="nav-item nav-link" th:href="@{/usuarios/{id}/categorias(id=${usuarioLogueado.id})}">
+                <svg class="icono" aria-hidden="true" focusable="false">
+                    <use href="#icono-filtro"></use>
+                </svg>
+                Categorías
+            </a>
         </div>
 
         <div class="navbar-nav ml-auto">
@@ -291,6 +298,9 @@
     <symbol id="icono-estrella-llena" viewBox="0 0 16 16">
         <path d="M3.612 15.443c-.386.198-.824-.149-.746-.592l.83-4.73L.173 6.765c-.329-.314-.158-.888.283-.95l4.898-.696L7.538.792c.197-.39.73-.39.927 0l2.184 4.327 4.898.696c.441.062.612.636.282.95l-3.522 3.356.83 4.73c.078.443-.36.79-.746.592L8 13.187l-4.389 2.256z"/>
     </symbol>
+    <symbol id="icono-filtro" viewBox="0 0 16 16">
+        <path d="M6 2a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5V3a.5.5 0 0 0-.5-.5H6zm0 3a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5V6a.5.5 0 0 0-.5-.5H6zm0 3a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5V9a.5.5 0 0 0-.5-.5H6zm3-5a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5V3a.5.5 0 0 1 .5-.5h1zm0 3a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5V6a.5.5 0 0 1 .5-.5h1zm0 3a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5V9a.5.5 0 0 1 .5-.5h1zm3-5a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5V3a.5.5 0 0 1 .5-.5h1zm0 3a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5V6a.5.5 0 0 1 .5-.5h1zm0 3a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5V9a.5.5 0 0 1 .5-.5h1z"/>
+    </symbol>
 </svg>
 
 <th:block th:fragment="opcionesColor">
@@ -309,15 +319,15 @@
     <option value="240">4 h</option>
 </th:block>
 
-<div th:fragment="comentario(comentario, usuarioLogueado)" class="comentario">
+<div th:fragment="comentario(comentario, usuarioLogueado)" class="comentario" th:if="${comentario != null}">
     <div class="comentario-cabecera">
         <strong th:text="${comentario.autor}">Autor</strong>
-        <span th:text="${#dates.format(comentario.fechaCreacion, 'dd/MM/yyyy HH:mm')}">Fecha</span>
+        <span th:text="${comentario.fechaCreacion != null ? #dates.format(comentario.fechaCreacion, 'dd/MM/yyyy HH:mm') : ''}">Fecha</span>
     </div>
 
     <p class="comentario-texto" th:text="${comentario.texto}">Texto</p>
 
-    <div class="comentario-acciones" th:if="${comentario.usuarioId == usuarioLogueado.id}">
+    <div class="comentario-acciones" th:if="${usuarioLogueado != null and comentario.usuarioId == usuarioLogueado.id}">
         <button type="button" class="btn btn-secondary btn-xs"
                 th:onclick="|toggleEdicionComentario(${comentario.id})|">Editar</button>
         <form method="post" th:action="@{/comentarios/{id}/borrar(id=${comentario.id})}"
@@ -326,7 +336,7 @@
         </form>
     </div>
 
-    <form th:if="${comentario.usuarioId == usuarioLogueado.id}"
+    <form th:if="${usuarioLogueado != null and comentario.usuarioId == usuarioLogueado.id}"
           th:id="${'editarComentario' + comentario.id}"
           th:action="@{/comentarios/{id}/editar(id=${comentario.id})}"
           method="post" class="form-editar-comentario" style="display:none">
@@ -340,26 +350,79 @@
     </form>
 </div>
 
+<div th:fragment="subtarea(subtarea, usuarioLogueadoId)" class="subtarea-item"
+     th:if="${subtarea != null}">
+    <div class="subtarea-cabecera">
+        <form method="post" th:action="@{/subtareas/{id}/completar(id=${subtarea.id})}"
+              class="subtarea-completar-form"
+              th:classappend="${subtarea.completada ? 'subtarea-completada' : ''}">
+            <input type="hidden" name="completada"
+                   th:value="${!subtarea.completada}"/>
+            <input type="checkbox" th:checked="${subtarea.completada}"
+                   onchange="this.form.submit()"
+                   th:attr="aria-label=${subtarea.completada ? 'Marcar como pendiente' : 'Marcar como completada'}"/>
+            <span class="sr-only">Completada</span>
+        </form>
+
+        <span class="subtarea-titulo"
+              th:id="${'subtarea-titulo-' + subtarea.id}"
+              th:text="${subtarea.titulo}">Título subtarea</span>
+
+        <div class="subtarea-acciones" th:if="${usuarioLogueadoId != null}">
+            <form method="post" th:action="@{/subtareas/{id}/editar(id=${subtarea.id})}"
+                  th:id="${'subtarea-editar-' + subtarea.id}"
+                  class="subtarea-editar-form"
+                  style="display:none"
+                  th:onsubmit="return toggleEdicionSubtarea(${subtarea.id}, this);">
+                <input type="text" name="titulo" class="subtarea-titulo-input"
+                       th:value="${subtarea.titulo}" maxlength="100" required/>
+                <button type="submit" class="btn btn-primary btn-xs">Guardar</button>
+                <button type="button" class="btn btn-link btn-xs"
+                        th:onclick="|cancelarEdicionSubtarea(${subtarea.id})|">Cancelar</button>
+            </form>
+
+            <button type="button" class="btn btn-link btn-xs subtarea-editar-btn"
+                    th:onclick="|toggleEdicionSubtarea(${subtarea.id}, document.getElementById('subtarea-editar-' + ${subtarea.id}))|">Editar</button>
+
+            <form method="post" th:action="@{/subtareas/{id}/eliminar(id=${subtarea.id})}"
+                  style="display:inline"
+                  onsubmit="return confirm('¿Seguro que quieres eliminar esta subtarea?');">
+                <button type="submit" class="btn btn-danger btn-xs">Eliminar</button>
+            </form>
+        </div>
+    </div>
+</div>
+
 <span th:fragment="badgeEstado(estado)" class="badge"
+      th:if="${estado != null}"
       th:classappend="${'estado-' + #strings.replace(#strings.toLowerCase(estado.name()), '_', '-')}"
       th:text="${#messages.msg('estado.' + estado.name())}">Estado</span>
 
-<span th:fragment="tituloTarea(tarea)">
+<span th:fragment="badgeCategoria(tarea)" class="badge badge-categoria"
+      th:if="${tarea != null and tarea.categoriaNombre != null}"
+      th:style="'background-color:' + ${tarea.categoriaColor} + '; color: #1f2937;'"
+      th:text="${tarea.categoriaNombre}">Categoría</span>
+
+<span th:fragment="badgeCategoria(tarea)" class="badge badge-categoria badge-categoria-sin"
+      th:if="${tarea != null and tarea.categoriaNombre == null}"
+      th:text="'Sin categoría'">Sin categoría</span>
+
+<span th:fragment="tituloTarea(tarea)" th:if="${tarea != null}">
     <span class="color-dot" th:if="${tarea.color != null}"
           th:classappend="${'color-' + #strings.toLowerCase(tarea.color.name())}"></span>
     <span th:classappend="${tarea.estado.name() == 'DONE' ? 'tarea-finalizada' : ''}"
           th:text="${tarea.titulo}"></span>
 </span>
 
-<div th:fragment="historialEntrada(entrada)" class="historial-entrada">
+<div th:fragment="historialEntrada(entrada)" class="historial-entrada" th:if="${entrada != null}">
     <div class="historial-cabecera">
         <strong th:text="${#messages.msg('historial.' + entrada.tipo.name())}">Tipo</strong>
         <span th:text="${#dates.format(entrada.fecha, 'dd/MM/yyyy HH:mm')}">Fecha</span>
     </div>
     <p class="historial-descripcion" th:text="${entrada.descripcion}">Descripción</p>
 </div>
-<div th:fragment="widgetTarea(tarea, mostrarHora)" class="tarea-widget"
-     th:classappend="|${tarea.color != null ? 'tarea-widget-color-' + #strings.toLowerCase(tarea.color.name()) : ''} ${tarea.destacada ? 'tarea-widget-destacada' : ''} ${tarea.estado.name() == 'DONE' ? 'tarea-widget-finalizada' : ''}|"
+<div th:fragment="widgetTarea(tarea, mostrarHora)" class="tarea-widget" th:if="${tarea != null}"
+     th:classappend="|${tarea.color != null ? 'tarea-widget-color-' + #strings.toLowerCase(tarea.color.name()) : ''} ${tarea.destacada ? 'tarea-widget-destacada' : ''} ${tarea.estado != null and tarea.estado.name() == 'DONE' ? 'tarea-widget-finalizada' : ''}|"
      th:attr="data-href=@{/tareas/{id}(id=${tarea.id})}"
      role="link" tabindex="0">
     <div class="tarea-widget-principal">
@@ -389,6 +452,7 @@
     </div>
 
     <div class="tarea-widget-meta">
+        <span th:replace="fragments :: badgeCategoria(tarea=${tarea})"></span>
         <span class="tarea-widget-hora" th:if="${mostrarHora}"
               th:text="${#dates.format(tarea.fechaLimite, 'HH:mm')}">10:30</span>
         <span class="proyecto-tarea" th:if="${tarea.proyecto != null}"

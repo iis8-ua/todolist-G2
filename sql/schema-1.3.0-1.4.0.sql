@@ -4,6 +4,13 @@ ALTER TABLE public.usuarios
 ALTER TABLE public.usuarios
     ADD COLUMN IF NOT EXISTS confirmado boolean NOT NULL DEFAULT true;
 
+-- Horario configurable del usuario para el planificador
+ALTER TABLE public.usuarios
+    ADD COLUMN IF NOT EXISTS hora_inicio_jornada time without time zone;
+
+ALTER TABLE public.usuarios
+    ADD COLUMN IF NOT EXISTS hora_fin_jornada time without time zone;
+
 ALTER TABLE public.equipos
     ADD COLUMN imagen character varying(255);
 ALTER TABLE public.tareas
