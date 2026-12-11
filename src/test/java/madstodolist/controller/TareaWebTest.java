@@ -1322,6 +1322,7 @@ public class TareaWebTest {
                         containsString("08:00–22:00"),
                         containsString("Libre:"),
                         containsString("750 min"),
+                        containsString("Cabe en tu jornada"),
                         containsString("66%"),
                         stringContainsInOrder(java.util.Arrays.asList("Otra tarea", "Lavar coche"))
                 )));
@@ -1350,7 +1351,36 @@ public class TareaWebTest {
                         containsString("Jornada:"),
                         containsString("09:00–18:00"),
                         containsString("Te pasas:"),
-                        containsString("360 min")
+                        containsString("360 min"),
+                        containsString("No cabe en tu jornada")
+                )));
+    }
+
+    @Test
+    public void planificadorMuestraSolapamientosYFueraDeHorario() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+
+        TareaData antes = tareaService.nuevaTareaUsuario(usuarioId, "Antes", null, null, 60);
+        TareaData primera = tareaService.nuevaTareaUsuario(usuarioId, "Primera", null, null, 60);
+        TareaData segunda = tareaService.nuevaTareaUsuario(usuarioId, "Segunda", null, null, 60);
+        TareaData solapada = tareaService.nuevaTareaUsuario(usuarioId, "Solapada", null, null, 60);
+        TareaData despues = tareaService.nuevaTareaUsuario(usuarioId, "Después", null, null, 60);
+
+        tareaService.planificarTarea(antes.getId(), fechaHora(2026, 12, 9, 7, 0));
+        tareaService.planificarTarea(primera.getId(), fechaHora(2026, 12, 9, 8, 0));
+        tareaService.planificarTarea(segunda.getId(), fechaHora(2026, 12, 9, 9, 0));
+        tareaService.planificarTarea(solapada.getId(), fechaHora(2026, 12, 9, 9, 30));
+        tareaService.planificarTarea(despues.getId(), fechaHora(2026, 12, 9, 21, 30));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/planificador")
+                        .param("fecha", "2026-12-09"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("No cabe en tu jornada"),
+                        containsString("1 solapamiento"),
+                        containsString("2 tareas fuera de horario")
                 )));
     }
 
