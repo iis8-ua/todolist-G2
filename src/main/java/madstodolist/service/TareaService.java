@@ -8,6 +8,7 @@ import madstodolist.model.TipoHistorial;
 import madstodolist.repository.TareaRepository;
 import madstodolist.model.Usuario;
 import madstodolist.repository.UsuarioRepository;
+import madstodolist.dto.AnalisisPlanificacion;
 import madstodolist.dto.ResumenPlanificador;
 import madstodolist.dto.TareaData;
 import org.slf4j.Logger;
@@ -20,6 +21,8 @@ import org.modelmapper.ModelMapper;
 import java.text.SimpleDateFormat;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.Date;
@@ -176,6 +179,53 @@ public class TareaService {
                     usuario.getHoraFinJornada()).toMinutes();
         }
         return new ResumenPlanificador(planificados, completados, jornada);
+    }
+
+    @Transactional(readOnly = true)
+    public AnalisisPlanificacion analizarPlanificacion(Long idUsuario, LocalDate dia) {
+        List<TareaData> tareas = tareasPlanificadasDia(idUsuario, dia).stream()
+                .filter(tarea -> tarea.getEstado() != Estado.DONE)
+                .filter(tarea -> tarea.getFechaPlanificada() != null)
+                .sorted(Comparator.comparing(TareaData::getFechaPlanificada))
+                .collect(Collectors.toList());
+
+        Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
+        LocalTime horaInicio = usuario != null
+                ? usuario.getHoraInicioJornada()
+                : LocalTime.of(8, 0);
+        LocalTime horaFin = usuario != null
+                ? usuario.getHoraFinJornada()
+                : LocalTime.of(22, 0);
+        LocalDateTime inicioJornada = dia.atTime(horaInicio);
+        LocalDateTime finJornada = dia.atTime(horaFin);
+
+        int solapamientos = 0;
+        int tareasFueraHorario = 0;
+        LocalDateTime finAnterior = null;
+
+        for (TareaData tarea : tareas) {
+            LocalDateTime inicio = toLocalDateTime(tarea.getFechaPlanificada());
+            int duracion = tarea.getDuracionMinutos() != null
+                    ? tarea.getDuracionMinutos()
+                    : 30;
+            LocalDateTime fin = inicio.plusMinutes(duracion);
+
+            if (finAnterior != null && inicio.isBefore(finAnterior)) {
+                solapamientos++;
+            }
+            if (inicio.isBefore(inicioJornada) || fin.isAfter(finJornada)) {
+                tareasFueraHorario++;
+            }
+            if (finAnterior == null || fin.isAfter(finAnterior)) {
+                finAnterior = fin;
+            }
+        }
+
+        return new AnalisisPlanificacion(solapamientos, tareasFueraHorario);
+    }
+
+    private LocalDateTime toLocalDateTime(Date fecha) {
+        return fecha.toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime();
     }
 
     @Transactional(readOnly = true)
