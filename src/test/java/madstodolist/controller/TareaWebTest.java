@@ -1281,6 +1281,40 @@ public class TareaWebTest {
     }
 
     @Test
+    public void postPlanificarTareaAntesDelHorarioMuestraErrorYNoLaPlanifica() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Demasiado pronto", null, null, 60);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/planificador/planificar")
+                        .param("tareaId", tarea.getId().toString())
+                        .param("fecha", "2026-12-09")
+                        .param("hora", "07:00"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("error", containsString("horario")));
+
+        assertThat(tareaService.findById(tarea.getId()).getFechaPlanificada()).isNull();
+    }
+
+    @Test
+    public void postPlanificarTareaQueTerminaFueraDeHorarioMuestraError() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Demasiado tarde", null, null, 60);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/planificador/planificar")
+                        .param("tareaId", tarea.getId().toString())
+                        .param("fecha", "2026-12-09")
+                        .param("hora", "21:30"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("error", containsString("horario")));
+
+        assertThat(tareaService.findById(tarea.getId()).getFechaPlanificada()).isNull();
+    }
+
+    @Test
     public void postDesplanificarTareaQuitaLaFechaYRedirige() throws Exception {
         Map<String, Long> ids = addUsuarioTareasBD();
         Long usuarioId = ids.get("usuarioId");
