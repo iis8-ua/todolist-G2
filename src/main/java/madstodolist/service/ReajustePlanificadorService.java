@@ -91,6 +91,58 @@ public class ReajustePlanificadorService {
     }
 
     @Transactional(readOnly = true)
+    public List<PropuestaReajuste> reprogramarPendientes(Long idUsuario, LocalDate diaOrigen,
+            LocalDateTime ahora) {
+        List<TareaData> pendientes = tareaService.tareasPlanificadasDia(idUsuario, diaOrigen).stream()
+                .filter(tarea -> tarea.getEstado() != Estado.DONE)
+                .filter(tarea -> !tarea.isArchivada())
+                .sorted(Comparator.comparing(TareaData::getFechaPlanificada))
+                .collect(Collectors.toList());
+
+        List<PropuestaReajuste> propuestas = new ArrayList<>();
+        if (pendientes.isEmpty()) {
+            return propuestas;
+        }
+
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+        LocalTime horaInicio = usuario != null
+                ? usuario.getHoraInicioJornada()
+                : LocalTime.of(8, 0);
+        LocalTime horaFin = usuario != null
+                ? usuario.getHoraFinJornada()
+                : LocalTime.of(22, 0);
+
+        LocalDateTime momento = ahora != null ? ahora : LocalDateTime.now();
+        LocalDate diaObjetivo = momento.toLocalDate();
+        LocalDateTime cursor = momento.plusMinutes(BUFFER_MINUTOS);
+        LocalDateTime inicioJornada = diaObjetivo.atTime(horaInicio);
+        if (cursor.isBefore(inicioJornada)) {
+            cursor = inicioJornada;
+        }
+        LocalDateTime finDia = diaObjetivo.atTime(horaFin);
+
+        for (TareaData tarea : pendientes) {
+            int duracion = tarea.getDuracionMinutos() != null
+                    ? tarea.getDuracionMinutos()
+                    : DURACION_POR_DEFECTO;
+            LocalDateTime original = toLocalDateTime(tarea.getFechaPlanificada());
+            LocalDateTime inicio = cursor;
+            LocalDateTime fin = inicio.plusMinutes(duracion);
+            Date fechaOriginal = new Date(tarea.getFechaPlanificada().getTime());
+
+            if (fin.isAfter(finDia)) {
+                LocalDateTime manana = diaObjetivo.plusDays(1).atTime(original.toLocalTime());
+                propuestas.add(new PropuestaReajuste(tarea, fechaOriginal, toDate(manana), true));
+            } else {
+                propuestas.add(new PropuestaReajuste(tarea, fechaOriginal, toDate(inicio), false));
+                cursor = fin.plusMinutes(BUFFER_MINUTOS);
+            }
+        }
+
+        return propuestas;
+    }
+
+    @Transactional(readOnly = true)
     public ResumenRetraso calcularRetraso(Long idUsuario, LocalDate dia, LocalDateTime ahora) {
         LocalDateTime momento = ahora != null ? ahora : LocalDateTime.now();
         LocalDateTime ultimaFin = null;
