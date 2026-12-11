@@ -333,3 +333,33 @@ FROM public.equipos e
 WHERE eu.fk_equipo = e.id
   AND eu.fk_usuario = e.creador_id;
 
+-- Proyectos: agrupación de tareas
+CREATE TABLE public.proyectos (
+    id bigint NOT NULL,
+    nombre character varying(255) NOT NULL
+);
+
+ALTER TABLE public.proyectos OWNER TO mads;
+
+CREATE SEQUENCE public.proyectos_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+ALTER SEQUENCE public.proyectos_id_seq OWNER TO mads;
+ALTER SEQUENCE public.proyectos_id_seq OWNED BY public.proyectos.id;
+ALTER TABLE ONLY public.proyectos ALTER COLUMN id SET DEFAULT nextval('public.proyectos_id_seq'::regclass);
+
+ALTER TABLE ONLY public.proyectos
+    ADD CONSTRAINT proyectos_pkey PRIMARY KEY (id);
+
+ALTER TABLE public.tareas
+    ADD COLUMN IF NOT EXISTS proyecto_id bigint;
+
+ALTER TABLE ONLY public.tareas
+    ADD CONSTRAINT tareas_proyecto_fkey FOREIGN KEY (proyecto_id) REFERENCES public.proyectos(id) ON DELETE SET NULL;
+
+CREATE INDEX IF NOT EXISTS tareas_proyecto_idx ON public.tareas (proyecto_id);
+
