@@ -67,9 +67,15 @@
 
     <div class="planificador-resumen panel">
         <div class="planificador-resumen-datos">
+            <span><strong>Jornada:</strong> <span
+                    th:text="|${usuario.horaInicioJornada}–${usuario.horaFinJornada}|">08:00–22:00</span></span>
             <span><strong>Planificado:</strong> <span th:text="${resumen.minutosPlanificados} + ' min'">0 min</span></span>
             <span><strong>Completado:</strong> <span th:text="${resumen.minutosCompletados} + ' min'">0 min</span></span>
             <span><strong>Restante:</strong> <span th:text="${resumen.minutosRestantes} + ' min'">0 min</span></span>
+            <span th:if="${resumen.minutosExcedidos == 0}"><strong>Libre:</strong>
+                <span th:text="${resumen.minutosLibres} + ' min'">0 min</span></span>
+            <span class="text-danger" th:if="${resumen.minutosExcedidos > 0}"><strong>Te pasas:</strong>
+                <span th:text="${resumen.minutosExcedidos} + ' min'">0 min</span></span>
             <span><strong>Real:</strong> <span th:text="${tiempoRealDiaTexto}">0 min</span></span>
         </div>
 
