@@ -15,6 +15,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.Date;
 import java.util.HashMap;
@@ -23,6 +24,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -72,6 +74,10 @@ public class ReajustePlanificadorWebTest {
         return LocalDate.now().plusDays(1);
     }
 
+    private LocalDate diaAyer() {
+        return LocalDate.now().minusDays(1);
+    }
+
     private Date fechaHora(LocalDate dia, int hora, int minuto) {
         return Date.from(dia.atTime(hora, minuto)
                 .atZone(ZoneId.systemDefault())
@@ -119,6 +125,27 @@ public class ReajustePlanificadorWebTest {
                 .isEqualTo(fechaHora(diaManana(), 9, 0));
         assertThat(tareaService.findById(tarea2Id).getFechaPlanificada())
                 .isNotEqualTo(fechaHora(diaManana(), 10, 0));
+    }
+
+    @Test
+    public void getReajusteDeUnDiaPasadoProponeReprogramacion() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        usuarioService.actualizarHorario(usuarioId, LocalTime.of(9, 0), LocalTime.of(17, 30));
+
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Tarea atrasada", null, null, 60);
+        tareaService.planificarTarea(tarea.getId(), fechaHora(diaAyer(), 17, 0));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/planificador/reajustar")
+                        .param("fecha", diaAyer().toString()))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reajustePlanificador"))
+                .andExpect(model().attribute("reprogramacion", true))
+                .andExpect(content().string(allOf(
+                        containsString("Reprogramar pendientes"),
+                        not(containsString("No cabe hoy"))
+                )));
     }
 
     @Test
