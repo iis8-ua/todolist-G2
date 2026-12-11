@@ -4,7 +4,9 @@ import madstodolist.authentication.ManagerUserSession;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.dto.ProyectoData;
+import madstodolist.dto.AnalisisPlanificacion;
 import madstodolist.dto.ResumenPlanificador;
+import madstodolist.dto.ResumenRetraso;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.TareaPlanificadaData;
 import madstodolist.dto.UsuarioData;
@@ -12,6 +14,7 @@ import madstodolist.model.ColorTarea;
 import madstodolist.model.Estado;
 import madstodolist.service.CategoriaService;
 import madstodolist.service.ProyectoService;
+import madstodolist.service.ReajustePlanificadorService;
 import madstodolist.service.SesionTrabajoService;
 import madstodolist.service.TareaService;
 import madstodolist.service.TareaServiceException;
@@ -29,6 +32,7 @@ import java.beans.PropertyEditorSupport;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.YearMonth;
 import java.time.ZoneId;
@@ -63,6 +67,9 @@ public class TareaController {
 
     @Autowired
     SesionTrabajoService sesionTrabajoService;
+
+    @Autowired
+    ReajustePlanificadorService reajustePlanificadorService;
 
     @Autowired
     ManagerUserSession managerUserSession;
@@ -210,7 +217,13 @@ public class TareaController {
         UsuarioData usuario = usuarioService.findById(idUsuario);
         List<TareaData> tareas = tareaService.tareasPlanificadasDia(idUsuario, fecha);
         ResumenPlanificador resumen = tareaService.resumenPlanificador(idUsuario, fecha);
+        AnalisisPlanificacion analisis = tareaService.analizarPlanificacion(idUsuario, fecha);
         int tiempoRealDia = sesionTrabajoService.tiempoRealDia(idUsuario, fecha);
+        ResumenRetraso retraso = new ResumenRetraso(0, 0);
+        if (fecha.equals(LocalDate.now())) {
+            retraso = reajustePlanificadorService.calcularRetraso(
+                    idUsuario, fecha, LocalDateTime.now());
+        }
         List<TareaPlanificadaData> desgloseTareas = tareas.stream()
                 .map(tarea -> new TareaPlanificadaData(tarea,
                         sesionTrabajoService.tiempoRealTarea(tarea.getId())))
@@ -235,9 +248,11 @@ public class TareaController {
         model.addAttribute("tareas", tareas);
         model.addAttribute("desgloseTareas", desgloseTareas);
         model.addAttribute("resumen", resumen);
+        model.addAttribute("analisis", analisis);
         model.addAttribute("tareasDisponibles", tareasDisponibles);
         model.addAttribute("tiempoRealDia", tiempoRealDia);
         model.addAttribute("tiempoRealDiaTexto", TiempoFormatter.formatearMinutos(tiempoRealDia));
+        model.addAttribute("retraso", retraso);
         return "planificador";
     }
 
@@ -265,6 +280,23 @@ public class TareaController {
             TareaData tarea = tareaService.findById(tareaId);
             if (tarea == null || !idUsuario.equals(tarea.getUsuarioId())) {
                 throw new TareaServiceException("No existe la tarea indicada");
+            }
+
+            UsuarioData usuario = usuarioService.findById(idUsuario);
+            if (usuario != null) {
+                int inicioJornada = usuario.getHoraInicioJornada().getHour() * 60
+                        + usuario.getHoraInicioJornada().getMinute();
+                int finJornada = usuario.getHoraFinJornada().getHour() * 60
+                        + usuario.getHoraFinJornada().getMinute();
+                int inicioTarea = hora.getHour() * 60 + hora.getMinute();
+                int duracion = tarea.getDuracionMinutos() != null
+                        ? tarea.getDuracionMinutos()
+                        : 30;
+                if (inicioTarea < inicioJornada || inicioTarea + duracion > finJornada) {
+                    throw new TareaServiceException("La tarea no cabe en tu horario "
+                            + usuario.getHoraInicioJornada() + "–"
+                            + usuario.getHoraFinJornada());
+                }
             }
 
             tareaService.planificarTarea(tareaId, fechaHora);

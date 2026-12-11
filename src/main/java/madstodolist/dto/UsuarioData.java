@@ -1,5 +1,6 @@
 package madstodolist.dto;
 
+import java.time.LocalTime;
 import java.util.Date;
 import java.util.Objects;
 
@@ -16,6 +17,8 @@ public class UsuarioData {
     private boolean confirmado;
 
     private String imagen;
+    private LocalTime horaInicioJornada = LocalTime.of(8, 0);
+    private LocalTime horaFinJornada = LocalTime.of(22, 0);
     // Getters y setters
 
     public Long getId() {
@@ -99,5 +102,21 @@ public class UsuarioData {
 
     public void setImagen(String imagen) {
         this.imagen = imagen;
+    }
+
+    public LocalTime getHoraInicioJornada() {
+        return horaInicioJornada != null ? horaInicioJornada : LocalTime.of(8, 0);
+    }
+
+    public void setHoraInicioJornada(LocalTime horaInicioJornada) {
+        this.horaInicioJornada = horaInicioJornada;
+    }
+
+    public LocalTime getHoraFinJornada() {
+        return horaFinJornada != null ? horaFinJornada : LocalTime.of(22, 0);
+    }
+
+    public void setHoraFinJornada(LocalTime horaFinJornada) {
+        this.horaFinJornada = horaFinJornada;
     }
 }

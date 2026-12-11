@@ -1,8 +1,10 @@
 package madstodolist.service;
 
+import madstodolist.dto.HistorialData;
 import madstodolist.dto.SesionTrabajoData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.TipoHistorial;
 import madstodolist.model.TipoSesion;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,6 +31,9 @@ public class SesionTrabajoServiceTest {
 
     @Autowired
     SesionTrabajoService sesionTrabajoService;
+
+    @Autowired
+    HistorialService historialService;
 
     private Map<String, Long> addUsuarioTareaBD() {
         UsuarioData usuario = new UsuarioData();
@@ -153,5 +158,20 @@ public class SesionTrabajoServiceTest {
 
         assertThat(sesion.getDuracionMinutos()).isEqualTo(1);
         assertThat(sesionTrabajoService.tiempoRealTarea(tareaId)).isEqualTo(1);
+    }
+
+    @Test
+    public void registrarSesionRegistraEntradaEnHistorial() {
+        Map<String, Long> ids = addUsuarioTareaBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        sesionTrabajoService.registrarSesion(tareaId, usuarioId,
+                fechaHora(2026, 12, 9, 10, 0), fechaHora(2026, 12, 9, 11, 30),
+                TipoSesion.POMODORO);
+
+        assertThat(historialService.historialTarea(tareaId))
+                .extracting(HistorialData::getTipo)
+                .contains(TipoHistorial.SESION_TRABAJO);
     }
 }

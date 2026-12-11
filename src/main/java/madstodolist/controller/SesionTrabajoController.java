@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpSession;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Date;
 
 @Controller
@@ -59,6 +61,21 @@ public class SesionTrabajoController {
             if (finalizar) {
                 tareaService.cambiaEstadoTarea(idTarea, Estado.DONE);
             }
+
+            int tiempoReal = sesionTrabajoService.tiempoRealTarea(idTarea);
+            if (tarea.getDuracionMinutos() != null
+                    && tiempoReal > tarea.getDuracionMinutos()) {
+                int exceso = tiempoReal - tarea.getDuracionMinutos();
+                flash.addFlashAttribute("avisoReajuste",
+                        "Has dedicado " + exceso
+                                + " minutos más de lo estimado. ¿Reajustar las tareas siguientes?");
+                LocalDate fechaReajuste = tarea.getFechaPlanificada() != null
+                        ? tarea.getFechaPlanificada().toInstant()
+                                .atZone(ZoneId.systemDefault()).toLocalDate()
+                        : LocalDate.now();
+                flash.addFlashAttribute("fechaReajuste", fechaReajuste.toString());
+            }
+
             flash.addFlashAttribute("mensaje", "Sesión registrada correctamente");
         } catch (SesionTrabajoServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());

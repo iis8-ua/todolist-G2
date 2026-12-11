@@ -56,10 +56,26 @@
 
     <h3 class="planificador-titulo" th:text="${fechaTexto}">Fecha</h3>
 
+    <div class="alert alert-warning" th:if="${retraso.hayRetraso}">
+        <strong>Vas <span th:text="${retraso.minutosRetraso}">15</span> minutos tarde.</strong>
+        Tienes <span th:text="${retraso.tareasVencidas}">2</span> tareas pendientes que ya deberían haber terminado.
+        <a class="alert-link"
+           th:href="@{/usuarios/{id}/planificador/reajustar(id=${usuario.id}, fecha=${fecha})}">
+            Reajustar las tareas siguientes
+        </a>
+    </div>
+
     <div class="planificador-resumen panel">
         <div class="planificador-resumen-datos">
+            <span><strong>Jornada:</strong> <span
+                    th:text="|${usuario.horaInicioJornada}–${usuario.horaFinJornada}|">08:00–22:00</span></span>
             <span><strong>Planificado:</strong> <span th:text="${resumen.minutosPlanificados} + ' min'">0 min</span></span>
             <span><strong>Completado:</strong> <span th:text="${resumen.minutosCompletados} + ' min'">0 min</span></span>
+            <span><strong>Restante:</strong> <span th:text="${resumen.minutosRestantes} + ' min'">0 min</span></span>
+            <span th:if="${resumen.minutosExcedidos == 0}"><strong>Libre:</strong>
+                <span th:text="${resumen.minutosLibres} + ' min'">0 min</span></span>
+            <span class="text-danger" th:if="${resumen.minutosExcedidos > 0}"><strong>Te pasas:</strong>
+                <span th:text="${resumen.minutosExcedidos} + ' min'">0 min</span></span>
             <span><strong>Real:</strong> <span th:text="${tiempoRealDiaTexto}">0 min</span></span>
         </div>
 
@@ -79,6 +95,25 @@
             Progreso: <span th:text="${resumen.minutosCompletados}">0</span> de
             <span th:text="${resumen.minutosPlanificados}">0</span> min
         </p>
+    </div>
+
+    <div class="alert alert-success" th:if="${resumen.minutosExcedidos == 0 and analisis.cabe}">
+        <strong>Cabe en tu jornada.</strong>
+    </div>
+
+    <div class="alert alert-warning" th:if="${resumen.minutosExcedidos > 0 or !analisis.cabe}">
+        <strong>No cabe en tu jornada.</strong>
+        <span th:if="${resumen.minutosExcedidos > 0}">
+            Te pasas <span th:text="${resumen.minutosExcedidos}">0</span> min.
+        </span>
+        <span th:if="${analisis.solapamientos > 0}"
+              th:text="${analisis.textoSolapamientos} + '.'">1 solapamiento.</span>
+        <span th:if="${analisis.tareasFueraHorario > 0}"
+              th:text="${analisis.textoFueraHorario} + '.'">1 tarea fuera de horario.</span>
+        <a class="alert-link"
+           th:href="@{/usuarios/{id}/planificador/reajustar(id=${usuario.id}, fecha=${fecha})}">
+            Reajustar las tareas
+        </a>
     </div>
 
     <div class="panel planificador-dia-panel">
@@ -194,6 +229,9 @@
     </div>
 
     <div class="page-actions">
+        <a class="btn btn-warning" th:href="@{/usuarios/{id}/planificador/reajustar(id=${usuario.id}, fecha=${fecha})}">
+            Reajustar el día
+        </a>
         <a class="btn btn-outline-secondary" th:href="@{/cuenta/pomodoro}">
             <svg class="icono" aria-hidden="true" focusable="false">
                 <use href="#icono-reloj"></use>
