@@ -97,6 +97,25 @@
         </p>
     </div>
 
+    <div class="alert alert-success" th:if="${resumen.minutosExcedidos == 0 and analisis.cabe}">
+        <strong>Cabe en tu jornada.</strong>
+    </div>
+
+    <div class="alert alert-warning" th:if="${resumen.minutosExcedidos > 0 or !analisis.cabe}">
+        <strong>No cabe en tu jornada.</strong>
+        <span th:if="${resumen.minutosExcedidos > 0}">
+            Te pasas <span th:text="${resumen.minutosExcedidos}">0</span> min.
+        </span>
+        <span th:if="${analisis.solapamientos > 0}"
+              th:text="${analisis.textoSolapamientos} + '.'">1 solapamiento.</span>
+        <span th:if="${analisis.tareasFueraHorario > 0}"
+              th:text="${analisis.textoFueraHorario} + '.'">1 tarea fuera de horario.</span>
+        <a class="alert-link"
+           th:href="@{/usuarios/{id}/planificador/reajustar(id=${usuario.id}, fecha=${fecha})}">
+            Reajustar las tareas
+        </a>
+    </div>
+
     <div class="panel planificador-dia-panel">
         <div class="planificador-panel-cabecera">
             <h3>Tu día</h3>

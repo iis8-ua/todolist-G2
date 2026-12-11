@@ -21,4 +21,14 @@ public class AnalisisPlanificacion {
     public boolean isCabe() {
         return solapamientos == 0 && tareasFueraHorario == 0;
     }
+
+    public String getTextoSolapamientos() {
+        return solapamientos == 1 ? "1 solapamiento" : solapamientos + " solapamientos";
+    }
+
+    public String getTextoFueraHorario() {
+        return tareasFueraHorario == 1
+                ? "1 tarea fuera de horario"
+                : tareasFueraHorario + " tareas fuera de horario";
+    }
 }

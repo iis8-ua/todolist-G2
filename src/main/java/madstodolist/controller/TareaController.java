@@ -4,6 +4,7 @@ import madstodolist.authentication.ManagerUserSession;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.dto.ProyectoData;
+import madstodolist.dto.AnalisisPlanificacion;
 import madstodolist.dto.ResumenPlanificador;
 import madstodolist.dto.ResumenRetraso;
 import madstodolist.dto.TareaData;
@@ -197,6 +198,7 @@ public class TareaController {
         UsuarioData usuario = usuarioService.findById(idUsuario);
         List<TareaData> tareas = tareaService.tareasPlanificadasDia(idUsuario, fecha);
         ResumenPlanificador resumen = tareaService.resumenPlanificador(idUsuario, fecha);
+        AnalisisPlanificacion analisis = tareaService.analizarPlanificacion(idUsuario, fecha);
         int tiempoRealDia = sesionTrabajoService.tiempoRealDia(idUsuario, fecha);
         ResumenRetraso retraso = new ResumenRetraso(0, 0);
         if (fecha.equals(LocalDate.now())) {
@@ -227,6 +229,7 @@ public class TareaController {
         model.addAttribute("tareas", tareas);
         model.addAttribute("desgloseTareas", desgloseTareas);
         model.addAttribute("resumen", resumen);
+        model.addAttribute("analisis", analisis);
         model.addAttribute("tareasDisponibles", tareasDisponibles);
         model.addAttribute("tiempoRealDia", tiempoRealDia);
         model.addAttribute("tiempoRealDiaTexto", TiempoFormatter.formatearMinutos(tiempoRealDia));
