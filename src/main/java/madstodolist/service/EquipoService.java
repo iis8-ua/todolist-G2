@@ -3,6 +3,7 @@ package madstodolist.service;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.Equipo;
+import madstodolist.model.RolEquipo;
 import madstodolist.model.Usuario;
 import madstodolist.repository.EquipoRepository;
 import madstodolist.repository.UsuarioRepository;
@@ -80,7 +81,7 @@ public class EquipoService {
 
         if (creador != null) {
             equipoNuevo.setCreador(creador);
-            equipoNuevo.addUsuario(creador);
+            equipoNuevo.addUsuario(creador, RolEquipo.ADMIN);
         }
 
         try {
@@ -101,6 +102,15 @@ public class EquipoService {
                 .orElseThrow(() -> new EquipoServiceException("No existe el usuario con id " + idUsuario));
 
         return usuario.isAdministrador() || (equipo.getCreador() != null && equipo.getCreador().getId().equals(idUsuario));
+    }
+
+    @Transactional(readOnly = true)
+    public RolEquipo rolEnEquipo(Long idEquipo, Long idUsuario) {
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new EquipoServiceException("No existe el equipo con id " + idEquipo));
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new EquipoServiceException("No existe el usuario con id " + idUsuario));
+        return equipo.getRol(usuario);
     }
 
     @Transactional(readOnly = true)

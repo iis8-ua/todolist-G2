@@ -1,6 +1,7 @@
 package madstodolist.service;
 
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.RolEquipo;
 import madstodolist.model.Usuario;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
@@ -319,5 +320,18 @@ public class EquipoServiceTest {
 
         assertThat(equipoBD.getCreadorId()).isEqualTo(creador.getId());
         assertThat(equipoBD.getCreadorNombre()).isEqualTo("Creador");
+    }
+
+    @Test
+    public void crearEquipoAsignaAdministradorAlCreador() {
+        UsuarioData creador = new UsuarioData();
+        creador.setEmail("creador@ua");
+        creador.setPassword("123");
+        creador = usuarioService.registrar(creador);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", creador.getId());
+
+        assertThat(equipoService.rolEnEquipo(equipo.getId(), creador.getId()))
+                .isEqualTo(RolEquipo.ADMIN);
     }
 }
