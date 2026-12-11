@@ -123,6 +123,105 @@ public class ReajustePlanificadorWebTest {
     }
 
     @Test
+    public void postReajusteAplicaLaHoraEditadaPorElUsuario() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tarea1Id = ids.get("tarea1Id");
+        Long tarea2Id = ids.get("tarea2Id");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/planificador/reajustar")
+                        .param("fecha", diaManana().toString())
+                        .param("propuestas[0].mover", "true")
+                        .param("propuestas[0].idTarea", tarea1Id.toString())
+                        .param("propuestas[0].nuevaFecha", diaManana() + "T15:00")
+                        .param("propuestas[1].mover", "true")
+                        .param("propuestas[1].idTarea", tarea2Id.toString())
+                        .param("propuestas[1].nuevaFecha", diaManana() + "T11:05"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId
+                        + "/planificador?fecha=" + diaManana()));
+
+        assertThat(tareaService.findById(tarea1Id).getFechaPlanificada())
+                .isEqualTo(fechaHora(diaManana(), 15, 0));
+        assertThat(tareaService.findById(tarea2Id).getFechaPlanificada())
+                .isEqualTo(fechaHora(diaManana(), 11, 5));
+    }
+
+    @Test
+    public void postReajusteConSolapamientoNoAplicaNingunCambio() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tarea1Id = ids.get("tarea1Id");
+        Long tarea2Id = ids.get("tarea2Id");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/planificador/reajustar")
+                        .param("fecha", diaManana().toString())
+                        .param("propuestas[0].mover", "true")
+                        .param("propuestas[0].idTarea", tarea1Id.toString())
+                        .param("propuestas[0].nuevaFecha", diaManana() + "T15:00")
+                        .param("propuestas[1].mover", "true")
+                        .param("propuestas[1].idTarea", tarea2Id.toString())
+                        .param("propuestas[1].nuevaFecha", diaManana() + "T16:00"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reajustePlanificador"))
+                .andExpect(content().string(containsString("solapa")));
+
+        assertThat(tareaService.findById(tarea1Id).getFechaPlanificada())
+                .isEqualTo(fechaHora(diaManana(), 9, 0));
+        assertThat(tareaService.findById(tarea2Id).getFechaPlanificada())
+                .isEqualTo(fechaHora(diaManana(), 10, 0));
+    }
+
+    @Test
+    public void postReajusteFueraDeHorarioNoAplicaNingunCambio() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tarea1Id = ids.get("tarea1Id");
+        Long tarea2Id = ids.get("tarea2Id");
+        usuarioService.actualizarHorario(usuarioId, LocalTime.of(9, 0), LocalTime.of(17, 30));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/planificador/reajustar")
+                        .param("fecha", diaManana().toString())
+                        .param("propuestas[0].mover", "true")
+                        .param("propuestas[0].idTarea", tarea1Id.toString())
+                        .param("propuestas[0].nuevaFecha", diaManana() + "T18:00")
+                        .param("propuestas[1].mover", "true")
+                        .param("propuestas[1].idTarea", tarea2Id.toString())
+                        .param("propuestas[1].nuevaFecha", diaManana() + "T11:05"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reajustePlanificador"))
+                .andExpect(content().string(containsString("horario")));
+
+        assertThat(tareaService.findById(tarea1Id).getFechaPlanificada())
+                .isEqualTo(fechaHora(diaManana(), 9, 0));
+        assertThat(tareaService.findById(tarea2Id).getFechaPlanificada())
+                .isEqualTo(fechaHora(diaManana(), 10, 0));
+    }
+
+    @Test
+    public void postReajusteEnElPasadoNoAplicaNingunCambio() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tarea1Id = ids.get("tarea1Id");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/planificador/reajustar")
+                        .param("fecha", diaManana().toString())
+                        .param("propuestas[0].mover", "true")
+                        .param("propuestas[0].idTarea", tarea1Id.toString())
+                        .param("propuestas[0].nuevaFecha", diaAyer() + "T10:00"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reajustePlanificador"))
+                .andExpect(content().string(containsString("pasado")));
+
+        assertThat(tareaService.findById(tarea1Id).getFechaPlanificada())
+                .isEqualTo(fechaHora(diaManana(), 9, 0));
+    }
+
+    @Test
     public void postReajusteAplicaNuevasHorasYRedirige() throws Exception {
         Map<String, Long> ids = addUsuarioTareasBD();
         Long usuarioId = ids.get("usuarioId");
