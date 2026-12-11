@@ -158,6 +158,20 @@ public class ReajustePlanificadorServiceTest {
     }
 
     @Test
+    public void reprogramarPendientesMarcaSinHuecoSiLaTareaNoCabeEnLaJornada() {
+        Long usuarioId = addUsuarioBD();
+        usuarioService.actualizarHorario(usuarioId, LocalTime.of(9, 0), LocalTime.of(17, 30));
+        nuevaTareaPlanificada(usuarioId, "Tarea imposible", 1440, 17, 0);
+
+        List<PropuestaReajuste> propuestas = reajustePlanificadorService.reprogramarPendientes(
+                usuarioId, LocalDate.of(2026, 12, 10), LocalDateTime.of(2026, 12, 11, 10, 0));
+
+        assertThat(propuestas).hasSize(1);
+        assertThat(propuestas.get(0).isSinHueco()).isTrue();
+        assertThat(propuestas.get(0).getNuevaFecha()).isNull();
+    }
+
+    @Test
     public void calcularReajusteRespetaElHorarioDelUsuario() {
         Long usuarioId = addUsuarioBD();
         usuarioService.actualizarHorario(usuarioId, LocalTime.of(9, 0), LocalTime.of(18, 0));
