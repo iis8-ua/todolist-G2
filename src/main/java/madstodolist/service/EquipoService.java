@@ -3,6 +3,7 @@ package madstodolist.service;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.Equipo;
+import madstodolist.model.EquipoUsuario;
 import madstodolist.model.RolEquipo;
 import madstodolist.model.Usuario;
 import madstodolist.repository.EquipoRepository;
@@ -91,7 +92,7 @@ public class EquipoService {
             throw e;
         }
 
-        return modelMapper.map(equipoNuevo, EquipoData.class);
+        return toEquipoData(equipoNuevo);
     }
 
     @Transactional(readOnly = true)
@@ -148,10 +149,39 @@ public class EquipoService {
     }
 
     @Transactional(readOnly = true)
+    public Map<Long, String> rolesEquipo(Long idEquipo) {
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new EquipoServiceException("No existe el equipo con id " + idEquipo));
+
+        Map<Long, String> roles = new HashMap<>();
+        for (EquipoUsuario membresia : equipo.getMembresias()) {
+            roles.put(membresia.getUsuario().getId(), membresia.getRol().name());
+        }
+        return roles;
+    }
+
+    private EquipoData toEquipoData(Equipo equipo) {
+        EquipoData data = modelMapper.map(equipo, EquipoData.class);
+
+        if (equipo.getCreador() != null) {
+            data.setCreadorId(equipo.getCreador().getId());
+            data.setCreadorNombre(equipo.getCreador().getNombre() != null
+                    ? equipo.getCreador().getNombre()
+                    : equipo.getCreador().getEmail());
+        }
+
+        data.setAdministradorIds(equipo.getAdministradores().stream()
+                .map(Usuario::getId)
+                .collect(Collectors.toList()));
+
+        return data;
+    }
+
+    @Transactional(readOnly = true)
     public EquipoData recuperarEquipo(Long id) {
         Equipo equipo = equipoRepository.findById(id)
                 .orElseThrow(() -> new EquipoServiceException("No existe el equipo con id " + id));
-        return modelMapper.map(equipo, EquipoData.class);
+        return toEquipoData(equipo);
     }
 
     @Transactional(readOnly = true)
@@ -159,7 +189,7 @@ public class EquipoService {
         List<EquipoData> equiposData = new ArrayList<>();
 
         for (Equipo equipo : equipoRepository.findAll()) {
-            equiposData.add(modelMapper.map(equipo, EquipoData.class));
+            equiposData.add(toEquipoData(equipo));
         }
         equiposData.sort(Comparator.comparing(EquipoData::getNombre));
         return equiposData;
@@ -195,7 +225,7 @@ public class EquipoService {
 
         List<EquipoData> equiposData = new ArrayList<>();
         for (Equipo equipo : usuario.getEquipos()) {
-            equiposData.add(modelMapper.map(equipo, EquipoData.class));
+            equiposData.add(toEquipoData(equipo));
         }
         equiposData.sort(Comparator.comparing(EquipoData::getNombre));
 
@@ -318,7 +348,7 @@ public class EquipoService {
             almacenImagenesService.eliminar(imagenAnterior);
         }
 
-        return modelMapper.map(equipo, EquipoData.class);
+        return toEquipoData(equipo);
     }
 
     @Transactional
@@ -345,9 +375,6 @@ public class EquipoService {
         Usuario expulsado = usuarioRepository.findById(idUsuarioExpulsado)
                 .orElseThrow(() -> new EquipoServiceException("No existe el usuario con id " + idUsuarioExpulsado));
 
-        Usuario accion = usuarioRepository.findById(idUsuarioAccion)
-                .orElseThrow(() -> new EquipoServiceException("No existe el usuario con id " + idUsuarioAccion));
-
         if (equipo.getCreador() != null && equipo.getCreador().getId().equals(idUsuarioExpulsado)) {
             throw new EquipoServiceException("No se puede expulsar al creador del equipo");
         }
@@ -357,9 +384,7 @@ public class EquipoService {
             throw new EquipoServiceException("No se puede expulsar al último administrador");
         }
 
-        boolean esCreador = equipo.getCreador() != null && equipo.getCreador().getId().equals(idUsuarioAccion);
-
-        if (!accion.isAdministrador() && !esCreador) {
+        if (!puedeGestionarEquipo(idEquipo, idUsuarioAccion)) {
             throw new EquipoServiceException("No tienes permisos para expulsar miembros");
         }
 

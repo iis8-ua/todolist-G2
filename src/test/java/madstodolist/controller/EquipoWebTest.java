@@ -3,6 +3,7 @@ package madstodolist.controller;
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.RolEquipo;
 import madstodolist.service.EquipoService;
 import madstodolist.service.UsuarioService;
 import org.junit.jupiter.api.Test;
@@ -183,13 +184,25 @@ public class EquipoWebTest {
         // THEN
         this.mockMvc.perform(post("/equipos/" + ids.get("equipoId") + "/salir"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/equipos"))
+                .andExpect(redirectedUrl("/equipos/" + ids.get("equipoId")))
                 .andExpect(flash().attribute("mensaje", "Has dejado el equipo correctamente"));
 
         // El equipo ya no aparece como equipo del usuario y se ofrece unirse de nuevo
-        this.mockMvc.perform(get("/equipos"))
+        this.mockMvc.perform(get("/equipos/" + ids.get("equipoId")))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Unirme")));
+                .andExpect(content().string(containsString("Unirme al equipo")));
+    }
+
+    @Test
+    public void ultimoAdministradorNoPuedeSalirYSeMantieneEnDetalle() throws Exception {
+        Map<String, Long> ids = addEquipoConCreadorBD();
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("creadorId"));
+
+        this.mockMvc.perform(post("/equipos/" + ids.get("equipoId") + "/salir"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + ids.get("equipoId")))
+                .andExpect(flash().attribute("error", "El último administrador no puede salir"));
     }
 
     @Test
@@ -315,6 +328,76 @@ public class EquipoWebTest {
         this.mockMvc.perform(get("/equipos/" + ids.get("equipoId")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("miembro@ua"))));
+    }
+
+    @Test
+    public void detalleMuestraRolAdministrador() throws Exception {
+        Map<String, Long> ids = addEquipoConCreadorBD();
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("creadorId"));
+
+        this.mockMvc.perform(get("/equipos/" + ids.get("equipoId")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Administrador")))
+                .andExpect(content().string(containsString("Miembro")));
+    }
+
+    @Test
+    public void administradorPuedeCambiarRolDesdeWeb() throws Exception {
+        Map<String, Long> ids = addEquipoConCreadorBD();
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("creadorId"));
+
+        this.mockMvc.perform(post("/equipos/" + ids.get("equipoId")
+                        + "/miembros/" + ids.get("miembroId") + "/rol")
+                        .param("rol", "ADMIN"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + ids.get("equipoId")));
+
+        assertThat(equipoService.rolEnEquipo(ids.get("equipoId"), ids.get("miembroId")))
+                .isEqualTo(RolEquipo.ADMIN);
+    }
+
+    @Test
+    public void administradorDelEquipoVeGestionEnListado() throws Exception {
+        Map<String, Long> ids = addEquipoConCreadorBD();
+        equipoService.cambiarRolEquipo(
+                ids.get("equipoId"), ids.get("miembroId"), RolEquipo.ADMIN, ids.get("creadorId"));
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("miembroId"));
+
+        String html = this.mockMvc.perform(get("/equipos"))
+                .andReturn().getResponse().getContentAsString();
+
+        String mis = seccion(html, "mis-equipos");
+        assertThat(mis).contains("Editar").contains("Eliminar");
+    }
+
+    @Test
+    public void administradorNoVeAccionesSobreSiMismo() throws Exception {
+        Map<String, Long> ids = addEquipoConCreadorBD();
+        equipoService.cambiarRolEquipo(
+                ids.get("equipoId"), ids.get("miembroId"), RolEquipo.ADMIN, ids.get("creadorId"));
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("miembroId"));
+
+        this.mockMvc.perform(get("/equipos/" + ids.get("equipoId")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("Expulsar"))))
+                .andExpect(content().string(not(containsString("Hacer miembro"))))
+                .andExpect(content().string(not(containsString("Hacer administrador"))));
+    }
+
+    @Test
+    public void miembroNoPuedeCambiarRolWeb() throws Exception {
+        Map<String, Long> ids = addEquipoConCreadorBD();
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("miembroId"));
+
+        this.mockMvc.perform(post("/equipos/" + ids.get("equipoId")
+                        + "/miembros/" + ids.get("creadorId") + "/rol")
+                        .param("rol", "ADMIN"))
+                .andExpect(status().isForbidden());
     }
 
     private String seccion(String html, String id) {

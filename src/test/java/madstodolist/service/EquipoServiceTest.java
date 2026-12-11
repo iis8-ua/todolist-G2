@@ -482,6 +482,37 @@ public class EquipoServiceTest {
     }
 
     @Test
+    public void administradorNoCreadorPuedeExpulsarMiembro() {
+        UsuarioData creador = new UsuarioData();
+        creador.setEmail("creador@ua");
+        creador.setPassword("123");
+        creador = usuarioService.registrar(creador);
+
+        UsuarioData admin = new UsuarioData();
+        admin.setEmail("admin@ua");
+        admin.setPassword("123");
+        admin = usuarioService.registrar(admin);
+
+        UsuarioData miembro = new UsuarioData();
+        miembro.setEmail("miembro@ua");
+        miembro.setPassword("123");
+        miembro = usuarioService.registrar(miembro);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", creador.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), admin.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+        equipoService.cambiarRolEquipo(
+                equipo.getId(), admin.getId(), RolEquipo.ADMIN, creador.getId());
+
+        equipoService.expulsarUsuarioDeEquipo(
+                equipo.getId(), miembro.getId(), admin.getId());
+
+        assertThat(equipoService.usuariosEquipo(equipo.getId()))
+                .extracting(UsuarioData::getId)
+                .doesNotContain(miembro.getId());
+    }
+
+    @Test
     public void ultimoAdministradorNoPuedeSalir() {
         UsuarioData creador = new UsuarioData();
         creador.setEmail("creador@ua");
