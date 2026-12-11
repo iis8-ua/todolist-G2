@@ -1,6 +1,7 @@
 package madstodolist.service;
 
 import madstodolist.dto.PropuestaReajuste;
+import madstodolist.dto.PropuestaReajusteForm;
 import madstodolist.dto.ResumenRetraso;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
@@ -222,6 +223,122 @@ public class ReajustePlanificadorService {
                 continue;
             }
             tareaService.planificarTarea(propuesta.getTarea().getId(), propuesta.getNuevaFecha());
+        }
+    }
+
+    @Transactional
+    public void aplicarReajusteManual(Long idUsuario, LocalDate diaOrigen,
+            List<PropuestaReajusteForm> propuestas, LocalDateTime ahora) {
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+        LocalTime horaInicio = usuario != null
+                ? usuario.getHoraInicioJornada()
+                : LocalTime.of(8, 0);
+        LocalTime horaFin = usuario != null
+                ? usuario.getHoraFinJornada()
+                : LocalTime.of(22, 0);
+        LocalDateTime momento = ahora != null ? ahora : LocalDateTime.now();
+        int inicioJornada = horaInicio.getHour() * 60 + horaInicio.getMinute();
+        int finJornada = horaFin.getHour() * 60 + horaFin.getMinute();
+        int duracionJornada = finJornada - inicioJornada;
+
+        List<Long> idsMovidos = new ArrayList<>();
+        for (PropuestaReajusteForm propuesta : propuestas) {
+            if (propuesta.isMover()) {
+                idsMovidos.add(propuesta.getIdTarea());
+            }
+        }
+
+        List<PropuestaReajusteForm> validas = new ArrayList<>();
+        List<Intervalo> propuestos = new ArrayList<>();
+
+        for (PropuestaReajusteForm propuesta : propuestas) {
+            if (!propuesta.isMover()) {
+                continue;
+            }
+            if (propuesta.getNuevaFecha() == null) {
+                throw new ReajustePlanificadorServiceException(
+                        "No se ha aplicado ningún cambio: indica una fecha para la tarea.");
+            }
+
+            TareaData tarea = tareaService.findById(propuesta.getIdTarea());
+            if (tarea == null || !idUsuario.equals(tarea.getUsuarioId())) {
+                throw new ReajustePlanificadorServiceException(
+                        "No se ha aplicado ningún cambio: no existe la tarea indicada.");
+            }
+            if (tarea.getEstado() == Estado.DONE) {
+                throw new ReajustePlanificadorServiceException(
+                        "No se ha aplicado ningún cambio: la tarea ya está terminada.");
+            }
+            if (tarea.getFechaPlanificada() == null
+                    || !toLocalDateTime(tarea.getFechaPlanificada()).toLocalDate().equals(diaOrigen)) {
+                throw new ReajustePlanificadorServiceException(
+                        "No se ha aplicado ningún cambio: la tarea no pertenece a ese día.");
+            }
+
+            LocalDateTime inicio = propuesta.getNuevaFecha();
+            int duracion = tarea.getDuracionMinutos() != null
+                    ? tarea.getDuracionMinutos()
+                    : DURACION_POR_DEFECTO;
+            LocalDateTime fin = inicio.plusMinutes(duracion);
+
+            if (inicio.isBefore(momento)) {
+                throw new ReajustePlanificadorServiceException(
+                        "No se ha aplicado ningún cambio: \"" + tarea.getTitulo()
+                                + "\" no puede estar en el pasado.");
+            }
+            if (duracion > duracionJornada
+                    || inicio.toLocalTime().getHour() * 60 + inicio.toLocalTime().getMinute() < inicioJornada
+                    || !fin.toLocalDate().equals(inicio.toLocalDate())
+                    || fin.toLocalTime().getHour() * 60 + fin.toLocalTime().getMinute() > finJornada) {
+                throw new ReajustePlanificadorServiceException(
+                        "No se ha aplicado ningún cambio: \"" + tarea.getTitulo()
+                                + "\" queda fuera de tu horario " + horaInicio + "–" + horaFin + ".");
+            }
+
+            for (TareaData existente : tareaService.tareasPlanificadasDia(idUsuario, inicio.toLocalDate())) {
+                if (existente.getFechaPlanificada() == null
+                        || idsMovidos.contains(existente.getId())) {
+                    continue;
+                }
+                LocalDateTime inicioExistente = toLocalDateTime(existente.getFechaPlanificada());
+                int duracionExistente = existente.getDuracionMinutos() != null
+                        ? existente.getDuracionMinutos()
+                        : DURACION_POR_DEFECTO;
+                LocalDateTime finExistente = inicioExistente.plusMinutes(duracionExistente);
+                if (inicio.isBefore(finExistente) && fin.isAfter(inicioExistente)) {
+                    throw new ReajustePlanificadorServiceException(
+                            "No se ha aplicado ningún cambio: \"" + tarea.getTitulo()
+                                    + "\" se solapa con \"" + existente.getTitulo() + "\".");
+                }
+            }
+
+            for (Intervalo anterior : propuestos) {
+                if (inicio.isBefore(anterior.fin) && fin.isAfter(anterior.inicio)) {
+                    throw new ReajustePlanificadorServiceException(
+                            "No se ha aplicado ningún cambio: \"" + tarea.getTitulo()
+                                    + "\" se solapa con \"" + anterior.titulo + "\".");
+                }
+            }
+
+            propuestos.add(new Intervalo(inicio, fin, tarea.getTitulo()));
+            validas.add(propuesta);
+        }
+
+        for (PropuestaReajusteForm propuesta : validas) {
+            tareaService.planificarTarea(propuesta.getIdTarea(),
+                    toDate(propuesta.getNuevaFecha()));
+        }
+    }
+
+    private static class Intervalo {
+        private final LocalDateTime inicio;
+        private final LocalDateTime fin;
+        private final String titulo;
+
+        private Intervalo(LocalDateTime inicio, LocalDateTime fin, String titulo) {
+            this.inicio = inicio;
+            this.fin = fin;
+            this.titulo = titulo;
         }
     }
 
