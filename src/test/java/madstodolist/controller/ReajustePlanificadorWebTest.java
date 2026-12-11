@@ -13,6 +13,7 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Date;
@@ -55,10 +56,10 @@ public class ReajustePlanificadorWebTest {
         Long usuarioId = usuarioService.registrar(usuario).getId();
 
         TareaData tarea1 = tareaService.nuevaTareaUsuario(usuarioId, "T1", null, null, 120);
-        tareaService.planificarTarea(tarea1.getId(), fechaHora(2026, 12, 11, 9, 0));
+        tareaService.planificarTarea(tarea1.getId(), fechaHora(diaManana(), 9, 0));
 
         TareaData tarea2 = tareaService.nuevaTareaUsuario(usuarioId, "T2", null, null, 60);
-        tareaService.planificarTarea(tarea2.getId(), fechaHora(2026, 12, 11, 10, 0));
+        tareaService.planificarTarea(tarea2.getId(), fechaHora(diaManana(), 10, 0));
 
         Map<String, Long> ids = new HashMap<>();
         ids.put("usuarioId", usuarioId);
@@ -67,8 +68,12 @@ public class ReajustePlanificadorWebTest {
         return ids;
     }
 
-    private Date fechaHora(int anio, int mes, int dia, int hora, int minuto) {
-        return Date.from(LocalDateTime.of(anio, mes, dia, hora, minuto)
+    private LocalDate diaManana() {
+        return LocalDate.now().plusDays(1);
+    }
+
+    private Date fechaHora(LocalDate dia, int hora, int minuto) {
+        return Date.from(dia.atTime(hora, minuto)
                 .atZone(ZoneId.systemDefault())
                 .toInstant());
     }
@@ -81,7 +86,7 @@ public class ReajustePlanificadorWebTest {
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/planificador/reajustar")
-                        .param("fecha", "2026-12-11"))
+                        .param("fecha", diaManana().toString()))
                 .andExpect(status().isOk())
                 .andExpect(view().name("reajustePlanificador"))
                 .andExpect(model().attributeExists("propuestas"))
@@ -93,7 +98,7 @@ public class ReajustePlanificadorWebTest {
                 )));
 
         assertThat(tareaService.findById(tarea1Id).getFechaPlanificada())
-                .isEqualTo(fechaHora(2026, 12, 11, 9, 0));
+                .isEqualTo(fechaHora(diaManana(), 9, 0));
     }
 
     @Test
@@ -105,14 +110,15 @@ public class ReajustePlanificadorWebTest {
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
         this.mockMvc.perform(post("/usuarios/" + usuarioId + "/planificador/reajustar")
-                        .param("fecha", "2026-12-11"))
+                        .param("fecha", diaManana().toString()))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/planificador?fecha=2026-12-11"));
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId
+                        + "/planificador?fecha=" + diaManana()));
 
         assertThat(tareaService.findById(tarea1Id).getFechaPlanificada())
-                .isEqualTo(fechaHora(2026, 12, 11, 9, 0));
+                .isEqualTo(fechaHora(diaManana(), 9, 0));
         assertThat(tareaService.findById(tarea2Id).getFechaPlanificada())
-                .isNotEqualTo(fechaHora(2026, 12, 11, 10, 0));
+                .isNotEqualTo(fechaHora(diaManana(), 10, 0));
     }
 
     @Test
@@ -122,7 +128,7 @@ public class ReajustePlanificadorWebTest {
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/planificador")
-                        .param("fecha", "2026-12-11"))
+                        .param("fecha", diaManana().toString()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Reajustar el día")));
     }
