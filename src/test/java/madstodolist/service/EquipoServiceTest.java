@@ -226,13 +226,24 @@ public class EquipoServiceTest {
         creador.setEmail("creador@ua");
         creador.setPassword("123");
         creador = usuarioService.registrar(creador);
+
+        UsuarioData otroAdmin = new UsuarioData();
+        otroAdmin.setEmail("otroadmin@ua");
+        otroAdmin.setPassword("123");
+        otroAdmin = usuarioService.registrar(otroAdmin);
+
         EquipoData equipo = equipoService.crearEquipo("Proyecto 1", creador.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), otroAdmin.getId());
+        equipoService.cambiarRolEquipo(
+                equipo.getId(), otroAdmin.getId(), RolEquipo.ADMIN, creador.getId());
 
         equipoService.eliminarUsuarioDeEquipo(equipo.getId(), creador.getId());
 
         EquipoData equipoBD = equipoService.recuperarEquipo(equipo.getId());
         assertThat(equipoBD.getCreadorId()).isNull();
-        assertThat(equipoService.usuariosEquipo(equipo.getId())).isEmpty();
+        assertThat(equipoService.usuariosEquipo(equipo.getId()))
+                .extracting(UsuarioData::getId)
+                .containsExactly(otroAdmin.getId());
         assertThat(equipoService.puedeGestionarEquipo(equipo.getId(), creador.getId())).isFalse();
     }
 
@@ -398,5 +409,89 @@ public class EquipoServiceTest {
 
         assertThat(equipoService.rolEnEquipo(equipo.getId(), admin.getId()))
                 .isEqualTo(RolEquipo.MIEMBRO);
+    }
+
+    @Test
+    public void administradorNoCreadorPuedeCambiarRol() {
+        UsuarioData creador = new UsuarioData();
+        creador.setEmail("creador@ua");
+        creador.setPassword("123");
+        creador = usuarioService.registrar(creador);
+
+        UsuarioData admin = new UsuarioData();
+        admin.setEmail("admin@ua");
+        admin.setPassword("123");
+        admin = usuarioService.registrar(admin);
+
+        UsuarioData miembro = new UsuarioData();
+        miembro.setEmail("miembro@ua");
+        miembro.setPassword("123");
+        miembro = usuarioService.registrar(miembro);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", creador.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), admin.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+        equipoService.cambiarRolEquipo(
+                equipo.getId(), admin.getId(), RolEquipo.ADMIN, creador.getId());
+
+        equipoService.cambiarRolEquipo(
+                equipo.getId(), miembro.getId(), RolEquipo.ADMIN, admin.getId());
+
+        assertThat(equipoService.rolEnEquipo(equipo.getId(), miembro.getId()))
+                .isEqualTo(RolEquipo.ADMIN);
+    }
+
+    @Test
+    public void creadorNoPuedeSerDegradado() {
+        UsuarioData creador = new UsuarioData();
+        creador.setEmail("creador@ua");
+        creador.setPassword("123");
+        final UsuarioData creadorBD = usuarioService.registrar(creador);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", creadorBD.getId());
+
+        assertThatThrownBy(() -> equipoService.cambiarRolEquipo(
+                equipo.getId(), creadorBD.getId(), RolEquipo.MIEMBRO, creadorBD.getId()))
+                .isInstanceOf(EquipoServiceException.class);
+    }
+
+    @Test
+    public void miembroNoPuedeCambiarRol() {
+        UsuarioData creador = new UsuarioData();
+        creador.setEmail("creador@ua");
+        creador.setPassword("123");
+        final UsuarioData creadorBD = usuarioService.registrar(creador);
+
+        UsuarioData miembro1 = new UsuarioData();
+        miembro1.setEmail("miembro1@ua");
+        miembro1.setPassword("123");
+        final UsuarioData miembro1BD = usuarioService.registrar(miembro1);
+
+        UsuarioData miembro2 = new UsuarioData();
+        miembro2.setEmail("miembro2@ua");
+        miembro2.setPassword("123");
+        final UsuarioData miembro2BD = usuarioService.registrar(miembro2);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", creadorBD.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro1BD.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro2BD.getId());
+
+        assertThatThrownBy(() -> equipoService.cambiarRolEquipo(
+                equipo.getId(), miembro2BD.getId(), RolEquipo.ADMIN, miembro1BD.getId()))
+                .isInstanceOf(EquipoServiceException.class);
+    }
+
+    @Test
+    public void ultimoAdministradorNoPuedeSalir() {
+        UsuarioData creador = new UsuarioData();
+        creador.setEmail("creador@ua");
+        creador.setPassword("123");
+        final UsuarioData creadorBD = usuarioService.registrar(creador);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", creadorBD.getId());
+
+        assertThatThrownBy(() -> equipoService.eliminarUsuarioDeEquipo(
+                equipo.getId(), creadorBD.getId()))
+                .isInstanceOf(EquipoServiceException.class);
     }
 }

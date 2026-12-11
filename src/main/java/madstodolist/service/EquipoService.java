@@ -101,7 +101,9 @@ public class EquipoService {
         Usuario usuario = usuarioRepository.findById(idUsuario)
                 .orElseThrow(() -> new EquipoServiceException("No existe el usuario con id " + idUsuario));
 
-        return usuario.isAdministrador() || (equipo.getCreador() != null && equipo.getCreador().getId().equals(idUsuario));
+        return usuario.isAdministrador()
+                || (equipo.getCreador() != null && equipo.getCreador().getId().equals(idUsuario))
+                || equipo.getRol(usuario) == RolEquipo.ADMIN;
     }
 
     @Transactional(readOnly = true)
@@ -127,6 +129,18 @@ public class EquipoService {
 
         if (!equipo.getUsuarios().contains(usuario)) {
             throw new EquipoServiceException("El usuario no pertenece al equipo");
+        }
+
+        if (equipo.getCreador() != null
+                && equipo.getCreador().getId().equals(idUsuario)
+                && nuevoRol == RolEquipo.MIEMBRO) {
+            throw new EquipoServiceException("El creador no puede dejar de ser administrador");
+        }
+
+        if (nuevoRol == RolEquipo.MIEMBRO
+                && equipo.getRol(usuario) == RolEquipo.ADMIN
+                && equipo.getAdministradores().size() <= 1) {
+            throw new EquipoServiceException("Debe haber al menos un administrador");
         }
 
         equipo.addUsuario(usuario, nuevoRol);
@@ -237,6 +251,10 @@ public class EquipoService {
         if (!equipo.getUsuarios().contains(usuario)) {
             throw new EquipoServiceException("El usuario no pertenece al equipo");
         }
+        if (equipo.getRol(usuario) == RolEquipo.ADMIN
+                && equipo.getAdministradores().size() <= 1) {
+            throw new EquipoServiceException("El último administrador no puede salir");
+        }
         if (equipo.getCreador() != null && equipo.getCreador().getId().equals(id1)) {
             equipo.setCreador(null);
         }
@@ -332,6 +350,11 @@ public class EquipoService {
 
         if (equipo.getCreador() != null && equipo.getCreador().getId().equals(idUsuarioExpulsado)) {
             throw new EquipoServiceException("No se puede expulsar al creador del equipo");
+        }
+
+        if (equipo.getRol(expulsado) == RolEquipo.ADMIN
+                && equipo.getAdministradores().size() <= 1) {
+            throw new EquipoServiceException("No se puede expulsar al último administrador");
         }
 
         boolean esCreador = equipo.getCreador() != null && equipo.getCreador().getId().equals(idUsuarioAccion);
