@@ -25,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasProperty;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
@@ -223,7 +224,10 @@ public class ReajustePlanificadorWebTest {
                         .param("propuestas[1].nuevaFecha", diaManana() + "T16:00"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("reajustePlanificador"))
-                .andExpect(content().string(containsString("solapa")));
+                .andExpect(content().string(containsString("solapa")))
+                .andExpect(model().attribute("reajusteForm",
+                        hasProperty("propuestas",
+                                hasItem(hasProperty("error", containsString("solapa"))))));
 
         assertThat(tareaService.findById(tarea1Id).getFechaPlanificada())
                 .isEqualTo(fechaHora(diaManana(), 9, 0));
