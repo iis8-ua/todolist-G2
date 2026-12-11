@@ -93,7 +93,7 @@ public class ReajustePlanificadorController {
             item.setFechaOriginal(propuesta.getFechaOriginal());
             item.setNoCabe(propuesta.isNoCabe());
             item.setSinHueco(propuesta.isSinHueco());
-            item.setMover(!propuesta.isSinHueco());
+            item.setMover(!propuesta.isNoCabe() && !propuesta.isSinHueco());
             if (propuesta.getNuevaFecha() != null) {
                 item.setNuevaFecha(propuesta.getNuevaFecha().toInstant()
                         .atZone(ZoneId.systemDefault()).toLocalDateTime());
