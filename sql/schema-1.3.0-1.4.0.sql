@@ -307,3 +307,29 @@ ALTER TABLE ONLY public.subtareas
 
 CREATE INDEX IF NOT EXISTS subtareas_tarea_idx ON public.subtareas (tarea_id);
 
+-- Roles de equipo: cada membresía pasa a tener un rol ADMIN/MIEMBRO
+ALTER TABLE public.equipo_usuario
+ADD COLUMN IF NOT EXISTS id bigserial;
+
+ALTER TABLE public.equipo_usuario
+DROP CONSTRAINT IF EXISTS equipo_usuario_pkey;
+
+ALTER TABLE public.equipo_usuario
+ADD PRIMARY KEY (id);
+
+ALTER TABLE public.equipo_usuario
+DROP CONSTRAINT IF EXISTS equipo_usuario_equipo_usuario_uk;
+
+ALTER TABLE public.equipo_usuario
+ADD CONSTRAINT equipo_usuario_equipo_usuario_uk
+UNIQUE (fk_equipo, fk_usuario);
+
+ALTER TABLE public.equipo_usuario
+ADD COLUMN IF NOT EXISTS rol character varying(20) NOT NULL DEFAULT 'MIEMBRO';
+
+UPDATE public.equipo_usuario eu
+SET rol = 'ADMIN'
+FROM public.equipos e
+WHERE eu.fk_equipo = e.id
+  AND eu.fk_usuario = e.creador_id;
+
