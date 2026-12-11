@@ -46,7 +46,7 @@
                     <thead>
                     <tr>
                         <th class="col-id">Identificador</th>
-                        <th>Nombre</th>
+                        <th class="col-central">Nombre</th>
                         <th class="col-central">Miembros</th>
                         <th class="col-central">Acciones</th>
                     </tr>
@@ -55,8 +55,8 @@
                     <tr th:each="equipo : ${misEquipos}">
                         <td class="col-id" th:text="${equipo.id}"></td>
 
-                        <td>
-                            <div class="d-flex align-items-center">
+                        <td class="col-central">
+                            <div class="d-flex align-items-center justify-content-center">
                                 <img class="team-logo team-logo-sm mr-2"
                                      th:src="${!#strings.isEmpty(equipo.imagen)} ? @{/imagenes/{nombre}(nombre=${equipo.imagen})} : @{/img/equipo.svg}"
                                      alt="Imagen del equipo">
@@ -89,7 +89,7 @@
                                     </button>
                                 </form>
 
-                                <a th:if="${usuarioLogueado.administrador or (equipo.creadorId != null and equipo.creadorId == usuarioLogueado.id)}"
+                                <a th:if="${usuarioLogueado.administrador or #lists.contains(equipo.administradorIds, usuarioLogueado.id)}"
                                    class="btn btn-primary btn-xs"
                                    th:href="@{/equipos/{id}/editar(id=${equipo.id})}">
                                     <svg class="icono" aria-hidden="true" focusable="false">
@@ -98,7 +98,7 @@
                                     Editar
                                 </a>
 
-                                <button th:if="${usuarioLogueado.administrador or (equipo.creadorId != null and equipo.creadorId == usuarioLogueado.id)}"
+                                <button th:if="${usuarioLogueado.administrador or #lists.contains(equipo.administradorIds, usuarioLogueado.id)}"
                                         class="btn btn-danger btn-xs"
                                         th:onclick="'borrarEquipo(\'/equipos/' + ${equipo.id} + '\')'">
                                     <svg class="icono" aria-hidden="true" focusable="false">
@@ -128,7 +128,7 @@
                     <thead>
                     <tr>
                         <th class="col-id">Identificador</th>
-                        <th>Nombre</th>
+                        <th class="col-central">Nombre</th>
                         <th class="col-central">Miembros</th>
                         <th class="col-central">Acciones</th>
                     </tr>
@@ -137,8 +137,8 @@
                     <tr th:each="equipo : ${equiposDisponibles}">
                         <td class="col-id" th:text="${equipo.id}"></td>
 
-                        <td>
-                            <div class="d-flex align-items-center">
+                        <td class="col-central">
+                            <div class="d-flex align-items-center justify-content-center">
                                 <img class="team-logo team-logo-sm mr-2"
                                      th:src="${!#strings.isEmpty(equipo.imagen)} ? @{/imagenes/{nombre}(nombre=${equipo.imagen})} : @{/img/equipo.svg}"
                                      alt="Imagen del equipo">
