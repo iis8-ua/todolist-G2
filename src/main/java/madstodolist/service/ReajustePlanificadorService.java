@@ -26,6 +26,7 @@ public class ReajustePlanificadorService {
 
     private static final int BUFFER_MINUTOS = 5;
     private static final int DURACION_POR_DEFECTO = 30;
+    private static final int MAX_DIAS_BUSQUEDA = 30;
 
     @Autowired
     private TareaService tareaService;
@@ -135,6 +136,7 @@ public class ReajustePlanificadorService {
                 continue;
             }
 
+            int diasBuscados = 0;
             while (true) {
                 List<TareaData> ocupadas = tareaService.tareasPlanificadasDia(idUsuario, diaObjetivo)
                         .stream()
@@ -168,7 +170,13 @@ public class ReajustePlanificadorService {
                     cursor = fin.plusMinutes(BUFFER_MINUTOS);
                     break;
                 }
+                if (diasBuscados >= MAX_DIAS_BUSQUEDA) {
+                    propuestas.add(new PropuestaReajuste(tarea, fechaOriginal,
+                            null, true, true));
+                    break;
+                }
                 diaObjetivo = diaObjetivo.plusDays(1);
+                diasBuscados++;
                 cursor = diaObjetivo.atTime(horaInicio);
             }
         }

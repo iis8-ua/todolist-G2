@@ -172,6 +172,29 @@ public class ReajustePlanificadorServiceTest {
     }
 
     @Test
+    public void reprogramarPendientesMarcaSinHuecoSiNoEncuentraDiaLibre() {
+        Long usuarioId = addUsuarioBD();
+        usuarioService.actualizarHorario(usuarioId, LocalTime.of(9, 0), LocalTime.of(10, 0));
+
+        LocalDate dia = LocalDate.of(2026, 12, 11);
+        for (int i = 0; i < 31; i++) {
+            TareaData ocupada = tareaService.nuevaTareaUsuario(
+                    usuarioId, "Ocupada " + i, null, null, 60);
+            tareaService.planificarTarea(ocupada.getId(),
+                    fechaHora(dia.getYear(), dia.getMonthValue(), dia.getDayOfMonth(), 9, 0));
+            dia = dia.plusDays(1);
+        }
+        nuevaTareaPlanificada(usuarioId, "Tarea", 30, 17, 0);
+
+        List<PropuestaReajuste> propuestas = reajustePlanificadorService.reprogramarPendientes(
+                usuarioId, LocalDate.of(2026, 12, 10), LocalDateTime.of(2026, 12, 11, 8, 0));
+
+        assertThat(propuestas).hasSize(1);
+        assertThat(propuestas.get(0).isSinHueco()).isTrue();
+        assertThat(propuestas.get(0).getNuevaFecha()).isNull();
+    }
+
+    @Test
     public void calcularReajusteRespetaElHorarioDelUsuario() {
         Long usuarioId = addUsuarioBD();
         usuarioService.actualizarHorario(usuarioId, LocalTime.of(9, 0), LocalTime.of(18, 0));
