@@ -22,6 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.Date;
 import java.util.HashMap;
@@ -1317,12 +1318,40 @@ public class TareaWebTest {
                         containsString("60"),
                         containsString("Restante:"),
                         containsString("30 min"),
+                        containsString("Jornada:"),
+                        containsString("08:00–22:00"),
+                        containsString("Libre:"),
+                        containsString("750 min"),
                         containsString("66%"),
                         stringContainsInOrder(java.util.Arrays.asList("Otra tarea", "Lavar coche"))
                 )));
 
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
                 .andExpect(content().string(containsString("Planificador")));
+    }
+
+    @Test
+    public void planificadorMuestraExcedidoCuandoNoCabeEnLaJornada() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+
+        usuarioService.actualizarHorario(usuarioId, LocalTime.of(9, 0), LocalTime.of(18, 0));
+
+        TareaData tarea1 = tareaService.nuevaTareaUsuario(usuarioId, "Tarea larga", null, null, 600);
+        TareaData tarea2 = tareaService.nuevaTareaUsuario(usuarioId, "Tarea extra", null, null, 300);
+        tareaService.planificarTarea(tarea1.getId(), fechaHora(2026, 12, 9, 9, 0));
+        tareaService.planificarTarea(tarea2.getId(), fechaHora(2026, 12, 9, 10, 0));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/planificador")
+                        .param("fecha", "2026-12-09"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Jornada:"),
+                        containsString("09:00–18:00"),
+                        containsString("Te pasas:"),
+                        containsString("360 min")
+                )));
     }
 
     @Test
