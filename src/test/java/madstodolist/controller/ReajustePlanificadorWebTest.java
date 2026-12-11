@@ -149,6 +149,45 @@ public class ReajustePlanificadorWebTest {
     }
 
     @Test
+    public void getReajusteDiaPasadoConTareaImposibleMuestraSinHueco() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Tarea imposible", null, null, 1440);
+        tareaService.planificarTarea(tarea.getId(), fechaHora(diaAyer(), 17, 0));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/planificador/reajustar")
+                        .param("fecha", diaAyer().toString()))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reajustePlanificador"))
+                .andExpect(content().string(containsString("Sin hueco")));
+    }
+
+    @Test
+    public void postReajusteConFilaDesmarcadaNoMueveEsaTarea() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tarea1Id = ids.get("tarea1Id");
+        Long tarea2Id = ids.get("tarea2Id");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/planificador/reajustar")
+                        .param("fecha", diaManana().toString())
+                        .param("propuestas[0].mover", "false")
+                        .param("propuestas[0].idTarea", tarea1Id.toString())
+                        .param("propuestas[0].nuevaFecha", diaManana() + "T23:00")
+                        .param("propuestas[1].mover", "true")
+                        .param("propuestas[1].idTarea", tarea2Id.toString())
+                        .param("propuestas[1].nuevaFecha", diaManana() + "T11:05"))
+                .andExpect(status().is3xxRedirection());
+
+        assertThat(tareaService.findById(tarea1Id).getFechaPlanificada())
+                .isEqualTo(fechaHora(diaManana(), 9, 0));
+        assertThat(tareaService.findById(tarea2Id).getFechaPlanificada())
+                .isEqualTo(fechaHora(diaManana(), 11, 5));
+    }
+
+    @Test
     public void postReajusteConSolapamientoNoAplicaNingunCambio() throws Exception {
         Map<String, Long> ids = addUsuarioTareasBD();
         Long usuarioId = ids.get("usuarioId");
