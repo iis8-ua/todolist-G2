@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Date;
 
@@ -493,5 +494,16 @@ public class UsuarioServiceTest {
     public void cambiaPasswordDeUsuarioInexistenteLanzaExcepcion() {
         assertThatThrownBy(() -> usuarioService.cambiaPassword(999L, "123", "nueva123"))
                 .isInstanceOf(UsuarioServiceException.class);
+    }
+
+    @Test
+    public void actualizarHorarioGuardaLaJornadaDelUsuario() {
+        Long id = addUsuarioBD();
+
+        usuarioService.actualizarHorario(id, LocalTime.of(8, 0), LocalTime.of(22, 0));
+
+        UsuarioData usuario = usuarioService.findById(id);
+        assertThat(usuario.getHoraInicioJornada()).isEqualTo(LocalTime.of(8, 0));
+        assertThat(usuario.getHoraFinJornada()).isEqualTo(LocalTime.of(22, 0));
     }
 }
