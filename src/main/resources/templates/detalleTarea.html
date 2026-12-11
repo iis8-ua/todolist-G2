@@ -121,6 +121,51 @@
     </div>
 
     <div class="page-header mt-5">
+        <h3>Subtareas</h3>
+    </div>
+
+    <div class="panel subtareas-panel">
+        <div class="subtarea-progreso" th:if="${tarea.progresoSubtareas != null}">
+            <span class="subtarea-progreso-texto"
+                  th:text="${tarea.progresoSubtareas.completadas} + ' de ' + ${tarea.progresoSubtareas.total} + ' subtareas completadas'">
+                0 de 0 subtareas completadas
+            </span>
+            <div class="progress subtarea-progreso-barra" th:if="${tarea.progresoSubtareas.total > 0}">
+                <div class="progress-bar"
+                     th:classappend="${tarea.progresoSubtareas.porcentaje >= 100 ? 'bg-success' : 'bg-info'}"
+                     role="progressbar"
+                     th:attr="aria-valuenow=${tarea.progresoSubtareas.porcentaje}"
+                     aria-valuemin="0" aria-valuemax="100"
+                     th:style="'width: ' + ${tarea.progresoSubtareas.porcentaje} + '%'"></div>
+            </div>
+            <span class="subtarea-progreso-porcentaje" th:if="${tarea.progresoSubtareas.total > 0}"
+                  th:text="${tarea.progresoSubtareas.porcentaje} + '%'">0%</span>
+        </div>
+
+        <div class="subtarea-nueva-form" th:if="${tarea.progresoSubtareas.total == 0 or true}">
+            <form method="post" th:action="@{/tareas/{id}/subtareas(id=${tarea.id})}" class="form-inline-subtarea">
+                <div class="form-group d-inline">
+                    <input class="form-control form-control-sm" id="nuevaSubtareaTitulo" name="titulo"
+                           type="text" maxlength="100" required placeholder="Nueva subtarea..."/>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Añadir</button>
+            </form>
+        </div>
+
+        <div id="listaSubtareas" class="subtareas-lista">
+            <p th:if="${#lists.isEmpty(tarea.subtareas)}" class="empty-state mb-0">
+                No hay subtareas todavía. Añade una para dividir el trabajo en pasos.
+            </p>
+
+            <th:block th:if="${!#lists.isEmpty(tarea.subtareas)}">
+                <th:block th:each="subtarea : ${tarea.subtareas}">
+                    <div th:replace="fragments :: subtarea(subtarea=${subtarea}, usuarioLogueadoId=${usuarioLogueado.id})"></div>
+                </th:block>
+            </th:block>
+        </div>
+    </div>
+
+    <div class="page-header mt-5">
         <h3>Comentarios</h3>
     </div>
 
@@ -199,6 +244,29 @@
                 });
         });
     })();
+
+    function toggleEdicionSubtarea(id, form) {
+        var tituloInput = form.querySelector('input[name="titulo"]');
+        var mostrarSpan = document.getElementById('subtarea-titulo-' + id);
+        var editarDiv = document.getElementById('subtarea-editar-' + id);
+        if (mostrarSpan && editarDiv) {
+            if (form.style.display === 'none') {
+                form.style.display = 'inline';
+                if (mostrarSpan) mostrarSpan.style.display = 'none';
+                if (tituloInput) tituloInput.focus();
+            } else {
+                form.style.display = 'none';
+                if (mostrarSpan) mostrarSpan.style.display = 'inline';
+            }
+        }
+    }
+
+    function cancelarEdicionSubtarea(id) {
+        var form = document.getElementById('subtarea-editar-' + id);
+        var mostrarSpan = document.getElementById('subtarea-titulo-' + id);
+        if (form) form.style.display = 'none';
+        if (mostrarSpan) mostrarSpan.style.display = 'inline';
+    }
 </script>
 
 </body>

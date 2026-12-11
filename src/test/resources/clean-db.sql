@@ -4,6 +4,7 @@ DELETE FROM comentarios;
 DELETE FROM historial;
 DELETE FROM sesiones_trabajo;
 DELETE FROM configuraciones_pomodoro;
+DELETE FROM subtareas;
 DELETE FROM tareas;
 DELETE FROM categorias;
 DELETE FROM proyectos;

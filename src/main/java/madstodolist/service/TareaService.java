@@ -7,6 +7,7 @@ import madstodolist.model.Prioridad;
 import madstodolist.model.Tarea;
 import madstodolist.model.TipoHistorial;
 import madstodolist.repository.CategoriaRepository;
+import madstodolist.repository.SubtareaRepository;
 import madstodolist.repository.TareaRepository;
 import madstodolist.model.Usuario;
 import madstodolist.repository.UsuarioRepository;
@@ -40,6 +41,10 @@ public class TareaService {
     private TareaRepository tareaRepository;
     @Autowired
     private CategoriaRepository categoriaRepository;
+    @Autowired
+    private SubtareaRepository subtareaRepository;
+    @Autowired
+    private SubtareaService subtareaService;
     @Autowired
     private ModelMapper modelMapper;
     @Autowired
@@ -403,6 +408,13 @@ public class TareaService {
     public void borraTarea(Long idTarea) {
         logger.debug("Borrando tarea " + idTarea);
         Tarea tarea = findTareaOrThrow(idTarea);
+        subtareaService.listarSubtareasTarea(idTarea).forEach(s -> {
+            try {
+                subtareaService.eliminar(s.getId(), tarea.getUsuario().getId());
+            } catch (TareaServiceException e) {
+                subtareaRepository.deleteById(s.getId());
+            }
+        });
         tareaRepository.delete(tarea);
     }
 
@@ -526,6 +538,8 @@ public class TareaService {
             data.setCategoriaNombre(null);
             data.setCategoriaColor(null);
         }
+        data.setSubtareas(subtareaService.listarSubtareasTarea(tarea.getId()));
+        data.setProgresoSubtareas(subtareaService.calcularProgreso(tarea.getId()));
         if (tarea.getFechaLimite() != null) {
             data.setFechaLimite(new Date(tarea.getFechaLimite().getTime()));
         }
