@@ -263,6 +263,23 @@ public class TareaController {
                 throw new TareaServiceException("No existe la tarea indicada");
             }
 
+            UsuarioData usuario = usuarioService.findById(idUsuario);
+            if (usuario != null) {
+                int inicioJornada = usuario.getHoraInicioJornada().getHour() * 60
+                        + usuario.getHoraInicioJornada().getMinute();
+                int finJornada = usuario.getHoraFinJornada().getHour() * 60
+                        + usuario.getHoraFinJornada().getMinute();
+                int inicioTarea = hora.getHour() * 60 + hora.getMinute();
+                int duracion = tarea.getDuracionMinutos() != null
+                        ? tarea.getDuracionMinutos()
+                        : 30;
+                if (inicioTarea < inicioJornada || inicioTarea + duracion > finJornada) {
+                    throw new TareaServiceException("La tarea no cabe en tu horario "
+                            + usuario.getHoraInicioJornada() + "–"
+                            + usuario.getHoraFinJornada());
+                }
+            }
+
             tareaService.planificarTarea(tareaId, fechaHora);
             flash.addFlashAttribute("mensaje", "Tarea añadida al plan");
             return "redirect:/usuarios/" + idUsuario + "/planificador?fecha=" + fecha;
