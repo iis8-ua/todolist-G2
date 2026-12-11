@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.server.ResponseStatusException;
+import madstodolist.dto.HorarioData;
 import madstodolist.dto.PerfilData;
 import madstodolist.dto.PasswordData;
 import madstodolist.service.UsuarioServiceException;
@@ -108,6 +109,67 @@ public class UsuarioController {
         model.addAttribute("usuario", usuario);
         model.addAttribute("usuarioLogueado", usuario);
         return "cuenta";
+    }
+
+    @GetMapping("/cuenta/horario")
+    public String formHorario(Model model) {
+        Long idUsuario = managerUserSession.usuarioLogeado();
+
+        if (idUsuario == null) {
+            return "redirect:/login";
+        }
+
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+        if (usuario == null) {
+            return "redirect:/login";
+        }
+
+        HorarioData horarioData = new HorarioData();
+        horarioData.setHoraInicioJornada(usuario.getHoraInicioJornada());
+        horarioData.setHoraFinJornada(usuario.getHoraFinJornada());
+
+        model.addAttribute("usuarioLogueado", usuario);
+        model.addAttribute("horarioData", horarioData);
+        return "formHorario";
+    }
+
+    @PostMapping("/cuenta/horario")
+    public String guardarHorario(@Valid @ModelAttribute("horarioData") HorarioData horarioData,
+            BindingResult result, Model model, RedirectAttributes flash) {
+        Long idUsuario = managerUserSession.usuarioLogeado();
+
+        if (idUsuario == null) {
+            return "redirect:/login";
+        }
+
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+        if (usuario == null) {
+            return "redirect:/login";
+        }
+
+        model.addAttribute("usuarioLogueado", usuario);
+
+        if (!result.hasErrors() && (horarioData.getHoraInicioJornada() == null
+                || horarioData.getHoraFinJornada() == null
+                || !horarioData.getHoraInicioJornada().isBefore(horarioData.getHoraFinJornada()))) {
+            result.rejectValue("horaFinJornada", "horario.invalido",
+                    "La hora de inicio debe ser anterior a la hora de fin");
+        }
+
+        if (result.hasErrors()) {
+            return "formHorario";
+        }
+
+        try {
+            usuarioService.actualizarHorario(idUsuario,
+                    horarioData.getHoraInicioJornada(),
+                    horarioData.getHoraFinJornada());
+            flash.addFlashAttribute("mensaje", "Horario guardado correctamente");
+            return "redirect:/cuenta/horario";
+        } catch (UsuarioServiceException e) {
+            result.reject("errorHorario", e.getMessage());
+            return "formHorario";
+        }
     }
 
     @GetMapping("/cuenta/password")
