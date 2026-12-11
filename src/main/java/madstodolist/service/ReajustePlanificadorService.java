@@ -119,23 +119,56 @@ public class ReajustePlanificadorService {
         if (cursor.isBefore(inicioJornada)) {
             cursor = inicioJornada;
         }
-        LocalDateTime finDia = diaObjetivo.atTime(horaFin);
+        int duracionJornada = (int) Duration.between(horaInicio, horaFin).toMinutes();
 
         for (TareaData tarea : pendientes) {
             int duracion = tarea.getDuracionMinutos() != null
                     ? tarea.getDuracionMinutos()
                     : DURACION_POR_DEFECTO;
             LocalDateTime original = toLocalDateTime(tarea.getFechaPlanificada());
-            LocalDateTime inicio = cursor;
-            LocalDateTime fin = inicio.plusMinutes(duracion);
             Date fechaOriginal = new Date(tarea.getFechaPlanificada().getTime());
 
-            if (fin.isAfter(finDia)) {
-                LocalDateTime manana = diaObjetivo.plusDays(1).atTime(original.toLocalTime());
-                propuestas.add(new PropuestaReajuste(tarea, fechaOriginal, toDate(manana), true));
-            } else {
-                propuestas.add(new PropuestaReajuste(tarea, fechaOriginal, toDate(inicio), false));
-                cursor = fin.plusMinutes(BUFFER_MINUTOS);
+            if (duracion > duracionJornada) {
+                propuestas.add(new PropuestaReajuste(tarea, fechaOriginal,
+                        null, true, true));
+                continue;
+            }
+
+            while (true) {
+                List<TareaData> ocupadas = tareaService.tareasPlanificadasDia(idUsuario, diaObjetivo)
+                        .stream()
+                        .filter(ocupada -> ocupada.getFechaPlanificada() != null)
+                        .sorted(Comparator.comparing(TareaData::getFechaPlanificada))
+                        .collect(Collectors.toList());
+
+                boolean avanzado;
+                do {
+                    avanzado = false;
+                    LocalDateTime finPropuesto = cursor.plusMinutes(duracion);
+                    for (TareaData ocupada : ocupadas) {
+                        LocalDateTime inicioOcupada = toLocalDateTime(ocupada.getFechaPlanificada());
+                        int duracionOcupada = ocupada.getDuracionMinutos() != null
+                                ? ocupada.getDuracionMinutos()
+                                : DURACION_POR_DEFECTO;
+                        LocalDateTime finOcupada = inicioOcupada.plusMinutes(duracionOcupada);
+                        if (inicioOcupada.isBefore(finPropuesto) && finOcupada.isAfter(cursor)) {
+                            cursor = finOcupada.plusMinutes(BUFFER_MINUTOS);
+                            avanzado = true;
+                            break;
+                        }
+                    }
+                } while (avanzado);
+
+                LocalDateTime finDia = diaObjetivo.atTime(horaFin);
+                LocalDateTime fin = cursor.plusMinutes(duracion);
+                if (!fin.isAfter(finDia)) {
+                    propuestas.add(new PropuestaReajuste(tarea, fechaOriginal,
+                            toDate(cursor), false));
+                    cursor = fin.plusMinutes(BUFFER_MINUTOS);
+                    break;
+                }
+                diaObjetivo = diaObjetivo.plusDays(1);
+                cursor = diaObjetivo.atTime(horaInicio);
             }
         }
 
@@ -175,6 +208,19 @@ public class ReajustePlanificadorService {
     @Transactional
     public void aplicarReajuste(Long idUsuario, LocalDate dia, LocalDateTime ahora) {
         for (PropuestaReajuste propuesta : calcularReajuste(idUsuario, dia, ahora)) {
+            if (propuesta.isSinHueco() || propuesta.getNuevaFecha() == null) {
+                continue;
+            }
+            tareaService.planificarTarea(propuesta.getTarea().getId(), propuesta.getNuevaFecha());
+        }
+    }
+
+    @Transactional
+    public void aplicarReprogramacion(Long idUsuario, LocalDate dia, LocalDateTime ahora) {
+        for (PropuestaReajuste propuesta : reprogramarPendientes(idUsuario, dia, ahora)) {
+            if (propuesta.isSinHueco() || propuesta.getNuevaFecha() == null) {
+                continue;
+            }
             tareaService.planificarTarea(propuesta.getTarea().getId(), propuesta.getNuevaFecha());
         }
     }
