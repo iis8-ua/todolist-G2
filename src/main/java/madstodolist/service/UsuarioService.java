@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import java.time.LocalTime;
 import java.util.Objects;
 
 import java.util.ArrayList;
@@ -198,6 +199,21 @@ public class UsuarioService {
 
         String enlace = baseUrl + "/confirmar?token=" + token;
         emailService.enviarConfirmacion(usuario.getEmail(), enlace);
+    }
+
+    @Transactional
+    public UsuarioData actualizarHorario(Long idUsuario, LocalTime horaInicio, LocalTime horaFin) {
+        Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
+        if (usuario == null) {
+            throw new UsuarioServiceException("No existe el usuario con id " + idUsuario);
+        }
+        if (horaInicio == null || horaFin == null || !horaInicio.isBefore(horaFin)) {
+            throw new UsuarioServiceException("La hora de inicio debe ser anterior a la hora de fin");
+        }
+        usuario.setHoraInicioJornada(horaInicio);
+        usuario.setHoraFinJornada(horaFin);
+        usuario = usuarioRepository.save(usuario);
+        return modelMapper.map(usuario, UsuarioData.class);
     }
 
     @Transactional
