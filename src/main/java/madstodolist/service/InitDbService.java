@@ -66,7 +66,7 @@ public class InitDbService {
 
         Equipo equipo = new Equipo(nombre);
         for (Usuario miembro : miembros) {
-            equipo.getUsuarios().add(miembro);
+            equipo.addUsuario(miembro);
         }
         equipoRepository.save(equipo);
     }

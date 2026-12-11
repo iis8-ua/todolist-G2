@@ -211,8 +211,7 @@ public class EquipoService {
             equipo.setCreador(null);
         }
 
-        equipo.getUsuarios().remove(usuario);
-        usuario.getEquipos().remove(equipo);
+        equipo.removeUsuario(usuario);
         equipoRepository.save(equipo);
     }
 
@@ -282,10 +281,9 @@ public class EquipoService {
         String imagen = equipo.getImagen();
 
         for (Usuario usuario : new HashSet<>(equipo.getUsuarios())) {
-            usuario.getEquipos().remove(equipo);
+            equipo.removeUsuario(usuario);
         }
 
-        equipo.getUsuarios().clear();
         equipoRepository.delete(equipo);
 
         almacenImagenesService.eliminar(imagen);
@@ -316,8 +314,7 @@ public class EquipoService {
             throw new EquipoServiceException("El usuario no pertenece al equipo");
         }
 
-        equipo.getUsuarios().remove(expulsado);
-        expulsado.getEquipos().remove(equipo);
+        equipo.removeUsuario(expulsado);
         equipoRepository.save(equipo);
     }
 }
