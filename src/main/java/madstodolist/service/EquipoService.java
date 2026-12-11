@@ -113,6 +113,26 @@ public class EquipoService {
         return equipo.getRol(usuario);
     }
 
+    @Transactional
+    public void cambiarRolEquipo(Long idEquipo, Long idUsuario,
+                                 RolEquipo nuevoRol, Long idUsuarioAccion) {
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new EquipoServiceException("No existe el equipo con id " + idEquipo));
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new EquipoServiceException("No existe el usuario con id " + idUsuario));
+
+        if (!puedeGestionarEquipo(idEquipo, idUsuarioAccion)) {
+            throw new EquipoServiceException("No tienes permisos para cambiar roles");
+        }
+
+        if (!equipo.getUsuarios().contains(usuario)) {
+            throw new EquipoServiceException("El usuario no pertenece al equipo");
+        }
+
+        equipo.addUsuario(usuario, nuevoRol);
+        equipoRepository.save(equipo);
+    }
+
     @Transactional(readOnly = true)
     public EquipoData recuperarEquipo(Long id) {
         Equipo equipo = equipoRepository.findById(id)
