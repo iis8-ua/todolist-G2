@@ -69,13 +69,17 @@ public class EquipoController {
                 .stream()
                 .map(EquipoData::getId)
                 .collect(Collectors.toList());
-        boolean puedeGestionarAlgunEquipo = usuarioLogueado.isAdministrador()
-                || equipos.stream().anyMatch(e -> e.getCreadorId() != null && e.getCreadorId().equals(usuarioLogueado.getId()));
+        List<EquipoData> misEquipos = equipos.stream()
+                .filter(e -> idsEquiposUsuario.contains(e.getId()))
+                .collect(Collectors.toList());
 
-        model.addAttribute("puedeGestionarAlgunEquipo", puedeGestionarAlgunEquipo);
+        List<EquipoData> equiposDisponibles = equipos.stream()
+                .filter(e -> !idsEquiposUsuario.contains(e.getId()))
+                .collect(Collectors.toList());
+
         model.addAttribute("usuarioLogueado", usuarioLogueado);
-        model.addAttribute("equipos", equipos);
-        model.addAttribute("idsEquiposUsuario", idsEquiposUsuario);
+        model.addAttribute("misEquipos", misEquipos);
+        model.addAttribute("equiposDisponibles", equiposDisponibles);
         return "listaEquipos";
     }
 
