@@ -3,6 +3,7 @@ package madstodolist.service;
 import madstodolist.dto.PropuestaReajuste;
 import madstodolist.dto.ResumenRetraso;
 import madstodolist.dto.TareaData;
+import madstodolist.dto.UsuarioData;
 import madstodolist.model.Estado;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -24,10 +25,12 @@ public class ReajustePlanificadorService {
 
     private static final int BUFFER_MINUTOS = 5;
     private static final int DURACION_POR_DEFECTO = 30;
-    private static final LocalTime FIN_DIA = LocalTime.of(23, 59);
 
     @Autowired
     private TareaService tareaService;
+
+    @Autowired
+    private UsuarioService usuarioService;
 
     @Transactional(readOnly = true)
     public List<PropuestaReajuste> calcularReajuste(Long idUsuario, LocalDate dia,
@@ -43,13 +46,24 @@ public class ReajustePlanificadorService {
             return propuestas;
         }
 
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+        LocalTime horaInicio = usuario != null
+                ? usuario.getHoraInicioJornada()
+                : LocalTime.of(8, 0);
+        LocalTime horaFin = usuario != null
+                ? usuario.getHoraFinJornada()
+                : LocalTime.of(22, 0);
+        LocalDateTime inicioJornada = dia.atTime(horaInicio);
         LocalDateTime momento = ahora != null ? ahora : LocalDateTime.now();
         LocalDateTime primerInicio = toLocalDateTime(pendientes.get(0).getFechaPlanificada());
         LocalDateTime inicioPosible = momento.plusMinutes(BUFFER_MINUTOS);
+        if (inicioPosible.isBefore(inicioJornada)) {
+            inicioPosible = inicioJornada;
+        }
         LocalDateTime cursor = inicioPosible.isAfter(primerInicio)
                 ? inicioPosible
                 : primerInicio;
-        LocalDateTime finDia = dia.atTime(FIN_DIA);
+        LocalDateTime finDia = dia.atTime(horaFin);
 
         for (TareaData tarea : pendientes) {
             int duracion = tarea.getDuracionMinutos() != null
@@ -61,7 +75,11 @@ public class ReajustePlanificadorService {
             Date fechaOriginal = new Date(tarea.getFechaPlanificada().getTime());
 
             if (finBloque.isAfter(finDia)) {
-                LocalDateTime manana = dia.plusDays(1).atTime(original.toLocalTime());
+                LocalTime horaManana = original.toLocalTime();
+                if (horaManana.isBefore(horaInicio)) {
+                    horaManana = horaInicio;
+                }
+                LocalDateTime manana = dia.plusDays(1).atTime(horaManana);
                 propuestas.add(new PropuestaReajuste(tarea, fechaOriginal, toDate(manana), true));
             } else {
                 propuestas.add(new PropuestaReajuste(tarea, fechaOriginal, toDate(inicio), false));
