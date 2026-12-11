@@ -24,6 +24,9 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.hasProperty;
+import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -146,6 +149,21 @@ public class ReajustePlanificadorWebTest {
                 .isEqualTo(fechaHora(diaManana(), 15, 0));
         assertThat(tareaService.findById(tarea2Id).getFechaPlanificada())
                 .isEqualTo(fechaHora(diaManana(), 11, 5));
+    }
+
+    @Test
+    public void getReajusteDejaDesmarcadasLasFilasNoValidadas() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        usuarioService.actualizarHorario(usuarioId, LocalTime.of(9, 0), LocalTime.of(10, 0));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/planificador/reajustar")
+                        .param("fecha", diaManana().toString()))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("reajusteForm",
+                        hasProperty("propuestas",
+                                everyItem(hasProperty("mover", is(false))))));
     }
 
     @Test
