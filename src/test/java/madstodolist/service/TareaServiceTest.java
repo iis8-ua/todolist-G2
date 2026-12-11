@@ -17,6 +17,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.Calendar;
 import java.util.Date;
@@ -1011,6 +1012,43 @@ public class TareaServiceTest {
         assertThat(resumen.getMinutosPlanificados()).isEqualTo(180);
         assertThat(resumen.getMinutosCompletados()).isEqualTo(60);
         assertThat(resumen.getMinutosRestantes()).isEqualTo(120);
+        assertThat(resumen.getMinutosJornada()).isEqualTo(840);
+        assertThat(resumen.getMinutosLibres()).isEqualTo(660);
+        assertThat(resumen.getMinutosExcedidos()).isZero();
         assertThat(resumen.getPorcentaje()).isEqualTo(33);
+    }
+
+    @Test
+    public void resumenPlanificadorUsaElHorarioDelUsuario() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Tarea", null, null, 60);
+
+        usuarioService.actualizarHorario(usuarioId, LocalTime.of(9, 0), LocalTime.of(18, 0));
+        tareaService.planificarTarea(tarea.getId(), fechaHora(2026, 12, 9, 10, 0));
+
+        ResumenPlanificador resumen = tareaService.resumenPlanificador(usuarioId, LocalDate.of(2026, 12, 9));
+
+        assertThat(resumen.getMinutosJornada()).isEqualTo(540);
+        assertThat(resumen.getMinutosLibres()).isEqualTo(480);
+        assertThat(resumen.getMinutosExcedidos()).isZero();
+    }
+
+    @Test
+    public void resumenPlanificadorCalculaMinutosExcedidos() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        TareaData tarea1 = tareaService.nuevaTareaUsuario(usuarioId, "Tarea 1", null, null, 600);
+        TareaData tarea2 = tareaService.nuevaTareaUsuario(usuarioId, "Tarea 2", null, null, 300);
+
+        tareaService.planificarTarea(tarea1.getId(), fechaHora(2026, 12, 9, 8, 0));
+        tareaService.planificarTarea(tarea2.getId(), fechaHora(2026, 12, 9, 9, 0));
+
+        ResumenPlanificador resumen = tareaService.resumenPlanificador(usuarioId, LocalDate.of(2026, 12, 9));
+
+        assertThat(resumen.getMinutosPlanificados()).isEqualTo(900);
+        assertThat(resumen.getMinutosJornada()).isEqualTo(840);
+        assertThat(resumen.getMinutosLibres()).isZero();
+        assertThat(resumen.getMinutosExcedidos()).isEqualTo(60);
     }
 }
