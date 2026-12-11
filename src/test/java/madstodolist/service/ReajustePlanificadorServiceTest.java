@@ -10,6 +10,7 @@ import org.springframework.test.context.jdbc.Sql;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.Date;
 import java.util.List;
@@ -105,5 +106,27 @@ public class ReajustePlanificadorServiceTest {
                 .isEqualTo(LocalDateTime.of(2026, 12, 11, 14, 0));
         assertThat(toLocalDateTime(tareaService.findById(t4.getId()).getFechaPlanificada()))
                 .isEqualTo(LocalDateTime.of(2026, 12, 10, 15, 0));
+    }
+
+    @Test
+    public void calcularReajusteRespetaElHorarioDelUsuario() {
+        Long usuarioId = addUsuarioBD();
+        usuarioService.actualizarHorario(usuarioId, LocalTime.of(9, 0), LocalTime.of(18, 0));
+        nuevaTareaPlanificada(usuarioId, "Antes", 60, 7, 0);
+        nuevaTareaPlanificada(usuarioId, "Fin", 60, 17, 30);
+
+        List<PropuestaReajuste> propuestas = reajustePlanificadorService.calcularReajuste(
+                usuarioId, LocalDate.of(2026, 12, 10), LocalDateTime.of(2026, 12, 10, 6, 0));
+
+        assertThat(propuestas).hasSize(2);
+        assertThat(propuestas.get(0).getTarea().getTitulo()).isEqualTo("Antes");
+        assertThat(propuestas.get(0).isNoCabe()).isFalse();
+        assertThat(toLocalDateTime(propuestas.get(0).getNuevaFecha()))
+                .isEqualTo(LocalDateTime.of(2026, 12, 10, 9, 0));
+
+        assertThat(propuestas.get(1).getTarea().getTitulo()).isEqualTo("Fin");
+        assertThat(propuestas.get(1).isNoCabe()).isTrue();
+        assertThat(toLocalDateTime(propuestas.get(1).getNuevaFecha()))
+                .isEqualTo(LocalDateTime.of(2026, 12, 11, 17, 30));
     }
 }
