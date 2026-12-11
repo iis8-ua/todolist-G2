@@ -264,22 +264,22 @@ public class ReajustePlanificadorService {
                 continue;
             }
             if (propuesta.getNuevaFecha() == null) {
-                throw new ReajustePlanificadorServiceException(
+                throw new ReajustePlanificadorServiceException(propuesta.getIdTarea(),
                         "No se ha aplicado ningún cambio: indica una fecha para la tarea.");
             }
 
             TareaData tarea = tareaService.findById(propuesta.getIdTarea());
             if (tarea == null || !idUsuario.equals(tarea.getUsuarioId())) {
-                throw new ReajustePlanificadorServiceException(
+                throw new ReajustePlanificadorServiceException(propuesta.getIdTarea(),
                         "No se ha aplicado ningún cambio: no existe la tarea indicada.");
             }
             if (tarea.getEstado() == Estado.DONE) {
-                throw new ReajustePlanificadorServiceException(
+                throw new ReajustePlanificadorServiceException(tarea.getId(),
                         "No se ha aplicado ningún cambio: la tarea ya está terminada.");
             }
             if (tarea.getFechaPlanificada() == null
                     || !toLocalDateTime(tarea.getFechaPlanificada()).toLocalDate().equals(diaOrigen)) {
-                throw new ReajustePlanificadorServiceException(
+                throw new ReajustePlanificadorServiceException(tarea.getId(),
                         "No se ha aplicado ningún cambio: la tarea no pertenece a ese día.");
             }
 
@@ -290,7 +290,7 @@ public class ReajustePlanificadorService {
             LocalDateTime fin = inicio.plusMinutes(duracion);
 
             if (inicio.isBefore(momento)) {
-                throw new ReajustePlanificadorServiceException(
+                throw new ReajustePlanificadorServiceException(tarea.getId(),
                         "No se ha aplicado ningún cambio: \"" + tarea.getTitulo()
                                 + "\" no puede estar en el pasado.");
             }
@@ -298,7 +298,7 @@ public class ReajustePlanificadorService {
                     || inicio.toLocalTime().getHour() * 60 + inicio.toLocalTime().getMinute() < inicioJornada
                     || !fin.toLocalDate().equals(inicio.toLocalDate())
                     || fin.toLocalTime().getHour() * 60 + fin.toLocalTime().getMinute() > finJornada) {
-                throw new ReajustePlanificadorServiceException(
+                throw new ReajustePlanificadorServiceException(tarea.getId(),
                         "No se ha aplicado ningún cambio: \"" + tarea.getTitulo()
                                 + "\" queda fuera de tu horario " + horaInicio + "–" + horaFin + ".");
             }
@@ -314,7 +314,7 @@ public class ReajustePlanificadorService {
                         : DURACION_POR_DEFECTO;
                 LocalDateTime finExistente = inicioExistente.plusMinutes(duracionExistente);
                 if (inicio.isBefore(finExistente) && fin.isAfter(inicioExistente)) {
-                    throw new ReajustePlanificadorServiceException(
+                    throw new ReajustePlanificadorServiceException(tarea.getId(),
                             "No se ha aplicado ningún cambio: \"" + tarea.getTitulo()
                                     + "\" se solapa con \"" + existente.getTitulo() + "\".");
                 }
@@ -322,7 +322,7 @@ public class ReajustePlanificadorService {
 
             for (Intervalo anterior : propuestos) {
                 if (inicio.isBefore(anterior.fin) && fin.isAfter(anterior.inicio)) {
-                    throw new ReajustePlanificadorServiceException(
+                    throw new ReajustePlanificadorServiceException(tarea.getId(),
                             "No se ha aplicado ningún cambio: \"" + tarea.getTitulo()
                                     + "\" se solapa con \"" + anterior.titulo + "\".");
                 }

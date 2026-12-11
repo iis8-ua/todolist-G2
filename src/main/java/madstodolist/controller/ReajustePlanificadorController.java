@@ -30,6 +30,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 @Controller
 public class ReajustePlanificadorController {
@@ -130,6 +131,11 @@ public class ReajustePlanificadorController {
                         idUsuario, fecha, reajusteForm.getPropuestas(), LocalDateTime.now());
                 flash.addFlashAttribute("mensaje", "Reajuste aplicado correctamente");
             } catch (ReajustePlanificadorServiceException e) {
+                for (PropuestaReajusteForm item : reajusteForm.getPropuestas()) {
+                    if (Objects.equals(item.getIdTarea(), e.getIdTarea())) {
+                        item.setError(e.getMessage());
+                    }
+                }
                 model.addAttribute("error", e.getMessage());
                 return mostrarReajuste(idUsuario, fecha, reajusteForm, model);
             }

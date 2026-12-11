@@ -15,6 +15,7 @@ public class PropuestaReajusteForm {
     private Date fechaOriginal;
     private boolean noCabe;
     private boolean sinHueco;
+    private String error;
 
     public Long getIdTarea() {
         return idTarea;
@@ -70,5 +71,13 @@ public class PropuestaReajusteForm {
 
     public void setSinHueco(boolean sinHueco) {
         this.sinHueco = sinHueco;
+    }
+
+    public String getError() {
+        return error;
+    }
+
+    public void setError(String error) {
+        this.error = error;
     }
 }

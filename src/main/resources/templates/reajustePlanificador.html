@@ -75,7 +75,11 @@
                         </td>
                         <td>
                             <input type="datetime-local" class="form-control form-control-sm"
+                                   th:classappend="${!#strings.isEmpty(item.error)} ? 'is-invalid'"
                                    th:field="*{propuestas[__${stat.index}__].nuevaFecha}"/>
+                            <div class="text-danger small mt-1"
+                                 th:if="${!#strings.isEmpty(item.error)}"
+                                 th:text="${item.error}"></div>
                         </td>
                         <td class="col-central" th:text="${item.tarea.duracionTexto}">1 h</td>
                         <td class="col-central">
