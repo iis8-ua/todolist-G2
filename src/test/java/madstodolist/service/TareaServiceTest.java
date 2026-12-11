@@ -1010,6 +1010,7 @@ public class TareaServiceTest {
 
         assertThat(resumen.getMinutosPlanificados()).isEqualTo(180);
         assertThat(resumen.getMinutosCompletados()).isEqualTo(60);
+        assertThat(resumen.getMinutosRestantes()).isEqualTo(120);
         assertThat(resumen.getPorcentaje()).isEqualTo(33);
     }
 }
