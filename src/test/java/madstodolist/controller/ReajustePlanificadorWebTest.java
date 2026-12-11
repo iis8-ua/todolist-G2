@@ -108,6 +108,21 @@ public class ReajustePlanificadorWebTest {
     }
 
     @Test
+    public void getReajusteMuestraFormularioEditable() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/planificador/reajustar")
+                        .param("fecha", diaManana().toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("datetime-local"),
+                        containsString("propuestas[0].nuevaFecha")
+                )));
+    }
+
+    @Test
     public void postReajusteAplicaNuevasHorasYRedirige() throws Exception {
         Map<String, Long> ids = addUsuarioTareasBD();
         Long usuarioId = ids.get("usuarioId");
