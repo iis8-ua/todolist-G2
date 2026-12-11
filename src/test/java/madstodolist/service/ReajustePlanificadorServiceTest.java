@@ -109,6 +109,22 @@ public class ReajustePlanificadorServiceTest {
     }
 
     @Test
+    public void reprogramarPendientesDeUnDiaPasadoUsaElPrimerHuecoValido() {
+        Long usuarioId = addUsuarioBD();
+        usuarioService.actualizarHorario(usuarioId, LocalTime.of(9, 0), LocalTime.of(17, 30));
+        nuevaTareaPlanificada(usuarioId, "Tarea", 60, 17, 0);
+
+        List<PropuestaReajuste> propuestas = reajustePlanificadorService.reprogramarPendientes(
+                usuarioId, LocalDate.of(2026, 12, 10), LocalDateTime.of(2026, 12, 11, 10, 0));
+
+        assertThat(propuestas).hasSize(1);
+        assertThat(propuestas.get(0).getTarea().getTitulo()).isEqualTo("Tarea");
+        assertThat(propuestas.get(0).isNoCabe()).isFalse();
+        assertThat(toLocalDateTime(propuestas.get(0).getNuevaFecha()))
+                .isEqualTo(LocalDateTime.of(2026, 12, 11, 10, 5));
+    }
+
+    @Test
     public void calcularReajusteRespetaElHorarioDelUsuario() {
         Long usuarioId = addUsuarioBD();
         usuarioService.actualizarHorario(usuarioId, LocalTime.of(9, 0), LocalTime.of(18, 0));
