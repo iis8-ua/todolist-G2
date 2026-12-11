@@ -334,4 +334,23 @@ public class EquipoServiceTest {
         assertThat(equipoService.rolEnEquipo(equipo.getId(), creador.getId()))
                 .isEqualTo(RolEquipo.ADMIN);
     }
+
+    @Test
+    public void añadirUsuarioAEquipoEntraComoMiembro() {
+        UsuarioData creador = new UsuarioData();
+        creador.setEmail("creador@ua");
+        creador.setPassword("123");
+        creador = usuarioService.registrar(creador);
+
+        UsuarioData miembro = new UsuarioData();
+        miembro.setEmail("miembro@ua");
+        miembro.setPassword("123");
+        miembro = usuarioService.registrar(miembro);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", creador.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+
+        assertThat(equipoService.rolEnEquipo(equipo.getId(), miembro.getId()))
+                .isEqualTo(RolEquipo.MIEMBRO);
+    }
 }
