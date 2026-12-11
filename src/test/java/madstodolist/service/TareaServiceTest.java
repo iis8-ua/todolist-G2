@@ -8,6 +8,7 @@ import madstodolist.model.Estado;
 import madstodolist.model.Prioridad;
 import madstodolist.model.TipoHistorial;
 import madstodolist.dto.ProyectoData;
+import madstodolist.dto.AnalisisPlanificacion;
 import madstodolist.dto.ResumenPlanificador;
 import madstodolist.repository.TareaRepository;
 
@@ -1050,5 +1051,29 @@ public class TareaServiceTest {
         assertThat(resumen.getMinutosJornada()).isEqualTo(840);
         assertThat(resumen.getMinutosLibres()).isZero();
         assertThat(resumen.getMinutosExcedidos()).isEqualTo(60);
+    }
+
+    @Test
+    public void analizarPlanificacionDetectaSolapamientosYFueraDeHorario() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+
+        TareaData antes = tareaService.nuevaTareaUsuario(usuarioId, "Antes", null, null, 60);
+        TareaData primera = tareaService.nuevaTareaUsuario(usuarioId, "Primera", null, null, 60);
+        TareaData segunda = tareaService.nuevaTareaUsuario(usuarioId, "Segunda", null, null, 60);
+        TareaData solapada = tareaService.nuevaTareaUsuario(usuarioId, "Solapada", null, null, 60);
+        TareaData despues = tareaService.nuevaTareaUsuario(usuarioId, "Después", null, null, 60);
+
+        tareaService.planificarTarea(antes.getId(), fechaHora(2026, 12, 9, 7, 0));
+        tareaService.planificarTarea(primera.getId(), fechaHora(2026, 12, 9, 8, 0));
+        tareaService.planificarTarea(segunda.getId(), fechaHora(2026, 12, 9, 9, 0));
+        tareaService.planificarTarea(solapada.getId(), fechaHora(2026, 12, 9, 9, 30));
+        tareaService.planificarTarea(despues.getId(), fechaHora(2026, 12, 9, 21, 30));
+
+        AnalisisPlanificacion analisis = tareaService.analizarPlanificacion(
+                usuarioId, LocalDate.of(2026, 12, 9));
+
+        assertThat(analisis.getSolapamientos()).isEqualTo(1);
+        assertThat(analisis.getTareasFueraHorario()).isEqualTo(2);
     }
 }
