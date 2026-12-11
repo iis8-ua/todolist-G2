@@ -1315,6 +1315,8 @@ public class TareaWebTest {
                         containsString("90"),
                         containsString("Completado:"),
                         containsString("60"),
+                        containsString("Restante:"),
+                        containsString("30 min"),
                         containsString("66%"),
                         stringContainsInOrder(java.util.Arrays.asList("Otra tarea", "Lavar coche"))
                 )));

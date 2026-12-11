@@ -69,6 +69,7 @@
         <div class="planificador-resumen-datos">
             <span><strong>Planificado:</strong> <span th:text="${resumen.minutosPlanificados} + ' min'">0 min</span></span>
             <span><strong>Completado:</strong> <span th:text="${resumen.minutosCompletados} + ' min'">0 min</span></span>
+            <span><strong>Restante:</strong> <span th:text="${resumen.minutosRestantes} + ' min'">0 min</span></span>
             <span><strong>Real:</strong> <span th:text="${tiempoRealDiaTexto}">0 min</span></span>
         </div>
 
