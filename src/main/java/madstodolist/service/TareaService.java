@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.modelmapper.ModelMapper;
 
 import java.text.SimpleDateFormat;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Comparator;
@@ -168,7 +169,13 @@ public class TareaService {
                 .filter(Objects::nonNull)
                 .mapToInt(Integer::intValue)
                 .sum();
-        return new ResumenPlanificador(planificados, completados);
+        int jornada = 0;
+        Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
+        if (usuario != null) {
+            jornada = (int) Duration.between(usuario.getHoraInicioJornada(),
+                    usuario.getHoraFinJornada()).toMinutes();
+        }
+        return new ResumenPlanificador(planificados, completados, jornada);
     }
 
     @Transactional(readOnly = true)
