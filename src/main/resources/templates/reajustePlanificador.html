@@ -11,7 +11,9 @@
 <div class="container py-4">
 
     <div class="page-header">
-        <h2>Reajustar el día</h2>
+        <h2 th:text="${reprogramacion} ? 'Reprogramar pendientes' : 'Reajustar el día'">
+            Reajustar el día
+        </h2>
         <p class="page-subtitle mb-0" th:text="${fechaTexto}">Fecha</p>
     </div>
 
@@ -25,8 +27,13 @@
         </div>
     </div>
 
-    <div class="alert alert-info">
+    <div class="alert alert-info" th:if="${!reprogramacion}">
         Revisa la propuesta. Nada cambia hasta que pulses <strong>Confirmar reajuste</strong>.
+    </div>
+
+    <div class="alert alert-info" th:if="${reprogramacion}">
+        Se proponen los primeros huecos disponibles desde hoy. Nada cambia hasta que pulses
+        <strong>Confirmar reprogramación</strong>.
     </div>
 
     <div class="panel table-panel" th:if="${!#lists.isEmpty(propuestas)}">
@@ -36,7 +43,7 @@
                 <tr>
                     <th>Hora original</th>
                     <th>Tarea</th>
-                    <th>Nueva hora</th>
+                    <th th:text="${reprogramacion} ? 'Nueva fecha y hora' : 'Nueva hora'">Nueva hora</th>
                     <th class="col-central">Duración</th>
                     <th class="col-central">Estado</th>
                 </tr>
@@ -48,10 +55,15 @@
                         <span th:replace="fragments :: tituloTarea(tarea=${item.tarea})"></span>
                     </td>
                     <td>
-                        <span th:if="${!item.noCabe}"
-                              th:text="${#dates.format(item.nuevaFecha, 'HH:mm')}">12:05</span>
-                        <span th:if="${item.noCabe}" class="badge badge-vencida">No cabe hoy</span>
-                        <span th:if="${item.noCabe}"
+                        <span th:if="${!item.noCabe and !item.sinHueco}"
+                              th:text="${reprogramacion
+                                      ? #dates.format(item.nuevaFecha, 'dd/MM HH:mm')
+                                      : #dates.format(item.nuevaFecha, 'HH:mm')}">12:05</span>
+                        <span th:if="${item.sinHueco}" class="badge badge-vencida">Sin hueco</span>
+                        <span th:if="${item.sinHueco}">No cabe en tu jornada.</span>
+                        <span th:if="${item.noCabe and !item.sinHueco}"
+                              class="badge badge-vencida">No cabe hoy</span>
+                        <span th:if="${item.noCabe and !item.sinHueco}"
                               th:text="'Mañana ' + ${#dates.format(item.nuevaFecha, 'dd/MM HH:mm')}"></span>
                     </td>
                     <td class="col-central" th:text="${item.tarea.duracionTexto}">1 h</td>
@@ -71,7 +83,8 @@
     <form method="post" th:action="@{/usuarios/{id}/planificador/reajustar(id=${usuario.id})}"
           class="page-actions">
         <input type="hidden" name="fecha" th:value="${fecha}"/>
-        <button type="submit" class="btn btn-primary" th:disabled="${#lists.isEmpty(propuestas)}">
+        <button type="submit" class="btn btn-primary" th:disabled="${#lists.isEmpty(propuestas)}"
+                th:text="${reprogramacion} ? 'Confirmar reprogramación' : 'Confirmar reajuste'">
             Confirmar reajuste
         </button>
         <a class="btn btn-link" th:href="@{/usuarios/{id}/planificador(id=${usuario.id}, fecha=${fecha})}">

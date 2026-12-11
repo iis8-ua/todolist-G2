@@ -66,14 +66,19 @@ public class ReajustePlanificadorController {
         comprobarUsuarioLogeado(idUsuario);
 
         LocalDate fecha = parseFecha(fechaParam);
-        List<PropuestaReajuste> propuestas = reajustePlanificadorService.calcularReajuste(
-                idUsuario, fecha, LocalDateTime.now());
+        boolean reprogramacion = fecha.isBefore(LocalDate.now());
+        List<PropuestaReajuste> propuestas = reprogramacion
+                ? reajustePlanificadorService.reprogramarPendientes(
+                        idUsuario, fecha, LocalDateTime.now())
+                : reajustePlanificadorService.calcularReajuste(
+                        idUsuario, fecha, LocalDateTime.now());
         UsuarioData usuario = usuarioService.findById(idUsuario);
 
         model.addAttribute("usuario", usuario);
         model.addAttribute("usuarioLogueado", usuario);
         model.addAttribute("fecha", fecha);
         model.addAttribute("fechaTexto", fechaTexto(fecha));
+        model.addAttribute("reprogramacion", reprogramacion);
         model.addAttribute("propuestas", propuestas);
         return "reajustePlanificador";
     }
@@ -85,8 +90,15 @@ public class ReajustePlanificadorController {
         comprobarUsuarioLogeado(idUsuario);
 
         LocalDate fecha = parseFecha(fechaParam);
-        reajustePlanificadorService.aplicarReajuste(idUsuario, fecha, LocalDateTime.now());
-        flash.addFlashAttribute("mensaje", "Día reajustado correctamente");
+        if (fecha.isBefore(LocalDate.now())) {
+            reajustePlanificadorService.aplicarReprogramacion(
+                    idUsuario, fecha, LocalDateTime.now());
+            flash.addFlashAttribute("mensaje", "Pendientes reprogramados correctamente");
+        } else {
+            reajustePlanificadorService.aplicarReajuste(
+                    idUsuario, fecha, LocalDateTime.now());
+            flash.addFlashAttribute("mensaje", "Día reajustado correctamente");
+        }
         return "redirect:/usuarios/" + idUsuario + "/planificador?fecha=" + fecha;
     }
 }
