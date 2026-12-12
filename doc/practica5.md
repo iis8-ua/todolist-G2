@@ -83,7 +83,7 @@ La migración también inicializa los roles de equipo existentes: los usuarios c
 
 ## Pair programming
 
-Se realizaron dos sesiones de *pair programming* siguiendo el método conductor/navegador (*driver/navigator*): en cada sesión, una persona se encargaba de programar mientras la otra supervisaba, revisaba el código y proponía mejoras o correcciones.
+Se realizaron dos sesiones de *pair programming* siguiendo el método conductor/navegador (*driver/navigator*): en cada sesión, una persona se encargaba de programar mientras la otra supervisaba, revisaba el código y proponía mejoras o correcciones. En general, las impresiones del equipo concluyen en que el *pair programming* resulta realmente útil para comprender código ajeno que después deberá ser modificado, por lo que se evitan problemas de no comprender el código en su totalidad a medida que este crece. Sin embargo, también es cierto que ralentiza ligeramente los tiempos de desarrollo, pues al menos con el método conductor/navegador, el número de personas escribiendo código se redujo a la mitad.
 
 ## Avance del desarrollo
 
