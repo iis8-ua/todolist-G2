@@ -18,6 +18,8 @@ public class InitDbService {
 
     private static final String EMAIL_USUARIO = "user@ua";
     private static final String EMAIL_USUARIO2 = "maria@ua";
+    private static final String EMAIL_USUARIO3 = "luis@ua";
+    private static final String EMAIL_USUARIO4 = "pedro@ua";
 
     @Autowired
     private UsuarioRepository usuarioRepository;
@@ -45,6 +47,12 @@ public class InitDbService {
         Usuario usuario2 = usuarioRepository.findByEmail(EMAIL_USUARIO2)
                 .orElseGet(() -> crearUsuario(EMAIL_USUARIO2, "María García"));
 
+        usuarioRepository.findByEmail(EMAIL_USUARIO3)
+                .orElseGet(() -> crearUsuario(EMAIL_USUARIO3, "Luis Pérez"));
+
+        usuarioRepository.findByEmail(EMAIL_USUARIO4)
+                .orElseGet(() -> crearUsuario(EMAIL_USUARIO4, "Pedro López"));
+
         crearEquipoSiNoExiste("Proyecto P1", usuario, usuario2);
         crearEquipoSiNoExiste("Proyecto P2", usuario);
     }
@@ -66,7 +74,7 @@ public class InitDbService {
 
         Equipo equipo = new Equipo(nombre);
         for (Usuario miembro : miembros) {
-            equipo.getUsuarios().add(miembro);
+            equipo.addUsuario(miembro);
         }
         equipoRepository.save(equipo);
     }

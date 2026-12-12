@@ -1,5 +1,7 @@
 package madstodolist.dto;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 public class EquipoData {
@@ -8,6 +10,7 @@ public class EquipoData {
     private String imagen;
     private Long creadorId;
     private String creadorNombre;
+    private List<Long> administradorIds = new ArrayList<>();
 
     public void setId(Long id) {
         this.id = id;
@@ -32,6 +35,14 @@ public class EquipoData {
     public void setCreadorNombre(String creadorNombre){this.creadorNombre = creadorNombre; }
 
     public String getCreadorNombre(){return creadorNombre; }
+
+    public void setAdministradorIds(List<Long> administradorIds) {
+        this.administradorIds = administradorIds;
+    }
+
+    public List<Long> getAdministradorIds() {
+        return administradorIds;
+    }
 
     @Override
     public boolean equals(Object o) {

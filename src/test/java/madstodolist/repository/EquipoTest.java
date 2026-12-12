@@ -1,6 +1,8 @@
 package madstodolist.repository;
 
 import madstodolist.model.Equipo;
+import madstodolist.model.EquipoUsuario;
+import madstodolist.model.RolEquipo;
 import madstodolist.model.Usuario;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -139,5 +141,24 @@ public class EquipoTest {
 
         assertThat(equipoBD).isNotNull();
         assertThat(equipoBD.getCreador()).isEqualTo(creador);
+    }
+
+    @Test
+    @Transactional
+    public void equipoUsuarioGuardaRol() {
+        Equipo equipo = equipoRepository.save(new Equipo("Proyecto"));
+        Usuario usuario = usuarioRepository.save(new Usuario("user@ua"));
+
+        EquipoUsuario membresia = new EquipoUsuario(equipo, usuario, RolEquipo.ADMIN);
+        equipo.addMembresia(membresia);
+        equipoRepository.save(equipo);
+
+        EquipoUsuario guardada = equipoRepository.findById(equipo.getId())
+                .orElseThrow(() -> new IllegalStateException("Equipo no encontrado"))
+                .getMembresias()
+                .iterator()
+                .next();
+
+        assertThat(guardada.getRol()).isEqualTo(RolEquipo.ADMIN);
     }
 }

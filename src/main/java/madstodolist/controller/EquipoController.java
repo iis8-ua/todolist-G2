@@ -4,6 +4,7 @@ import madstodolist.authentication.ManagerUserSession;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.RolEquipo;
 import madstodolist.service.EquipoService;
 import madstodolist.service.EquipoServiceException;
 import madstodolist.service.UsuarioService;
@@ -130,6 +131,7 @@ public class EquipoController {
         model.addAttribute("equipo", equipo);
         model.addAttribute("usuarios", usuarios);
         model.addAttribute("pertenece", pertenece);
+        model.addAttribute("rolesEquipo", equipoService.rolesEquipo(idEquipo));
         return "descripcionEquipo";
     }
 
@@ -155,7 +157,7 @@ public class EquipoController {
         } catch (EquipoServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
-        return "redirect:/equipos";
+        return "redirect:/equipos/" + idEquipo;
     }
 
     @GetMapping("/equipos/{id}/editar")
@@ -230,6 +232,20 @@ public class EquipoController {
         try {
             equipoService.expulsarUsuarioDeEquipo(id, idUsuario, usuarioLogueado.getId());
             flash.addFlashAttribute("mensaje", "Miembro expulsado correctamente");
+        } catch (EquipoServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+
+        return "redirect:/equipos/" + id;
+    }
+
+    @PostMapping("/equipos/{id}/miembros/{idUsuario}/rol")
+    public String cambiarRolMiembro(@PathVariable Long id, @PathVariable Long idUsuario, @RequestParam RolEquipo rol, RedirectAttributes flash) {
+        UsuarioData usuarioLogueado = comprobarGestionEquipo(id);
+
+        try {
+            equipoService.cambiarRolEquipo(id, idUsuario, rol, usuarioLogueado.getId());
+            flash.addFlashAttribute("mensaje", "Rol actualizado correctamente");
         } catch (EquipoServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }

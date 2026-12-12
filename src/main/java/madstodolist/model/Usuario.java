@@ -44,8 +44,8 @@ public class Usuario implements Serializable {
     @OneToMany(mappedBy = "usuario")
     Set<Tarea> tareas = new HashSet<>();
 
-    @ManyToMany(mappedBy = "usuarios")
-    Set<Equipo> equipos = new HashSet<>();
+    @OneToMany(mappedBy = "usuario")
+    Set<EquipoUsuario> membresias = new HashSet<>();
 
     // Constructor vacío necesario para JPA/Hibernate.
     // No debe usarse desde la aplicación.
@@ -128,7 +128,15 @@ public class Usuario implements Serializable {
         return tareas;
     }
 
+    public Set<EquipoUsuario> getMembresias() {
+        return membresias;
+    }
+
     public Set<Equipo> getEquipos() {
+        Set<Equipo> equipos = new HashSet<>();
+        for (EquipoUsuario membresia : membresias) {
+            equipos.add(membresia.getEquipo());
+        }
         return equipos;
     }
 

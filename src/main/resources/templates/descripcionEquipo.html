@@ -59,32 +59,48 @@
                 <thead>
                 <tr>
                     <th class="col-id">Identificador</th>
-                    <th>Correo electrónico</th>
-                    <th>Nombre</th>
-                    <th>Rol</th>
-                    <th th:if="${puedeGestionar}">Acciones</th>
+                    <th class="col-central">Correo electrónico</th>
+                    <th class="col-central">Nombre</th>
+                    <th class="col-central">Rol</th>
+                    <th class="col-central" th:if="${puedeGestionar}">Acciones</th>
                 </tr>
                 </thead>
 
                 <tbody>
                 <tr th:each="usuario : ${usuarios}">
                     <td class="col-id" th:text="${usuario.id}"></td>
-                    <td>
-                        <div class="d-flex align-items-center">
+                    <td class="col-central">
+                        <div class="d-flex align-items-center justify-content-center">
                             <img class="avatar avatar-sm mr-2"
                                  th:src="${!#strings.isEmpty(usuario.imagen)} ? @{/imagenes/{nombre}(nombre=${usuario.imagen})} : @{/img/avatar-usuario.svg}"
                                  th:alt="'Imagen de ' + ${usuario.email}">
                             <span th:text="${usuario.email}"></span>
                         </div>
                     </td>
-                    <td th:text="${usuario.nombre}"></td>
-                    <td th:text="${equipo.creadorId != null and usuario.id == equipo.creadorId ? 'Administrador' : 'Miembro'}"></td>
-                    <td th:if="${puedeGestionar}">
-                        <form th:if="${equipo.creadorId == null or usuario.id != equipo.creadorId}"
-                              th:action="@{/equipos/{id}/miembros/{idUsuario}/expulsar(id=${equipo.id}, idUsuario=${usuario.id})}"
-                              method="post">
-                            <button type="submit" class="btn btn-danger btn-xs">Expulsar</button>
-                        </form>
+                    <td class="col-central" th:text="${usuario.nombre}"></td>
+                    <td class="col-central" th:text="${rolesEquipo[usuario.id] == 'ADMIN' ? 'Administrador' : 'Miembro'}"></td>
+                    <td class="col-central" th:if="${puedeGestionar}">
+                        <div class="member-actions">
+                            <form th:if="${usuario.id != usuarioLogueado.id and (equipo.creadorId == null or usuario.id != equipo.creadorId)}"
+                                  th:action="@{/equipos/{id}/miembros/{idUsuario}/rol(id=${equipo.id}, idUsuario=${usuario.id})}"
+                                  method="post">
+                                <input type="hidden" name="rol"
+                                       th:value="${rolesEquipo[usuario.id] == 'ADMIN' ? 'MIEMBRO' : 'ADMIN'}"/>
+                                <button type="submit" class="btn btn-secondary btn-xs"
+                                        th:text="${rolesEquipo[usuario.id] == 'ADMIN' ? 'Hacer miembro' : 'Hacer administrador'}"></button>
+                            </form>
+
+                            <form th:if="${usuario.id != usuarioLogueado.id and (equipo.creadorId == null or usuario.id != equipo.creadorId)}"
+                                  th:action="@{/equipos/{id}/miembros/{idUsuario}/expulsar(id=${equipo.id}, idUsuario=${usuario.id})}"
+                                  method="post">
+                                <button type="submit" class="btn btn-danger btn-xs">Expulsar</button>
+                            </form>
+
+                            <span class="text-muted"
+                                  th:if="${usuario.id == usuarioLogueado.id}">Tú</span>
+                            <span class="text-muted"
+                                  th:if="${usuario.id != usuarioLogueado.id and equipo.creadorId != null and usuario.id == equipo.creadorId}">Creador</span>
+                        </div>
                     </td>
                 </tr>
                 </tbody>
@@ -119,6 +135,24 @@
             </button>
         </form>
 
+        <a th:if="${puedeGestionar}"
+           class="btn btn-primary"
+           th:href="@{/equipos/{id}/editar(id=${equipo.id})}">
+            <svg class="icono" aria-hidden="true" focusable="false">
+                <use href="#icono-editar"></use>
+            </svg>
+            Editar equipo
+        </a>
+
+        <button th:if="${puedeGestionar}"
+                class="btn btn-danger"
+                th:onclick="'borrarEquipo(\'/equipos/' + ${equipo.id} + '\')'">
+            <svg class="icono" aria-hidden="true" focusable="false">
+                <use href="#icono-borrar"></use>
+            </svg>
+            Eliminar equipo
+        </button>
+
         <a th:href="@{/equipos}" class="btn btn-primary">
             <svg class="icono" aria-hidden="true" focusable="false">
                 <use href="#icono-volver"></use>
@@ -130,6 +164,14 @@
 </div>
 
 <div th:replace="fragments::javascript"></div>
+
+<script type="text/javascript">
+    function borrarEquipo(urlBorrar) {
+        if (confirm('¿Estás seguro/a de que quieres eliminar el equipo?')) {
+            fetch(urlBorrar, { method: 'DELETE' }).then(() => location.href = '/equipos');
+        }
+    }
+</script>
 
 </body>
 </html>
