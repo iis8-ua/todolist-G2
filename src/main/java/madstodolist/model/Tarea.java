@@ -23,13 +23,17 @@ public class Tarea implements Serializable {
     @NotNull
     private String titulo;
 
-    @NotNull
-    // Relación muchos-a-uno entre tareas y usuario
-    @ManyToOne
+    // Relación muchos-a-uno entre tareas y usuario.
+    // Puede ser null cuando una tarea de equipo queda sin responsable.
+    @ManyToOne(optional = true)
     // Nombre de la columna en la BD que guarda físicamente
     // el ID del usuario con el que está asociado una tarea
     @JoinColumn(name = "usuario_id")
     private Usuario usuario;
+
+    @ManyToOne(optional = true)
+    @JoinColumn(name = "equipo_id")
+    private Equipo equipo;
 
     @ManyToOne
     @JoinColumn(name = "asignada_por_id")
@@ -99,6 +103,18 @@ public class Tarea implements Serializable {
         this.fechaCreacion = new Date();
         this.fechaUltimaModificacion = this.fechaCreacion;
         setUsuario(usuario); // Esto añadirá la tarea a la lista de tareas del usuario
+    }
+
+    // Constructor para tareas de equipo.
+    // El creador se pasa como responsable inicial.
+    public Tarea(Equipo equipo, Usuario usuario, String titulo) {
+        this.titulo = titulo;
+        this.fechaCreacion = new Date();
+        this.fechaUltimaModificacion = this.fechaCreacion;
+        this.equipo = equipo;
+        if (usuario != null) {
+            setUsuario(usuario);
+        }
     }
 
     // Getters y setters básicos
@@ -224,12 +240,25 @@ public class Tarea implements Serializable {
     // Método para establecer la relación con el usuario
 
     public void setUsuario(Usuario usuario) {
-        // Comprueba si el usuario ya está establecido
-        if (this.usuario != usuario) {
-            this.usuario = usuario;
-            // Añade la tarea a la lista de tareas del usuario
+        if (this.usuario == usuario) {
+            return;
+        }
+        Usuario anterior = this.usuario;
+        if (anterior != null) {
+            anterior.getTareas().remove(this);
+        }
+        this.usuario = usuario;
+        if (usuario != null) {
             usuario.addTarea(this);
         }
+    }
+
+    public Equipo getEquipo() {
+        return equipo;
+    }
+
+    public void setEquipo(Equipo equipo) {
+        this.equipo = equipo;
     }
 
     public void reasignarA(Usuario nuevoResponsable) {
@@ -284,8 +313,8 @@ public class Tarea implements Serializable {
             // Si tenemos los ID, comparamos por ID
             return Objects.equals(id, tarea.id);
         // si no comparamos por campos obligatorios
-        return titulo.equals(tarea.titulo) &&
-                usuario.equals(tarea.usuario);
+        return Objects.equals(titulo, tarea.titulo) &&
+                Objects.equals(usuario, tarea.usuario);
     }
 
     @Override

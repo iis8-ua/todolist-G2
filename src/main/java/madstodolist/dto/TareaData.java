@@ -26,6 +26,9 @@ public class TareaData implements Serializable {
     private String asignadaPorNombre;
     private ProyectoData proyecto;
     private Long proyectoId;
+    private Long equipoId;
+    private String equipoNombre;
+    private String responsableNombre;
     private Prioridad prioridad = null;
     private Estado estado = Estado.TODO;
     private boolean destacada;
@@ -147,6 +150,30 @@ public class TareaData implements Serializable {
 
     public void setProyecto(ProyectoData proyecto) {
         this.proyecto = proyecto;
+    }
+
+    public Long getEquipoId() {
+        return equipoId;
+    }
+
+    public void setEquipoId(Long equipoId) {
+        this.equipoId = equipoId;
+    }
+
+    public String getEquipoNombre() {
+        return equipoNombre;
+    }
+
+    public void setEquipoNombre(String equipoNombre) {
+        this.equipoNombre = equipoNombre;
+    }
+
+    public String getResponsableNombre() {
+        return responsableNombre;
+    }
+
+    public void setResponsableNombre(String responsableNombre) {
+        this.responsableNombre = responsableNombre;
     }
 
     public Date getFechaLimite() {

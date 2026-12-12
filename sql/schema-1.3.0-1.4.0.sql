@@ -363,3 +363,20 @@ ALTER TABLE ONLY public.tareas
 
 CREATE INDEX IF NOT EXISTS tareas_proyecto_idx ON public.tareas (proyecto_id);
 
+-- Tareas de equipo: el equipo es el propietario y el usuario es el responsable actual
+
+ALTER TABLE public.tareas
+    ADD COLUMN IF NOT EXISTS equipo_id bigint;
+
+ALTER TABLE public.tareas
+    ALTER COLUMN usuario_id DROP NOT NULL;
+
+ALTER TABLE public.tareas
+    DROP CONSTRAINT IF EXISTS tareas_equipo_fkey;
+
+ALTER TABLE public.tareas
+    ADD CONSTRAINT tareas_equipo_fkey
+    FOREIGN KEY (equipo_id) REFERENCES public.equipos(id) ON DELETE SET NULL;
+
+CREATE INDEX IF NOT EXISTS tareas_equipo_idx ON public.tareas (equipo_id);
+

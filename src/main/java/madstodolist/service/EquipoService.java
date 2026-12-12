@@ -5,8 +5,12 @@ import madstodolist.dto.UsuarioData;
 import madstodolist.model.Equipo;
 import madstodolist.model.EquipoUsuario;
 import madstodolist.model.RolEquipo;
+import madstodolist.model.Subtarea;
+import madstodolist.model.Tarea;
 import madstodolist.model.Usuario;
 import madstodolist.repository.EquipoRepository;
+import madstodolist.repository.SubtareaRepository;
+import madstodolist.repository.TareaRepository;
 import madstodolist.repository.UsuarioRepository;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +29,12 @@ public class EquipoService {
 
     @Autowired
     UsuarioRepository usuarioRepository;
+
+    @Autowired
+    TareaRepository tareaRepository;
+
+    @Autowired
+    SubtareaRepository subtareaRepository;
 
     @Autowired
     private ModelMapper modelMapper;
@@ -108,6 +118,15 @@ public class EquipoService {
     }
 
     @Transactional(readOnly = true)
+    public boolean perteneceAlEquipo(Long idEquipo, Long idUsuario) {
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new EquipoServiceException("No existe el equipo con id " + idEquipo));
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new EquipoServiceException("No existe el usuario con id " + idUsuario));
+        return equipo.getUsuarios().contains(usuario);
+    }
+
+    @Transactional(readOnly = true)
     public RolEquipo rolEnEquipo(Long idEquipo, Long idUsuario) {
         Equipo equipo = equipoRepository.findById(idEquipo)
                 .orElseThrow(() -> new EquipoServiceException("No existe el equipo con id " + idEquipo));
@@ -169,6 +188,8 @@ public class EquipoService {
                     ? equipo.getCreador().getNombre()
                     : equipo.getCreador().getEmail());
         }
+
+        data.setNumeroMiembros(equipo.getUsuarios().size());
 
         data.setAdministradorIds(equipo.getAdministradores().stream()
                 .map(Usuario::getId)
@@ -289,6 +310,7 @@ public class EquipoService {
             equipo.setCreador(null);
         }
 
+        liberarTareasDeMiembro(id, id1);
         equipo.removeUsuario(usuario);
         equipoRepository.save(equipo);
     }
@@ -362,6 +384,13 @@ public class EquipoService {
             equipo.removeUsuario(usuario);
         }
 
+        for (Tarea tarea : tareaRepository.findByEquipoIdOrderByFechaCreacionDesc(id)) {
+            for (Subtarea subtarea : subtareaRepository.findByTareaOrderByIdAsc(tarea)) {
+                subtareaRepository.delete(subtarea);
+            }
+            tareaRepository.delete(tarea);
+        }
+
         equipoRepository.delete(equipo);
 
         almacenImagenesService.eliminar(imagen);
@@ -392,7 +421,16 @@ public class EquipoService {
             throw new EquipoServiceException("El usuario no pertenece al equipo");
         }
 
+        liberarTareasDeMiembro(idEquipo, idUsuarioExpulsado);
         equipo.removeUsuario(expulsado);
         equipoRepository.save(equipo);
+    }
+
+    private void liberarTareasDeMiembro(Long idEquipo, Long idUsuario) {
+        for (Tarea tarea : tareaRepository.findByEquipoIdAndUsuarioId(idEquipo, idUsuario)) {
+            tarea.reasignarA(null);
+            tarea.setFechaUltimaModificacion(new Date());
+            tareaRepository.save(tarea);
+        }
     }
 }

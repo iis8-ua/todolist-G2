@@ -3,15 +3,21 @@ package madstodolist.controller;
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.dto.EquipoData;
+import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.Estado;
+import madstodolist.model.Prioridad;
 import madstodolist.model.RolEquipo;
 import madstodolist.service.EquipoService;
 import madstodolist.service.EquipoServiceException;
+import madstodolist.service.TareaService;
+import madstodolist.service.TareaServiceException;
 import madstodolist.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
@@ -28,6 +34,9 @@ public class EquipoController {
 
     @Autowired
     UsuarioService usuarioService;
+
+    @Autowired
+    TareaService tareaService;
 
     @Autowired
     ManagerUserSession managerUserSession;
@@ -125,14 +134,166 @@ public class EquipoController {
         boolean esCreador = equipo.getCreadorId() != null && equipo.getCreadorId().equals(usuarioLogueado.getId());
         boolean puedeGestionar = equipoService.puedeGestionarEquipo(idEquipo, usuarioLogueado.getId());
 
+        List<TareaData> tareasEquipo = pertenece
+                ? tareaService.tareasEquipo(idEquipo, usuarioLogueado.getId())
+                : java.util.Collections.emptyList();
+
         model.addAttribute("esCreador", esCreador);
         model.addAttribute("puedeGestionar", puedeGestionar);
         model.addAttribute("usuarioLogueado", usuarioLogueado);
         model.addAttribute("equipo", equipo);
         model.addAttribute("usuarios", usuarios);
         model.addAttribute("pertenece", pertenece);
+        model.addAttribute("tareasEquipo", tareasEquipo);
         model.addAttribute("rolesEquipo", equipoService.rolesEquipo(idEquipo));
         return "descripcionEquipo";
+    }
+
+    @GetMapping("/equipos/{id}/tareas/nueva")
+    public String formNuevaTareaEquipo(@PathVariable(value = "id") Long idEquipo, Model model) {
+        UsuarioData usuarioLogueado = comprobarUsuarioLogeado();
+
+        if (!equipoService.perteneceAlEquipo(idEquipo, usuarioLogueado.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No perteneces al equipo");
+        }
+
+        model.addAttribute("usuarioLogueado", usuarioLogueado);
+        model.addAttribute("equipo", equipoService.recuperarEquipo(idEquipo));
+        model.addAttribute("prioridades", Prioridad.values());
+        model.addAttribute("tareaData", new TareaData());
+        return "formNuevaTareaEquipo";
+    }
+
+    @PostMapping("/equipos/{id}/tareas")
+    public String nuevaTareaEquipo(@PathVariable(value = "id") Long idEquipo,
+                                   @ModelAttribute TareaData tareaData,
+                                   BindingResult result,
+                                   Model model,
+                                   RedirectAttributes flash) {
+        UsuarioData usuarioLogueado = comprobarUsuarioLogeado();
+
+        if (result.hasErrors()) {
+            model.addAttribute("usuarioLogueado", usuarioLogueado);
+            model.addAttribute("equipo", equipoService.recuperarEquipo(idEquipo));
+            model.addAttribute("prioridades", Prioridad.values());
+            model.addAttribute("tareaData", tareaData);
+            model.addAttribute("errorFecha", "La fecha límite no tiene un formato válido (dd/mm/aaaa hh:mm).");
+            return "formNuevaTareaEquipo";
+        }
+
+        try {
+            tareaService.nuevaTareaEquipo(idEquipo, usuarioLogueado.getId(), tareaData.getTitulo(),
+                    tareaData.getPrioridad(), tareaData.getFechaLimite());
+            flash.addFlashAttribute("mensaje", "Tarea del equipo creada correctamente");
+            return "redirect:/equipos/" + idEquipo;
+        } catch (TareaServiceException e) {
+            model.addAttribute("usuarioLogueado", usuarioLogueado);
+            model.addAttribute("equipo", equipoService.recuperarEquipo(idEquipo));
+            model.addAttribute("prioridades", Prioridad.values());
+            model.addAttribute("tareaData", tareaData);
+            model.addAttribute("error", e.getMessage());
+            return "formNuevaTareaEquipo";
+        }
+    }
+
+    @PostMapping("/equipos/{id}/tareas/{idTarea}/asignar")
+    public String asignarTareaEquipo(@PathVariable(value = "id") Long idEquipo,
+                                     @PathVariable(value = "idTarea") Long idTarea,
+                                     @RequestParam(value = "destinoId", required = false) Long destinoId,
+                                     RedirectAttributes flash) {
+        UsuarioData usuarioLogueado = comprobarUsuarioLogeado();
+
+        try {
+            tareaService.asignarTareaEquipo(
+                    idEquipo, idTarea, usuarioLogueado.getId(), destinoId);
+            flash.addFlashAttribute("mensaje", "Tarea asignada correctamente");
+        } catch (TareaServiceException | EquipoServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+
+        return "redirect:/equipos/" + idEquipo;
+    }
+
+    @GetMapping("/equipos/{id}/tareas/{idTarea}/editar")
+    public String formEditarTareaEquipo(@PathVariable(value = "id") Long idEquipo,
+                                        @PathVariable(value = "idTarea") Long idTarea,
+                                        Model model) {
+        UsuarioData usuarioLogueado = comprobarUsuarioLogeado();
+
+        if (!equipoService.perteneceAlEquipo(idEquipo, usuarioLogueado.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No perteneces al equipo");
+        }
+
+        TareaData tarea = tareaService.findById(idTarea);
+        if (tarea == null || !idEquipo.equals(tarea.getEquipoId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No existe la tarea en este equipo");
+        }
+
+        model.addAttribute("usuarioLogueado", usuarioLogueado);
+        model.addAttribute("equipo", equipoService.recuperarEquipo(idEquipo));
+        model.addAttribute("tarea", tarea);
+        model.addAttribute("estados", Estado.values());
+        model.addAttribute("prioridades", Prioridad.values());
+        model.addAttribute("puedeGestionar",
+                equipoService.puedeGestionarEquipo(idEquipo, usuarioLogueado.getId()));
+        return "formEditarTareaEquipo";
+    }
+
+    @PostMapping("/equipos/{id}/tareas/{idTarea}/editar")
+    public String editarTareaEquipo(@PathVariable(value = "id") Long idEquipo,
+                                    @PathVariable(value = "idTarea") Long idTarea,
+                                    @ModelAttribute TareaData tareaData,
+                                    BindingResult result,
+                                    RedirectAttributes flash) {
+        UsuarioData usuarioLogueado = comprobarUsuarioLogeado();
+
+        if (result.hasErrors()) {
+            flash.addFlashAttribute("error",
+                    "La fecha límite no tiene un formato válido (dd/mm/aaaa hh:mm).");
+            return "redirect:/equipos/" + idEquipo + "/tareas/" + idTarea + "/editar";
+        }
+
+        try {
+            tareaService.actualizaTareaEquipo(idEquipo, idTarea, usuarioLogueado.getId(),
+                    tareaData.getEstado(), tareaData.getPrioridad(), tareaData.getFechaLimite());
+            flash.addFlashAttribute("mensaje", "Tarea del equipo actualizada correctamente");
+        } catch (TareaServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+
+        return "redirect:/equipos/" + idEquipo;
+    }
+
+    @PostMapping("/equipos/{id}/tareas/{idTarea}/asumir")
+    public String asumirTareaEquipo(@PathVariable(value = "id") Long idEquipo,
+                                    @PathVariable(value = "idTarea") Long idTarea,
+                                    RedirectAttributes flash) {
+        UsuarioData usuarioLogueado = comprobarUsuarioLogeado();
+
+        try {
+            tareaService.asumirTareaEquipo(idEquipo, idTarea, usuarioLogueado.getId());
+            flash.addFlashAttribute("mensaje", "Tarea asumida correctamente");
+        } catch (TareaServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+
+        return "redirect:/equipos/" + idEquipo;
+    }
+
+    @PostMapping("/equipos/{id}/tareas/{idTarea}/eliminar")
+    public String eliminarTareaEquipo(@PathVariable(value = "id") Long idEquipo,
+                                      @PathVariable(value = "idTarea") Long idTarea,
+                                      RedirectAttributes flash) {
+        UsuarioData usuarioLogueado = comprobarUsuarioLogeado();
+
+        try {
+            tareaService.eliminarTareaEquipo(idEquipo, idTarea, usuarioLogueado.getId());
+            flash.addFlashAttribute("mensaje", "Tarea del equipo eliminada correctamente");
+        } catch (TareaServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+
+        return "redirect:/equipos/" + idEquipo;
     }
 
     @PostMapping("/equipos/{id}/unirse")
@@ -157,7 +318,7 @@ public class EquipoController {
         } catch (EquipoServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
-        return "redirect:/equipos/" + idEquipo;
+        return "redirect:/equipos";
     }
 
     @GetMapping("/equipos/{id}/editar")

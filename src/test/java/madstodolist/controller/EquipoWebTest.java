@@ -92,7 +92,7 @@ public class EquipoWebTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("listaEquipos"))
                 .andExpect(content().string(containsString("Proyecto P1")))
-                .andExpect(content().string(containsString("Ver miembros")));
+                .andExpect(content().string(not(containsString("Ver miembros"))));
     }
 
     @Test
@@ -184,7 +184,7 @@ public class EquipoWebTest {
         // THEN
         this.mockMvc.perform(post("/equipos/" + ids.get("equipoId") + "/salir"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/equipos/" + ids.get("equipoId")))
+                .andExpect(redirectedUrl("/equipos"))
                 .andExpect(flash().attribute("mensaje", "Has dejado el equipo correctamente"));
 
         // El equipo ya no aparece como equipo del usuario y se ofrece unirse de nuevo
@@ -194,14 +194,14 @@ public class EquipoWebTest {
     }
 
     @Test
-    public void ultimoAdministradorNoPuedeSalirYSeMantieneEnDetalle() throws Exception {
+    public void ultimoAdministradorNoPuedeSalirYVuelveAlListado() throws Exception {
         Map<String, Long> ids = addEquipoConCreadorBD();
 
         when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("creadorId"));
 
         this.mockMvc.perform(post("/equipos/" + ids.get("equipoId") + "/salir"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/equipos/" + ids.get("equipoId")))
+                .andExpect(redirectedUrl("/equipos"))
                 .andExpect(flash().attribute("error", "El último administrador no puede salir"));
     }
 

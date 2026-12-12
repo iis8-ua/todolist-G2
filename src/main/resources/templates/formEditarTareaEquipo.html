@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head(titulo='Gestionar tarea del equipo')"></head>
+
+<body>
+
+<div th:replace="fragments :: iconos"></div>
+<div th:replace="fragments :: menu"></div>
+
+<div class="container py-4">
+
+    <div class="page-header">
+        <h2 th:text="'Gestionar tarea: ' + ${tarea.titulo}">Gestionar tarea</h2>
+        <p class="page-subtitle mb-0"
+           th:text="${'Equipo: ' + equipo.nombre + ' · Responsable: '
+                   + (tarea.responsableNombre != null ? tarea.responsableNombre : 'Sin asignar')}">
+            Equipo · Responsable
+        </p>
+    </div>
+
+    <div class="flash-messages">
+        <div class="alert alert-success alert-dismissible fade show" role="alert"
+             th:if="${!#strings.isEmpty(mensaje)}">
+            <span th:text="${mensaje}"></span>
+            <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
+
+        <div class="alert alert-danger alert-dismissible fade show" role="alert"
+             th:if="${!#strings.isEmpty(error)}">
+            <span th:text="${error}"></span>
+            <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="form-card">
+        <form method="post"
+              th:action="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id}, idTarea=${tarea.id})}"
+              th:object="${tarea}">
+            <div class="form-group">
+                <label for="estado">Estado:</label>
+                <select class="form-control" id="estado" th:field="*{estado}">
+                    <option th:each="estado : ${estados}"
+                            th:value="${estado}"
+                            th:text="${estado}"></option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="prioridad">Prioridad:</label>
+                <select class="form-control" id="prioridad" th:field="*{prioridad}">
+                    <option value="">Sin prioridad</option>
+                    <option th:each="prioridad : ${prioridades}"
+                            th:value="${prioridad}"
+                            th:text="${prioridad}"></option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="fechaLimite">Fecha límite (opcional):</label>
+                <input class="form-control" id="fechaLimite" th:field="*{fechaLimite}"
+                       type="datetime-local"/>
+            </div>
+
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">
+                    <svg class="icono" aria-hidden="true" focusable="false">
+                        <use href="#icono-guardar"></use>
+                    </svg>
+                    Guardar cambios
+                </button>
+                <a class="btn btn-link" th:href="@{/equipos/{id}(id=${equipo.id})}">
+                    <svg class="icono" aria-hidden="true" focusable="false">
+                        <use href="#icono-cancelar"></use>
+                    </svg>
+                    Volver al equipo
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <div class="page-actions">
+        <form th:if="${tarea.usuarioId == null}"
+              th:action="@{/equipos/{id}/tareas/{idTarea}/asumir(id=${equipo.id}, idTarea=${tarea.id})}"
+              method="post">
+            <button type="submit" class="btn btn-success">Asumir tarea</button>
+        </form>
+
+        <form th:if="${puedeGestionar}"
+              th:action="@{/equipos/{id}/tareas/{idTarea}/eliminar(id=${equipo.id}, idTarea=${tarea.id})}"
+              method="post"
+              onsubmit="return confirm('¿Seguro que quieres eliminar esta tarea del equipo?');">
+            <button type="submit" class="btn btn-danger">Eliminar tarea</button>
+        </form>
+    </div>
+
+</div>
+
+<div th:replace="fragments::javascript"/>
+
+</body>
+</html>
