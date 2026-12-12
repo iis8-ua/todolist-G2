@@ -92,6 +92,7 @@ public class EquipoTareasWebTest {
                 .andExpect(content().string(containsString("Admin")))
                 .andExpect(content().string(containsString("Por hacer")))
                 .andExpect(content().string(containsString("Sin prioridad")))
+                .andExpect(content().string(containsString("Sin fecha")))
                 .andExpect(content().string(containsString(
                         "/tareas/" + tarea.getId() + "/asignar")));
     }
@@ -191,5 +192,144 @@ public class EquipoTareasWebTest {
 
         assertThat(tareaService.findById(tarea.getId()).getUsuarioId())
                 .isEqualTo(ids.get("adminId"));
+    }
+
+    @Test
+    public void crearTareaDeEquipoConPrioridadYFecha() throws Exception {
+        Map<String, Long> ids = crearEquipoConMiembros();
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("miembroId"));
+
+        this.mockMvc.perform(post("/equipos/" + ids.get("equipoId") + "/tareas")
+                        .param("titulo", "Tarea planificada")
+                        .param("prioridad", "ALTO")
+                        .param("fechaLimite", "2026-12-20T10:30"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + ids.get("equipoId")));
+
+        TareaData tarea = tareaService.tareasEquipo(
+                ids.get("equipoId"), ids.get("adminId")).get(0);
+        assertThat(tarea.getPrioridad().name()).isEqualTo("ALTO");
+        assertThat(tarea.getFechaLimite()).isNotNull();
+    }
+
+    @Test
+    public void formEditarTareaEquipoMuestraCamposDeGestion() throws Exception {
+        Map<String, Long> ids = crearEquipoConMiembros();
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                ids.get("equipoId"), ids.get("adminId"), "Tarea gestionable");
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("miembroId"));
+
+        this.mockMvc.perform(get("/equipos/" + ids.get("equipoId")
+                        + "/tareas/" + tarea.getId() + "/editar"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("formEditarTareaEquipo"))
+                .andExpect(content().string(containsString("Gestionar tarea")))
+                .andExpect(content().string(containsString("Estado")))
+                .andExpect(content().string(containsString("Prioridad")))
+                .andExpect(content().string(containsString("Fecha límite")));
+    }
+
+    @Test
+    public void editarTareaEquipoDesdeWeb() throws Exception {
+        Map<String, Long> ids = crearEquipoConMiembros();
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                ids.get("equipoId"), ids.get("adminId"), "Tarea gestionable");
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("miembroId"));
+
+        this.mockMvc.perform(post("/equipos/" + ids.get("equipoId")
+                        + "/tareas/" + tarea.getId() + "/editar")
+                        .param("estado", "DONE")
+                        .param("prioridad", "CRITICO")
+                        .param("fechaLimite", "2026-12-21T12:00"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + ids.get("equipoId")))
+                .andExpect(flash().attribute("mensaje", "Tarea del equipo actualizada correctamente"));
+
+        TareaData tareaBD = tareaService.findById(tarea.getId());
+        assertThat(tareaBD.getEstado().name()).isEqualTo("DONE");
+        assertThat(tareaBD.getPrioridad().name()).isEqualTo("CRITICO");
+        assertThat(tareaBD.getFechaLimite()).isNotNull();
+
+        this.mockMvc.perform(get("/equipos/" + ids.get("equipoId")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("21/12/2026")));
+    }
+
+    @Test
+    public void asumirTareaEquipoDesdeWeb() throws Exception {
+        Map<String, Long> ids = crearEquipoConMiembros();
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                ids.get("equipoId"), ids.get("adminId"), "Tarea libre");
+        tareaService.asignarTareaEquipo(
+                ids.get("equipoId"), tarea.getId(),
+                ids.get("adminId"), ids.get("miembroId"));
+        equipoService.eliminarUsuarioDeEquipo(ids.get("equipoId"), ids.get("miembroId"));
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("adminId"));
+
+        this.mockMvc.perform(post("/equipos/" + ids.get("equipoId")
+                        + "/tareas/" + tarea.getId() + "/asumir"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + ids.get("equipoId")))
+                .andExpect(flash().attribute("mensaje", "Tarea asumida correctamente"));
+
+        assertThat(tareaService.findById(tarea.getId()).getUsuarioId())
+                .isEqualTo(ids.get("adminId"));
+    }
+
+    @Test
+    public void adminPuedeEliminarTareaEquipoDesdeWeb() throws Exception {
+        Map<String, Long> ids = crearEquipoConMiembros();
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                ids.get("equipoId"), ids.get("adminId"), "Tarea eliminable");
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("adminId"));
+
+        this.mockMvc.perform(post("/equipos/" + ids.get("equipoId")
+                        + "/tareas/" + tarea.getId() + "/eliminar"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + ids.get("equipoId")))
+                .andExpect(flash().attribute("mensaje", "Tarea del equipo eliminada correctamente"));
+
+        assertThat(tareaService.findById(tarea.getId())).isNull();
+    }
+
+    @Test
+    public void miembroNoPuedeEliminarTareaEquipoDesdeWeb() throws Exception {
+        Map<String, Long> ids = crearEquipoConMiembros();
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                ids.get("equipoId"), ids.get("adminId"), "Tarea protegida");
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("miembroId"));
+
+        this.mockMvc.perform(post("/equipos/" + ids.get("equipoId")
+                        + "/tareas/" + tarea.getId() + "/eliminar"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + ids.get("equipoId")))
+                .andExpect(flash().attribute("error", containsString("administradores")));
+
+        assertThat(tareaService.findById(tarea.getId())).isNotNull();
+    }
+
+    @Test
+    public void tareaDeEquipoNoApareceEnListadoNiCalendarioPersonal() throws Exception {
+        Map<String, Long> ids = crearEquipoConMiembros();
+        tareaService.nuevaTareaEquipo(
+                ids.get("equipoId"), ids.get("adminId"), "Tarea de equipo fuera",
+                null, java.util.Date.from(java.time.LocalDate.now()
+                        .atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()));
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("adminId"));
+
+        this.mockMvc.perform(get("/usuarios/" + ids.get("adminId") + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("Tarea de equipo fuera"))));
+
+        this.mockMvc.perform(get("/usuarios/" + ids.get("adminId") + "/calendario"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("Tarea de equipo fuera"))));
     }
 }

@@ -4,12 +4,15 @@ import madstodolist.dto.EquipoData;
 import madstodolist.dto.HistorialData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.Estado;
+import madstodolist.model.Prioridad;
 import madstodolist.model.TipoHistorial;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -279,5 +282,83 @@ public class TareaEquipoServiceTest {
                 ids.get("equipoId"), ids.get("miembroId"), ids.get("adminId"));
 
         assertThat(tareaService.findById(tarea.getId()).getUsuarioId()).isNull();
+    }
+
+    @Test
+    public void crearTareaEquipoConPrioridadYFechaLimite() {
+        Map<String, Long> ids = equipoConMiembros();
+        Date fecha = new Date();
+
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                ids.get("equipoId"), ids.get("adminId"), "Tarea planificada",
+                Prioridad.ALTO, fecha);
+
+        assertThat(tarea.getPrioridad()).isEqualTo(Prioridad.ALTO);
+        assertThat(tarea.getFechaLimite()).isNotNull();
+        assertThat(tarea.getEstado()).isEqualTo(Estado.TODO);
+    }
+
+    @Test
+    public void actualizarTareaEquipoCambiaEstadoPrioridadYFecha() {
+        Map<String, Long> ids = equipoConMiembros();
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                ids.get("equipoId"), ids.get("adminId"), "Tarea gestionable");
+
+        TareaData actualizada = tareaService.actualizaTareaEquipo(
+                ids.get("equipoId"), tarea.getId(), ids.get("miembroId"),
+                Estado.IN_PROGRESS, Prioridad.CRITICO, new Date());
+
+        assertThat(actualizada.getEstado()).isEqualTo(Estado.IN_PROGRESS);
+        assertThat(actualizada.getPrioridad()).isEqualTo(Prioridad.CRITICO);
+        assertThat(actualizada.getFechaLimite()).isNotNull();
+        assertThat(historialService.historialTarea(tarea.getId()))
+                .extracting(HistorialData::getTipo)
+                .contains(TipoHistorial.ESTADO, TipoHistorial.PRIORIDAD,
+                        TipoHistorial.FECHA_LIMITE);
+    }
+
+    @Test
+    public void asumirTareaEquipoSinResponsable() {
+        Map<String, Long> ids = equipoConMiembros();
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                ids.get("equipoId"), ids.get("adminId"), "Tarea libre");
+        tareaService.asignarTareaEquipo(
+                ids.get("equipoId"), tarea.getId(),
+                ids.get("adminId"), ids.get("miembroId"));
+        equipoService.eliminarUsuarioDeEquipo(ids.get("equipoId"), ids.get("miembroId"));
+
+        TareaData asumida = tareaService.asumirTareaEquipo(
+                ids.get("equipoId"), tarea.getId(), ids.get("adminId"));
+
+        assertThat(asumida.getUsuarioId()).isEqualTo(ids.get("adminId"));
+    }
+
+    @Test
+    public void noAsumirTareaConResponsable() {
+        Map<String, Long> ids = equipoConMiembros();
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                ids.get("equipoId"), ids.get("adminId"), "Tarea con responsable");
+
+        assertThatThrownBy(() -> tareaService.asumirTareaEquipo(
+                ids.get("equipoId"), tarea.getId(), ids.get("miembroId")))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("ya tiene responsable");
+    }
+
+    @Test
+    public void soloAdminPuedeEliminarTareaEquipo() {
+        Map<String, Long> ids = equipoConMiembros();
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                ids.get("equipoId"), ids.get("adminId"), "Tarea eliminable");
+
+        assertThatThrownBy(() -> tareaService.eliminarTareaEquipo(
+                ids.get("equipoId"), tarea.getId(), ids.get("miembroId")))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("administradores");
+
+        tareaService.eliminarTareaEquipo(
+                ids.get("equipoId"), tarea.getId(), ids.get("adminId"));
+
+        assertThat(tareaService.findById(tarea.getId())).isNull();
     }
 }

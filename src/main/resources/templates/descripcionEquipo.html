@@ -71,7 +71,10 @@
                 </thead>
                 <tbody>
                 <tr th:each="tarea : ${tareasEquipo}">
-                    <td class="col-central" th:text="${tarea.titulo}"></td>
+                    <td class="col-central">
+                        <a th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id}, idTarea=${tarea.id})}"
+                           th:text="${tarea.titulo}">Título</a>
+                    </td>
                     <td class="col-central"
                         th:text="${tarea.responsableNombre != null ? tarea.responsableNombre : 'Sin asignar'}"></td>
                     <td class="col-central">
@@ -80,7 +83,7 @@
                     <td class="col-central"
                         th:text="${tarea.prioridad != null ? tarea.prioridad : 'Sin prioridad'}"></td>
                     <td class="col-central"
-                        th:text="${tarea.fechaCreacion != null ? #dates.format(tarea.fechaCreacion, 'dd/MM/yyyy') : '—'}"></td>
+                        th:text="${tarea.fechaLimite != null ? #dates.format(tarea.fechaLimite, 'dd/MM/yyyy HH:mm') : 'Sin fecha'}"></td>
                     <td class="col-central">
                         <form th:if="${#lists.size(usuarios) > 1}"
                               th:action="@{/equipos/{id}/tareas/{idTarea}/asignar(id=${equipo.id}, idTarea=${tarea.id})}"
