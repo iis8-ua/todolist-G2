@@ -2,6 +2,7 @@ package madstodolist.service;
 
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.HistorialData;
+import madstodolist.dto.SubtareaData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.Estado;
@@ -35,6 +36,9 @@ public class TareaEquipoServiceTest {
 
     @Autowired
     HistorialService historialService;
+
+    @Autowired
+    SubtareaService subtareaService;
 
     private UsuarioData usuario(String email, String nombre) {
         UsuarioData usuario = new UsuarioData();
@@ -360,5 +364,22 @@ public class TareaEquipoServiceTest {
                 ids.get("equipoId"), tarea.getId(), ids.get("adminId"));
 
         assertThat(tareaService.findById(tarea.getId())).isNull();
+    }
+
+    @Test
+    public void eliminarEquipoEliminaSusTareasYSubtareas() {
+        Map<String, Long> ids = equipoConMiembros();
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                ids.get("equipoId"), ids.get("adminId"), "Tarea del equipo");
+        SubtareaData subtarea = subtareaService.crear(
+                tarea.getId(), ids.get("adminId"), "Subtarea de equipo");
+        TareaData personal = tareaService.nuevaTareaUsuario(
+                ids.get("adminId"), "Tarea personal");
+
+        equipoService.eliminarEquipo(ids.get("equipoId"));
+
+        assertThat(tareaService.findById(tarea.getId())).isNull();
+        assertThat(subtareaService.findById(subtarea.getId())).isNull();
+        assertThat(tareaService.findById(personal.getId())).isNotNull();
     }
 }

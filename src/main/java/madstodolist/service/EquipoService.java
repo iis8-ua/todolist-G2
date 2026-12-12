@@ -5,9 +5,11 @@ import madstodolist.dto.UsuarioData;
 import madstodolist.model.Equipo;
 import madstodolist.model.EquipoUsuario;
 import madstodolist.model.RolEquipo;
+import madstodolist.model.Subtarea;
 import madstodolist.model.Tarea;
 import madstodolist.model.Usuario;
 import madstodolist.repository.EquipoRepository;
+import madstodolist.repository.SubtareaRepository;
 import madstodolist.repository.TareaRepository;
 import madstodolist.repository.UsuarioRepository;
 import org.modelmapper.ModelMapper;
@@ -30,6 +32,9 @@ public class EquipoService {
 
     @Autowired
     TareaRepository tareaRepository;
+
+    @Autowired
+    SubtareaRepository subtareaRepository;
 
     @Autowired
     private ModelMapper modelMapper;
@@ -377,6 +382,13 @@ public class EquipoService {
 
         for (Usuario usuario : new HashSet<>(equipo.getUsuarios())) {
             equipo.removeUsuario(usuario);
+        }
+
+        for (Tarea tarea : tareaRepository.findByEquipoIdOrderByFechaCreacionDesc(id)) {
+            for (Subtarea subtarea : subtareaRepository.findByTareaOrderByIdAsc(tarea)) {
+                subtareaRepository.delete(subtarea);
+            }
+            tareaRepository.delete(tarea);
         }
 
         equipoRepository.delete(equipo);
