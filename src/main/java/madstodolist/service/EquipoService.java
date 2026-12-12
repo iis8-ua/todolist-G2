@@ -5,8 +5,10 @@ import madstodolist.dto.UsuarioData;
 import madstodolist.model.Equipo;
 import madstodolist.model.EquipoUsuario;
 import madstodolist.model.RolEquipo;
+import madstodolist.model.Tarea;
 import madstodolist.model.Usuario;
 import madstodolist.repository.EquipoRepository;
+import madstodolist.repository.TareaRepository;
 import madstodolist.repository.UsuarioRepository;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +27,9 @@ public class EquipoService {
 
     @Autowired
     UsuarioRepository usuarioRepository;
+
+    @Autowired
+    TareaRepository tareaRepository;
 
     @Autowired
     private ModelMapper modelMapper;
@@ -289,6 +294,7 @@ public class EquipoService {
             equipo.setCreador(null);
         }
 
+        liberarTareasDeMiembro(id, id1);
         equipo.removeUsuario(usuario);
         equipoRepository.save(equipo);
     }
@@ -392,7 +398,16 @@ public class EquipoService {
             throw new EquipoServiceException("El usuario no pertenece al equipo");
         }
 
+        liberarTareasDeMiembro(idEquipo, idUsuarioExpulsado);
         equipo.removeUsuario(expulsado);
         equipoRepository.save(equipo);
+    }
+
+    private void liberarTareasDeMiembro(Long idEquipo, Long idUsuario) {
+        for (Tarea tarea : tareaRepository.findByEquipoIdAndUsuarioId(idEquipo, idUsuario)) {
+            tarea.reasignarA(null);
+            tarea.setFechaUltimaModificacion(new Date());
+            tareaRepository.save(tarea);
+        }
     }
 }

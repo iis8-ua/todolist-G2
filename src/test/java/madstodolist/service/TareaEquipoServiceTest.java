@@ -212,4 +212,57 @@ public class TareaEquipoServiceTest {
                 .isInstanceOf(TareaServiceException.class)
                 .hasMessageContaining("miembros");
     }
+
+    @Test
+    public void alSalirMiembroTareasQuedanSinResponsable() {
+        Map<String, Long> ids = equipoConMiembros();
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                ids.get("equipoId"), ids.get("adminId"), "Tarea del equipo");
+        tareaService.asignarTareaEquipo(
+                ids.get("equipoId"), tarea.getId(),
+                ids.get("adminId"), ids.get("miembroId"));
+
+        equipoService.eliminarUsuarioDeEquipo(
+                ids.get("equipoId"), ids.get("miembroId"));
+
+        TareaData tareaBD = tareaService.findById(tarea.getId());
+        assertThat(tareaBD.getUsuarioId()).isNull();
+        assertThat(tareaBD.getEquipoId()).isEqualTo(ids.get("equipoId"));
+    }
+
+    @Test
+    public void otroMiembroPuedeAsignarTareaLiberada() {
+        Map<String, Long> ids = equipoConMiembros();
+        UsuarioData otroMiembro = usuario("miembro2@ua", "Miembro Dos");
+        equipoService.añadirUsuarioAEquipo(ids.get("equipoId"), otroMiembro.getId());
+
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                ids.get("equipoId"), ids.get("adminId"), "Tarea del equipo");
+        tareaService.asignarTareaEquipo(
+                ids.get("equipoId"), tarea.getId(),
+                ids.get("adminId"), ids.get("miembroId"));
+
+        equipoService.eliminarUsuarioDeEquipo(ids.get("equipoId"), ids.get("miembroId"));
+
+        TareaData reasignada = tareaService.asignarTareaEquipo(
+                ids.get("equipoId"), tarea.getId(),
+                ids.get("adminId"), otroMiembro.getId());
+
+        assertThat(reasignada.getUsuarioId()).isEqualTo(otroMiembro.getId());
+    }
+
+    @Test
+    public void expulsarMiembroLiberaSusTareasDeEquipo() {
+        Map<String, Long> ids = equipoConMiembros();
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                ids.get("equipoId"), ids.get("adminId"), "Tarea del equipo");
+        tareaService.asignarTareaEquipo(
+                ids.get("equipoId"), tarea.getId(),
+                ids.get("adminId"), ids.get("miembroId"));
+
+        equipoService.expulsarUsuarioDeEquipo(
+                ids.get("equipoId"), ids.get("miembroId"), ids.get("adminId"));
+
+        assertThat(tareaService.findById(tarea.getId()).getUsuarioId()).isNull();
+    }
 }
