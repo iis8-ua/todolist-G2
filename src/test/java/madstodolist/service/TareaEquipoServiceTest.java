@@ -11,6 +11,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -86,6 +87,33 @@ public class TareaEquipoServiceTest {
 
         assertThatThrownBy(() -> tareaService.nuevaTareaEquipo(
                 ids.get("equipoId"), ids.get("otroId"), "Tarea no permitida"))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("miembros");
+    }
+
+    @Test
+    public void tareaPersonalNoApareceEnTareasDelEquipo() {
+        Map<String, Long> ids = equipoConMiembros();
+
+        tareaService.nuevaTareaUsuario(ids.get("miembroId"), "Tarea personal");
+        tareaService.nuevaTareaEquipo(
+                ids.get("equipoId"), ids.get("adminId"), "Tarea del equipo");
+
+        List<TareaData> tareas = tareaService.tareasEquipo(
+                ids.get("equipoId"), ids.get("miembroId"));
+
+        assertThat(tareas).extracting(TareaData::getTitulo)
+                .containsExactly("Tarea del equipo");
+    }
+
+    @Test
+    public void soloMiembrosVenTareasDelEquipo() {
+        Map<String, Long> ids = equipoConMiembros();
+        tareaService.nuevaTareaEquipo(
+                ids.get("equipoId"), ids.get("adminId"), "Tarea del equipo");
+
+        assertThatThrownBy(() -> tareaService.tareasEquipo(
+                ids.get("equipoId"), ids.get("otroId")))
                 .isInstanceOf(TareaServiceException.class)
                 .hasMessageContaining("miembros");
     }

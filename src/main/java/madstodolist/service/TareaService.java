@@ -122,6 +122,22 @@ public class TareaService {
     }
 
     @Transactional(readOnly = true)
+    public List<TareaData> tareasEquipo(Long idEquipo, Long idUsuarioSolicitante) {
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new TareaServiceException("No existe el equipo con id " + idEquipo));
+        Usuario solicitante = usuarioRepository.findById(idUsuarioSolicitante)
+                .orElseThrow(() -> new TareaServiceException("No existe el usuario con id " + idUsuarioSolicitante));
+
+        if (!equipo.getUsuarios().contains(solicitante)) {
+            throw new TareaServiceException("Solo los miembros del equipo pueden ver sus tareas");
+        }
+
+        return tareaRepository.findByEquipoIdOrderByFechaCreacionDesc(idEquipo).stream()
+                .map(this::toData)
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
     public List<TareaData> allTareasUsuario(Long idUsuario) {
         logger.debug("Devolviendo todas las tareas del usuario " + idUsuario);
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
