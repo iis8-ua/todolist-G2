@@ -137,6 +137,49 @@ public class TareaService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional
+    public TareaData asignarTareaEquipo(Long idEquipo, Long idTarea,
+                                        Long idUsuarioAccion, Long idUsuarioDestino) {
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new TareaServiceException("No existe el equipo con id " + idEquipo));
+        Usuario accion = usuarioRepository.findById(idUsuarioAccion)
+                .orElseThrow(() -> new TareaServiceException("No existe el usuario con id " + idUsuarioAccion));
+
+        if (!equipo.getUsuarios().contains(accion)) {
+            throw new TareaServiceException("Solo los miembros del equipo pueden asignar tareas");
+        }
+
+        Tarea tarea = findTareaOrThrow(idTarea);
+
+        if (tarea.getEquipo() == null) {
+            throw new TareaServiceException("Solo se pueden asignar tareas de equipo");
+        }
+        if (!Objects.equals(tarea.getEquipo().getId(), idEquipo)) {
+            throw new TareaServiceException("La tarea no pertenece a este equipo");
+        }
+        if (idUsuarioDestino == null) {
+            throw new TareaServiceException("Debes seleccionar un miembro del equipo");
+        }
+        if (Objects.equals(idUsuarioAccion, idUsuarioDestino)) {
+            throw new TareaServiceException("No puedes asignarte una tarea a ti mismo");
+        }
+
+        Usuario destino = usuarioRepository.findById(idUsuarioDestino)
+                .orElseThrow(() -> new TareaServiceException("No existe el usuario destino con id " + idUsuarioDestino));
+
+        if (!equipo.getUsuarios().contains(destino)) {
+            throw new TareaServiceException("Solo puedes asignar tareas a miembros del mismo equipo");
+        }
+
+        tarea.reasignarA(destino);
+        tarea.setAsignadaPor(accion);
+        tarea.setFechaUltimaModificacion(new Date());
+        historialService.registrar(tarea, TipoHistorial.ASIGNACION,
+                "Tarea asignada por " + nombreVisible(accion) + " a " + nombreVisible(destino));
+        tarea = tareaRepository.save(tarea);
+        return toData(tarea);
+    }
+
     @Transactional(readOnly = true)
     public List<TareaData> allTareasUsuario(Long idUsuario) {
         logger.debug("Devolviendo todas las tareas del usuario " + idUsuario);

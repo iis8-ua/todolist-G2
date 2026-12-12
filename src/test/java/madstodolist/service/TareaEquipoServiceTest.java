@@ -117,4 +117,99 @@ public class TareaEquipoServiceTest {
                 .isInstanceOf(TareaServiceException.class)
                 .hasMessageContaining("miembros");
     }
+
+    @Test
+    public void asignarTareaEquipoCambiaResponsableYConservaEquipo() {
+        Map<String, Long> ids = equipoConMiembros();
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                ids.get("equipoId"), ids.get("adminId"), "Tarea del equipo");
+
+        TareaData asignada = tareaService.asignarTareaEquipo(
+                ids.get("equipoId"), tarea.getId(),
+                ids.get("adminId"), ids.get("miembroId"));
+
+        assertThat(asignada.getUsuarioId()).isEqualTo(ids.get("miembroId"));
+        assertThat(asignada.getEquipoId()).isEqualTo(ids.get("equipoId"));
+    }
+
+    @Test
+    public void miembroPuedeAsignarTareaEquipo() {
+        Map<String, Long> ids = equipoConMiembros();
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                ids.get("equipoId"), ids.get("adminId"), "Tarea del equipo");
+
+        TareaData asignada = tareaService.asignarTareaEquipo(
+                ids.get("equipoId"), tarea.getId(),
+                ids.get("miembroId"), ids.get("adminId"));
+
+        assertThat(asignada.getUsuarioId()).isEqualTo(ids.get("adminId"));
+        assertThat(asignada.getEquipoId()).isEqualTo(ids.get("equipoId"));
+    }
+
+    @Test
+    public void asignarTareaEquipoRegistraHistorialAsignacion() {
+        Map<String, Long> ids = equipoConMiembros();
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                ids.get("equipoId"), ids.get("adminId"), "Tarea del equipo");
+
+        tareaService.asignarTareaEquipo(
+                ids.get("equipoId"), tarea.getId(),
+                ids.get("adminId"), ids.get("miembroId"));
+
+        assertThat(historialService.historialTarea(tarea.getId()))
+                .extracting(HistorialData::getTipo)
+                .contains(TipoHistorial.ASIGNACION);
+    }
+
+    @Test
+    public void noAsignarAUsuarioDeOtroEquipo() {
+        Map<String, Long> ids = equipoConMiembros();
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                ids.get("equipoId"), ids.get("adminId"), "Tarea del equipo");
+
+        assertThatThrownBy(() -> tareaService.asignarTareaEquipo(
+                ids.get("equipoId"), tarea.getId(),
+                ids.get("adminId"), ids.get("otroId")))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("mismo equipo");
+    }
+
+    @Test
+    public void noAsignarASiMismo() {
+        Map<String, Long> ids = equipoConMiembros();
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                ids.get("equipoId"), ids.get("adminId"), "Tarea del equipo");
+
+        assertThatThrownBy(() -> tareaService.asignarTareaEquipo(
+                ids.get("equipoId"), tarea.getId(),
+                ids.get("adminId"), ids.get("adminId")))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("a ti mismo");
+    }
+
+    @Test
+    public void noAsignarTareaPersonal() {
+        Map<String, Long> ids = equipoConMiembros();
+        TareaData personal = tareaService.nuevaTareaUsuario(
+                ids.get("adminId"), "Tarea personal");
+
+        assertThatThrownBy(() -> tareaService.asignarTareaEquipo(
+                ids.get("equipoId"), personal.getId(),
+                ids.get("adminId"), ids.get("miembroId")))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("tareas de equipo");
+    }
+
+    @Test
+    public void noMiembroNoPuedeAsignarTareaEquipo() {
+        Map<String, Long> ids = equipoConMiembros();
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                ids.get("equipoId"), ids.get("adminId"), "Tarea del equipo");
+
+        assertThatThrownBy(() -> tareaService.asignarTareaEquipo(
+                ids.get("equipoId"), tarea.getId(),
+                ids.get("otroId"), ids.get("miembroId")))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("miembros");
+    }
 }
