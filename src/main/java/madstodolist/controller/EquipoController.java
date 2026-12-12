@@ -3,10 +3,13 @@ package madstodolist.controller;
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.dto.EquipoData;
+import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.RolEquipo;
 import madstodolist.service.EquipoService;
 import madstodolist.service.EquipoServiceException;
+import madstodolist.service.TareaService;
+import madstodolist.service.TareaServiceException;
 import madstodolist.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -28,6 +31,9 @@ public class EquipoController {
 
     @Autowired
     UsuarioService usuarioService;
+
+    @Autowired
+    TareaService tareaService;
 
     @Autowired
     ManagerUserSession managerUserSession;
@@ -125,14 +131,53 @@ public class EquipoController {
         boolean esCreador = equipo.getCreadorId() != null && equipo.getCreadorId().equals(usuarioLogueado.getId());
         boolean puedeGestionar = equipoService.puedeGestionarEquipo(idEquipo, usuarioLogueado.getId());
 
+        List<TareaData> tareasEquipo = pertenece
+                ? tareaService.tareasEquipo(idEquipo, usuarioLogueado.getId())
+                : java.util.Collections.emptyList();
+
         model.addAttribute("esCreador", esCreador);
         model.addAttribute("puedeGestionar", puedeGestionar);
         model.addAttribute("usuarioLogueado", usuarioLogueado);
         model.addAttribute("equipo", equipo);
         model.addAttribute("usuarios", usuarios);
         model.addAttribute("pertenece", pertenece);
+        model.addAttribute("tareasEquipo", tareasEquipo);
         model.addAttribute("rolesEquipo", equipoService.rolesEquipo(idEquipo));
         return "descripcionEquipo";
+    }
+
+    @GetMapping("/equipos/{id}/tareas/nueva")
+    public String formNuevaTareaEquipo(@PathVariable(value = "id") Long idEquipo, Model model) {
+        UsuarioData usuarioLogueado = comprobarUsuarioLogeado();
+
+        if (!equipoService.perteneceAlEquipo(idEquipo, usuarioLogueado.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No perteneces al equipo");
+        }
+
+        model.addAttribute("usuarioLogueado", usuarioLogueado);
+        model.addAttribute("equipo", equipoService.recuperarEquipo(idEquipo));
+        model.addAttribute("tareaData", new TareaData());
+        return "formNuevaTareaEquipo";
+    }
+
+    @PostMapping("/equipos/{id}/tareas")
+    public String nuevaTareaEquipo(@PathVariable(value = "id") Long idEquipo,
+                                   @RequestParam("titulo") String titulo,
+                                   Model model,
+                                   RedirectAttributes flash) {
+        UsuarioData usuarioLogueado = comprobarUsuarioLogeado();
+
+        try {
+            tareaService.nuevaTareaEquipo(idEquipo, usuarioLogueado.getId(), titulo);
+            flash.addFlashAttribute("mensaje", "Tarea del equipo creada correctamente");
+            return "redirect:/equipos/" + idEquipo;
+        } catch (TareaServiceException e) {
+            model.addAttribute("usuarioLogueado", usuarioLogueado);
+            model.addAttribute("equipo", equipoService.recuperarEquipo(idEquipo));
+            model.addAttribute("tareaData", new TareaData());
+            model.addAttribute("error", e.getMessage());
+            return "formNuevaTareaEquipo";
+        }
     }
 
     @PostMapping("/equipos/{id}/unirse")
