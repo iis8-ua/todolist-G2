@@ -113,6 +113,15 @@ public class EquipoService {
     }
 
     @Transactional(readOnly = true)
+    public boolean perteneceAlEquipo(Long idEquipo, Long idUsuario) {
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new EquipoServiceException("No existe el equipo con id " + idEquipo));
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new EquipoServiceException("No existe el usuario con id " + idUsuario));
+        return equipo.getUsuarios().contains(usuario);
+    }
+
+    @Transactional(readOnly = true)
     public RolEquipo rolEnEquipo(Long idEquipo, Long idUsuario) {
         Equipo equipo = equipoRepository.findById(idEquipo)
                 .orElseThrow(() -> new EquipoServiceException("No existe el equipo con id " + idEquipo));
@@ -174,6 +183,8 @@ public class EquipoService {
                     ? equipo.getCreador().getNombre()
                     : equipo.getCreador().getEmail());
         }
+
+        data.setNumeroMiembros(equipo.getUsuarios().size());
 
         data.setAdministradorIds(equipo.getAdministradores().stream()
                 .map(Usuario::getId)

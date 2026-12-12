@@ -10,6 +10,7 @@ public class EquipoData {
     private String imagen;
     private Long creadorId;
     private String creadorNombre;
+    private int numeroMiembros;
     private List<Long> administradorIds = new ArrayList<>();
 
     public void setId(Long id) {
@@ -35,6 +36,14 @@ public class EquipoData {
     public void setCreadorNombre(String creadorNombre){this.creadorNombre = creadorNombre; }
 
     public String getCreadorNombre(){return creadorNombre; }
+
+    public int getNumeroMiembros() {
+        return numeroMiembros;
+    }
+
+    public void setNumeroMiembros(int numeroMiembros) {
+        this.numeroMiembros = numeroMiembros;
+    }
 
     public void setAdministradorIds(List<Long> administradorIds) {
         this.administradorIds = administradorIds;

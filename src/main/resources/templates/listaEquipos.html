@@ -45,16 +45,12 @@
                 <table class="table table-striped table-hover mb-0">
                     <thead>
                     <tr>
-                        <th class="col-id">Identificador</th>
                         <th class="col-central">Nombre</th>
-                        <th class="col-central">Miembros</th>
                         <th class="col-central">Acciones</th>
                     </tr>
                     </thead>
                     <tbody>
                     <tr th:each="equipo : ${misEquipos}">
-                        <td class="col-id" th:text="${equipo.id}"></td>
-
                         <td class="col-central">
                             <div class="d-flex align-items-center justify-content-center">
                                 <img class="team-logo team-logo-sm mr-2"
@@ -66,16 +62,8 @@
                             <small th:if="${equipo.creadorNombre != null}"
                                    th:text="'Creador: ' + ${equipo.creadorNombre}"></small>
                             <small th:if="${equipo.creadorNombre == null}">Sin creador</small>
-                        </td>
-
-                        <td class="col-central">
-                            <a class="btn btn-primary btn-xs"
-                               th:href="@{/equipos/{id}(id=${equipo.id})}">
-                                <svg class="icono" aria-hidden="true" focusable="false">
-                                    <use href="#icono-ver"></use>
-                                </svg>
-                                Ver miembros
-                            </a>
+                            <small class="d-block"
+                                   th:text="${equipo.numeroMiembros == 1 ? '1 miembro' : equipo.numeroMiembros + ' miembros'}"></small>
                         </td>
 
                         <td class="col-central">
@@ -127,16 +115,12 @@
                 <table class="table table-striped table-hover mb-0">
                     <thead>
                     <tr>
-                        <th class="col-id">Identificador</th>
                         <th class="col-central">Nombre</th>
-                        <th class="col-central">Miembros</th>
                         <th class="col-central">Acciones</th>
                     </tr>
                     </thead>
                     <tbody>
                     <tr th:each="equipo : ${equiposDisponibles}">
-                        <td class="col-id" th:text="${equipo.id}"></td>
-
                         <td class="col-central">
                             <div class="d-flex align-items-center justify-content-center">
                                 <img class="team-logo team-logo-sm mr-2"
@@ -148,16 +132,8 @@
                             <small th:if="${equipo.creadorNombre != null}"
                                    th:text="'Creador: ' + ${equipo.creadorNombre}"></small>
                             <small th:if="${equipo.creadorNombre == null}">Sin creador</small>
-                        </td>
-
-                        <td class="col-central">
-                            <a class="btn btn-primary btn-xs"
-                               th:href="@{/equipos/{id}(id=${equipo.id})}">
-                                <svg class="icono" aria-hidden="true" focusable="false">
-                                    <use href="#icono-ver"></use>
-                                </svg>
-                                Ver miembros
-                            </a>
+                            <small class="d-block"
+                                   th:text="${equipo.numeroMiembros == 1 ? '1 miembro' : equipo.numeroMiembros + ' miembros'}"></small>
                         </td>
 
                         <td class="col-central">

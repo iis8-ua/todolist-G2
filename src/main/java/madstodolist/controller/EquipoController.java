@@ -157,7 +157,7 @@ public class EquipoController {
         } catch (EquipoServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
-        return "redirect:/equipos/" + idEquipo;
+        return "redirect:/equipos";
     }
 
     @GetMapping("/equipos/{id}/editar")
