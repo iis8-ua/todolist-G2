@@ -101,6 +101,12 @@ public class TareaService {
 
     @Transactional
     public TareaData nuevaTareaEquipo(Long idEquipo, Long idUsuarioCreador, String tituloTarea) {
+        return nuevaTareaEquipo(idEquipo, idUsuarioCreador, tituloTarea, null, null);
+    }
+
+    @Transactional
+    public TareaData nuevaTareaEquipo(Long idEquipo, Long idUsuarioCreador, String tituloTarea,
+                                      Prioridad prioridad, Date fechaLimite) {
         if (tituloTarea == null || tituloTarea.trim().isEmpty()) {
             throw new TareaServiceException("La tarea no tiene título");
         }
@@ -115,6 +121,8 @@ public class TareaService {
         }
 
         Tarea tarea = new Tarea(equipo, creador, tituloTarea.trim());
+        tarea.setPrioridad(prioridad);
+        tarea.setFechaLimite(fechaLimite);
         tareaRepository.save(tarea);
         historialService.registrar(tarea, TipoHistorial.CREACION,
                 "Tarea creada en el equipo " + equipo.getNombre());
@@ -140,23 +148,10 @@ public class TareaService {
     @Transactional
     public TareaData asignarTareaEquipo(Long idEquipo, Long idTarea,
                                         Long idUsuarioAccion, Long idUsuarioDestino) {
-        Equipo equipo = equipoRepository.findById(idEquipo)
-                .orElseThrow(() -> new TareaServiceException("No existe el equipo con id " + idEquipo));
-        Usuario accion = usuarioRepository.findById(idUsuarioAccion)
-                .orElseThrow(() -> new TareaServiceException("No existe el usuario con id " + idUsuarioAccion));
+        Tarea tarea = obtenerTareaEquipoValidada(idEquipo, idTarea, idUsuarioAccion);
+        Equipo equipo = tarea.getEquipo();
+        Usuario accion = usuarioRepository.findById(idUsuarioAccion).orElse(null);
 
-        if (!equipo.getUsuarios().contains(accion)) {
-            throw new TareaServiceException("Solo los miembros del equipo pueden asignar tareas");
-        }
-
-        Tarea tarea = findTareaOrThrow(idTarea);
-
-        if (tarea.getEquipo() == null) {
-            throw new TareaServiceException("Solo se pueden asignar tareas de equipo");
-        }
-        if (!Objects.equals(tarea.getEquipo().getId(), idEquipo)) {
-            throw new TareaServiceException("La tarea no pertenece a este equipo");
-        }
         if (idUsuarioDestino == null) {
             throw new TareaServiceException("Debes seleccionar un miembro del equipo");
         }
@@ -178,6 +173,96 @@ public class TareaService {
                 "Tarea asignada por " + nombreVisible(accion) + " a " + nombreVisible(destino));
         tarea = tareaRepository.save(tarea);
         return toData(tarea);
+    }
+
+    @Transactional
+    public TareaData actualizaTareaEquipo(Long idEquipo, Long idTarea, Long idUsuarioAccion,
+                                          Estado nuevoEstado, Prioridad nuevaPrioridad,
+                                          Date nuevaFechaLimite) {
+        Tarea tarea = obtenerTareaEquipoValidada(idEquipo, idTarea, idUsuarioAccion);
+        boolean cambio = false;
+
+        if (nuevoEstado != null && nuevoEstado != tarea.getEstado()) {
+            historialService.registrar(tarea, TipoHistorial.ESTADO,
+                    "Estado: " + tarea.getEstado() + " → " + nuevoEstado);
+            tarea.setEstado(nuevoEstado);
+            cambio = true;
+        }
+
+        if (!Objects.equals(tarea.getPrioridad(), nuevaPrioridad)) {
+            historialService.registrar(tarea, TipoHistorial.PRIORIDAD,
+                    "Prioridad: " + valorPrioridad(tarea.getPrioridad())
+                            + " → " + valorPrioridad(nuevaPrioridad));
+            tarea.setPrioridad(nuevaPrioridad);
+            cambio = true;
+        }
+
+        if (!Objects.equals(tarea.getFechaLimite(), nuevaFechaLimite)) {
+            historialService.registrar(tarea, TipoHistorial.FECHA_LIMITE,
+                    "Fecha límite: " + valorFecha(tarea.getFechaLimite())
+                            + " → " + valorFecha(nuevaFechaLimite));
+            tarea.setFechaLimite(nuevaFechaLimite);
+            cambio = true;
+        }
+
+        if (cambio) {
+            tarea.setFechaUltimaModificacion(new Date());
+            tarea = tareaRepository.save(tarea);
+        }
+        return toData(tarea);
+    }
+
+    @Transactional
+    public TareaData asumirTareaEquipo(Long idEquipo, Long idTarea, Long idUsuario) {
+        Tarea tarea = obtenerTareaEquipoValidada(idEquipo, idTarea, idUsuario);
+
+        if (tarea.getUsuario() != null) {
+            throw new TareaServiceException("La tarea ya tiene responsable");
+        }
+
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new TareaServiceException("No existe el usuario con id " + idUsuario));
+
+        tarea.reasignarA(usuario);
+        tarea.setAsignadaPor(usuario);
+        tarea.setFechaUltimaModificacion(new Date());
+        historialService.registrar(tarea, TipoHistorial.ASIGNACION,
+                "Tarea asumida por " + nombreVisible(usuario));
+        tarea = tareaRepository.save(tarea);
+        return toData(tarea);
+    }
+
+    @Transactional
+    public void eliminarTareaEquipo(Long idEquipo, Long idTarea, Long idUsuarioAccion) {
+        Tarea tarea = obtenerTareaEquipoValidada(idEquipo, idTarea, idUsuarioAccion);
+
+        if (!equipoService.puedeGestionarEquipo(idEquipo, idUsuarioAccion)) {
+            throw new TareaServiceException("Solo los administradores pueden eliminar tareas del equipo");
+        }
+
+        subtareaService.listarSubtareasTarea(idTarea)
+                .forEach(subtarea -> subtareaRepository.deleteById(subtarea.getId()));
+        tareaRepository.delete(tarea);
+    }
+
+    private Tarea obtenerTareaEquipoValidada(Long idEquipo, Long idTarea, Long idUsuarioAccion) {
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new TareaServiceException("No existe el equipo con id " + idEquipo));
+        Usuario accion = usuarioRepository.findById(idUsuarioAccion)
+                .orElseThrow(() -> new TareaServiceException("No existe el usuario con id " + idUsuarioAccion));
+
+        if (!equipo.getUsuarios().contains(accion)) {
+            throw new TareaServiceException("Solo los miembros del equipo pueden gestionar sus tareas");
+        }
+
+        Tarea tarea = findTareaOrThrow(idTarea);
+        if (tarea.getEquipo() == null) {
+            throw new TareaServiceException("Solo se pueden gestionar tareas de equipo");
+        }
+        if (!Objects.equals(tarea.getEquipo().getId(), idEquipo)) {
+            throw new TareaServiceException("La tarea no pertenece a este equipo");
+        }
+        return tarea;
     }
 
     @Transactional(readOnly = true)
