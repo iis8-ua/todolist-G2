@@ -79,7 +79,7 @@ public class EquipoTareasWebTest {
     @Test
     public void detalleEquipoMuestraTareasDelEquipo() throws Exception {
         Map<String, Long> ids = crearEquipoConMiembros();
-        tareaService.nuevaTareaEquipo(
+        TareaData tarea = tareaService.nuevaTareaEquipo(
                 ids.get("equipoId"), ids.get("adminId"), "Tarea visible");
 
         when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("miembroId"));
@@ -91,7 +91,9 @@ public class EquipoTareasWebTest {
                 .andExpect(content().string(containsString("Tarea visible")))
                 .andExpect(content().string(containsString("Admin")))
                 .andExpect(content().string(containsString("Por hacer")))
-                .andExpect(content().string(containsString("Sin prioridad")));
+                .andExpect(content().string(containsString("Sin prioridad")))
+                .andExpect(content().string(containsString(
+                        "/tareas/" + tarea.getId() + "/asignar")));
     }
 
     @Test
@@ -150,5 +152,44 @@ public class EquipoTareasWebTest {
         TareaData tarea = tareaService.tareasEquipo(
                 ids.get("equipoId"), ids.get("adminId")).get(0);
         assertThat(tarea.getUsuarioId()).isEqualTo(ids.get("miembroId"));
+    }
+
+    @Test
+    public void asignarTareaDeEquipoDesdeElDetalle() throws Exception {
+        Map<String, Long> ids = crearEquipoConMiembros();
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                ids.get("equipoId"), ids.get("adminId"), "Tarea asignable");
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("adminId"));
+
+        this.mockMvc.perform(post("/equipos/" + ids.get("equipoId")
+                        + "/tareas/" + tarea.getId() + "/asignar")
+                        .param("destinoId", String.valueOf(ids.get("miembroId"))))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + ids.get("equipoId")))
+                .andExpect(flash().attribute("mensaje", "Tarea asignada correctamente"));
+
+        TareaData tareaBD = tareaService.findById(tarea.getId());
+        assertThat(tareaBD.getUsuarioId()).isEqualTo(ids.get("miembroId"));
+        assertThat(tareaBD.getEquipoId()).isEqualTo(ids.get("equipoId"));
+    }
+
+    @Test
+    public void noMiembroNoPuedeAsignarTareaDeEquipo() throws Exception {
+        Map<String, Long> ids = crearEquipoConMiembros();
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                ids.get("equipoId"), ids.get("adminId"), "Tarea asignable");
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("otroId"));
+
+        this.mockMvc.perform(post("/equipos/" + ids.get("equipoId")
+                        + "/tareas/" + tarea.getId() + "/asignar")
+                        .param("destinoId", String.valueOf(ids.get("miembroId"))))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + ids.get("equipoId")))
+                .andExpect(flash().attribute("error", containsString("miembros")));
+
+        assertThat(tareaService.findById(tarea.getId()).getUsuarioId())
+                .isEqualTo(ids.get("adminId"));
     }
 }

@@ -180,6 +180,24 @@ public class EquipoController {
         }
     }
 
+    @PostMapping("/equipos/{id}/tareas/{idTarea}/asignar")
+    public String asignarTareaEquipo(@PathVariable(value = "id") Long idEquipo,
+                                     @PathVariable(value = "idTarea") Long idTarea,
+                                     @RequestParam(value = "destinoId", required = false) Long destinoId,
+                                     RedirectAttributes flash) {
+        UsuarioData usuarioLogueado = comprobarUsuarioLogeado();
+
+        try {
+            tareaService.asignarTareaEquipo(
+                    idEquipo, idTarea, usuarioLogueado.getId(), destinoId);
+            flash.addFlashAttribute("mensaje", "Tarea asignada correctamente");
+        } catch (TareaServiceException | EquipoServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+
+        return "redirect:/equipos/" + idEquipo;
+    }
+
     @PostMapping("/equipos/{id}/unirse")
     public String unirseEquipo(@PathVariable(value = "id") Long idEquipo, RedirectAttributes flash) {
         UsuarioData usuarioLogueado = comprobarUsuarioLogeado();

@@ -46,8 +46,14 @@
         </dl>
     </div>
 
-    <div class="page-header mt-5" th:if="${pertenece}">
-        <h3>Tareas del equipo</h3>
+    <div class="d-flex justify-content-between align-items-center mt-5 mb-3" th:if="${pertenece}">
+        <h3 class="mb-0">Tareas del equipo</h3>
+        <a class="btn btn-primary btn-xs" th:href="@{/equipos/{id}/tareas/nueva(id=${equipo.id})}">
+            <svg class="icono" aria-hidden="true" focusable="false">
+                <use href="#icono-nuevo"></use>
+            </svg>
+            Nueva tarea del equipo
+        </a>
     </div>
 
     <div class="panel table-panel" th:if="${pertenece}">
@@ -60,6 +66,7 @@
                     <th class="col-central">Estado</th>
                     <th class="col-central">Prioridad</th>
                     <th class="col-central">Fecha</th>
+                    <th class="col-central">Asignar a</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -74,6 +81,24 @@
                         th:text="${tarea.prioridad != null ? tarea.prioridad : 'Sin prioridad'}"></td>
                     <td class="col-central"
                         th:text="${tarea.fechaCreacion != null ? #dates.format(tarea.fechaCreacion, 'dd/MM/yyyy') : '—'}"></td>
+                    <td class="col-central">
+                        <form th:if="${#lists.size(usuarios) > 1}"
+                              th:action="@{/equipos/{id}/tareas/{idTarea}/asignar(id=${equipo.id}, idTarea=${tarea.id})}"
+                              method="post" class="form-inline justify-content-center">
+                            <select name="destinoId" class="form-control form-control-sm mr-2" required>
+                                <option value="">Selecciona miembro</option>
+                                <option th:each="miembro : ${usuarios}"
+                                        th:if="${miembro.id != usuarioLogueado.id}"
+                                        th:value="${miembro.id}"
+                                        th:text="${miembro.nombre != null and !#strings.isEmpty(miembro.nombre) ? miembro.nombre + ' (' + miembro.email + ')' : miembro.email}">
+                                </option>
+                            </select>
+                            <button type="submit" class="btn btn-primary btn-xs">Asignar</button>
+                        </form>
+                        <span th:if="${#lists.size(usuarios) <= 1}" class="text-muted">
+                            No hay otros miembros
+                        </span>
+                    </td>
                 </tr>
                 </tbody>
             </table>
@@ -82,15 +107,6 @@
         <p th:if="${#lists.isEmpty(tareasEquipo)}" class="empty-state mb-0">
             Este equipo todavía no tiene tareas.
         </p>
-
-        <div class="page-actions mt-3">
-            <a class="btn btn-primary" th:href="@{/equipos/{id}/tareas/nueva(id=${equipo.id})}">
-                <svg class="icono" aria-hidden="true" focusable="false">
-                    <use href="#icono-nuevo"></use>
-                </svg>
-                Nueva tarea del equipo
-            </a>
-        </div>
     </div>
 
     <div class="page-header mt-5">

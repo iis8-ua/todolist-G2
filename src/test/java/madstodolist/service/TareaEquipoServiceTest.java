@@ -107,6 +107,21 @@ public class TareaEquipoServiceTest {
     }
 
     @Test
+    public void tareaDeEquipoNoApareceEnListadoPersonal() {
+        Map<String, Long> ids = equipoConMiembros();
+
+        tareaService.nuevaTareaUsuario(ids.get("adminId"), "Tarea personal");
+        tareaService.nuevaTareaEquipo(
+                ids.get("equipoId"), ids.get("adminId"), "Tarea de equipo");
+
+        List<TareaData> tareas = tareaService.allTareasUsuario(ids.get("adminId"));
+
+        assertThat(tareas).extracting(TareaData::getTitulo)
+                .contains("Tarea personal")
+                .doesNotContain("Tarea de equipo");
+    }
+
+    @Test
     public void soloMiembrosVenTareasDelEquipo() {
         Map<String, Long> ids = equipoConMiembros();
         tareaService.nuevaTareaEquipo(

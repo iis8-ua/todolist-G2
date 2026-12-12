@@ -187,8 +187,9 @@ public class TareaService {
         if (usuario == null) {
             throw new TareaServiceException("Usuario " + idUsuario + " no existe al listar tareas ");
         }
-        // Hacemos uso de Java Stream API para mapear la lista de entidades a DTOs.
+        // Las tareas de equipo se muestran únicamente en el detalle del equipo.
         List<TareaData> tareas = usuario.getTareas().stream()
+                .filter(tarea -> tarea.getEquipo() == null)
                 .map(this::toData)
                 .collect(Collectors.toList());
         tareas.sort(Comparator
