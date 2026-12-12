@@ -191,10 +191,11 @@ public class TareaTest {
         Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
 
         // WHEN // THEN
-        // se lanza una excepción al intentar salvar la tarea en la BD
+        // se lanza una excepción al intentar persistir la tarea en la BD
 
         Assertions.assertThrows(Exception.class, () -> {
             tareaRepository.save(tarea);
+            entityManager.flush();
         });
     }
 
