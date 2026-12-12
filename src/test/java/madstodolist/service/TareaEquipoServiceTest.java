@@ -1,0 +1,92 @@
+package madstodolist.service;
+
+import madstodolist.dto.EquipoData;
+import madstodolist.dto.HistorialData;
+import madstodolist.dto.TareaData;
+import madstodolist.dto.UsuarioData;
+import madstodolist.model.TipoHistorial;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.jdbc.Sql;
+
+import java.util.HashMap;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+@SpringBootTest
+@Sql(scripts = "/clean-db.sql")
+public class TareaEquipoServiceTest {
+
+    @Autowired
+    TareaService tareaService;
+
+    @Autowired
+    EquipoService equipoService;
+
+    @Autowired
+    UsuarioService usuarioService;
+
+    @Autowired
+    HistorialService historialService;
+
+    private UsuarioData usuario(String email, String nombre) {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail(email);
+        usuario.setPassword("123");
+        usuario.setNombre(nombre);
+        return usuarioService.registrar(usuario);
+    }
+
+    private Map<String, Long> equipoConMiembros() {
+        UsuarioData admin = usuario("admin@ua", "Admin");
+        UsuarioData miembro = usuario("miembro@ua", "Miembro");
+        UsuarioData otro = usuario("otro@ua", "Otro");
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo Test", admin.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+
+        Map<String, Long> ids = new HashMap<>();
+        ids.put("equipoId", equipo.getId());
+        ids.put("adminId", admin.getId());
+        ids.put("miembroId", miembro.getId());
+        ids.put("otroId", otro.getId());
+        return ids;
+    }
+
+    @Test
+    public void crearTareaEquipoAsignaEquipoYCreadorComoResponsable() {
+        Map<String, Long> ids = equipoConMiembros();
+
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                ids.get("equipoId"), ids.get("adminId"), "Tarea del equipo");
+
+        assertThat(tarea.getEquipoId()).isEqualTo(ids.get("equipoId"));
+        assertThat(tarea.getUsuarioId()).isEqualTo(ids.get("adminId"));
+        assertThat(tarea.getTitulo()).isEqualTo("Tarea del equipo");
+    }
+
+    @Test
+    public void crearTareaEquipoRegistraHistorialCreacion() {
+        Map<String, Long> ids = equipoConMiembros();
+
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                ids.get("equipoId"), ids.get("adminId"), "Tarea del equipo");
+
+        assertThat(historialService.historialTarea(tarea.getId()))
+                .extracting(HistorialData::getTipo)
+                .contains(TipoHistorial.CREACION);
+    }
+
+    @Test
+    public void noMiembroNoPuedeCrearTareaEquipo() {
+        Map<String, Long> ids = equipoConMiembros();
+
+        assertThatThrownBy(() -> tareaService.nuevaTareaEquipo(
+                ids.get("equipoId"), ids.get("otroId"), "Tarea no permitida"))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("miembros");
+    }
+}

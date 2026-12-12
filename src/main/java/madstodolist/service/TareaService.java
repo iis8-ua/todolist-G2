@@ -2,11 +2,13 @@ package madstodolist.service;
 
 import madstodolist.model.Categoria;
 import madstodolist.model.ColorTarea;
+import madstodolist.model.Equipo;
 import madstodolist.model.Estado;
 import madstodolist.model.Prioridad;
 import madstodolist.model.Tarea;
 import madstodolist.model.TipoHistorial;
 import madstodolist.repository.CategoriaRepository;
+import madstodolist.repository.EquipoRepository;
 import madstodolist.repository.SubtareaRepository;
 import madstodolist.repository.TareaRepository;
 import madstodolist.model.Usuario;
@@ -55,6 +57,8 @@ public class TareaService {
     private HistorialService historialService;
     @Autowired
     private EquipoService equipoService;
+    @Autowired
+    private EquipoRepository equipoRepository;
 
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea) {
@@ -92,6 +96,28 @@ public class TareaService {
         tarea.setCategoria(obtenerCategoriaDeUsuario(categoriaId, idUsuario));
         tareaRepository.save(tarea);
         historialService.registrar(tarea, TipoHistorial.CREACION, "Tarea creada");
+        return toData(tarea);
+    }
+
+    @Transactional
+    public TareaData nuevaTareaEquipo(Long idEquipo, Long idUsuarioCreador, String tituloTarea) {
+        if (tituloTarea == null || tituloTarea.trim().isEmpty()) {
+            throw new TareaServiceException("La tarea no tiene título");
+        }
+
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new TareaServiceException("No existe el equipo con id " + idEquipo));
+        Usuario creador = usuarioRepository.findById(idUsuarioCreador)
+                .orElseThrow(() -> new TareaServiceException("No existe el usuario con id " + idUsuarioCreador));
+
+        if (!equipo.getUsuarios().contains(creador)) {
+            throw new TareaServiceException("Solo los miembros del equipo pueden crear tareas");
+        }
+
+        Tarea tarea = new Tarea(equipo, creador, tituloTarea.trim());
+        tareaRepository.save(tarea);
+        historialService.registrar(tarea, TipoHistorial.CREACION,
+                "Tarea creada en el equipo " + equipo.getNombre());
         return toData(tarea);
     }
 
@@ -582,6 +608,17 @@ public class TareaService {
 
     private TareaData toData(Tarea tarea) {
         TareaData data = modelMapper.map(tarea, TareaData.class);
+        data.setUsuarioId(tarea.getUsuario() != null ? tarea.getUsuario().getId() : null);
+        data.setResponsableNombre(tarea.getUsuario() != null ? nombreVisible(tarea.getUsuario()) : null);
+
+        if (tarea.getEquipo() != null) {
+            data.setEquipoId(tarea.getEquipo().getId());
+            data.setEquipoNombre(tarea.getEquipo().getNombre());
+        } else {
+            data.setEquipoId(null);
+            data.setEquipoNombre(null);
+        }
+
         if (tarea.getAsignadaPor() != null) {
             data.setAsignadaPorId(tarea.getAsignadaPor().getId());
             data.setAsignadaPorNombre(nombreVisible(tarea.getAsignadaPor()));
