@@ -70,7 +70,7 @@ public class AcercaDeWebTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(allOf(
                         containsString("Usuario Ejemplo"),
-                        containsString("Tareas"),
+                        containsString("Planificador"),
                         containsString("Cerrar sesión")
                 )));
     }

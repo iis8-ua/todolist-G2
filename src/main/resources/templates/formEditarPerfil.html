@@ -16,12 +16,49 @@
     </div>
 
     <div class="form-card">
-        <form method="post" th:action="@{/cuenta/editar}" th:object="${perfilData}">
+        <form method="post"
+              th:action="@{/cuenta/editar}"
+              th:object="${perfilData}"
+              enctype="multipart/form-data">
             <div class="form-group">
                 <label for="email">Correo electrónico</label>
                 <input class="form-control" id="email" name="email" type="text" th:field="*{email}" required/>
             </div>
+            <div class="form-group">
+                <label>Imagen de perfil</label>
 
+                <div class="imagen-actual">
+                    <img class="avatar avatar-lg"
+                         th:src="${!#strings.isEmpty(usuarioLogueado.imagen)} ? @{/imagenes/{nombre}(nombre=${usuarioLogueado.imagen})} : @{/img/avatar-usuario.svg}"
+                         th:alt="'Imagen actual de ' + ${usuarioLogueado.nombre}">
+                </div>
+
+                <label for="archivoImagen">Cambiar imagen (opcional)</label>
+
+                <input class="form-control-file"
+                       id="archivoImagen"
+                       name="archivoImagen"
+                       type="file"
+                       accept="image/jpeg,image/png,image/gif">
+
+                <small class="form-text text-muted">
+                    Formatos permitidos: JPG, PNG o GIF. Tamaño máximo: 2 MB.
+                </small>
+
+                <div class="form-check mt-2"
+                     th:if="${!#strings.isEmpty(usuarioLogueado.imagen)}">
+
+                    <input class="form-check-input"
+                           id="eliminarImagen"
+                           name="eliminarImagen"
+                           type="checkbox"
+                           value="true">
+
+                    <label class="form-check-label" for="eliminarImagen">
+                        Eliminar imagen actual
+                    </label>
+                </div>
+            </div>
             <div class="form-group">
                 <label for="nombre">Nombre</label>
                 <input class="form-control" id="nombre" name="nombre" type="text" th:field="*{nombre}"/>

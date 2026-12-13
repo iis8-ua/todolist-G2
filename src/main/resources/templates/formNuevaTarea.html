@@ -15,11 +15,45 @@
         <p class="page-subtitle mb-0">Añade una tarea a tu listado personal.</p>
     </div>
 
+    <div class="alert alert-danger" th:if="${errorFecha != null}" th:text="${errorFecha}"></div>
+
     <div class="form-card">
         <form method="post" th:action="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}" th:object="${tareaData}">
             <div class="form-group">
                 <label for="titulo">Título de la tarea:</label>
                 <input class="form-control" id="titulo" name="titulo" required th:field="*{titulo}" type="text"/>
+            </div>
+            <div class="form-group">
+                <label for="categoriaId">Categoría:</label>
+                <select class="form-control" name="categoriaId" id="categoriaId" th:field="*{categoriaId}">
+                    <option value="">Sin categoría</option>
+                    <option th:each="cat : ${categorias}" th:value="${cat.id}" th:text="${cat.nombre}"></option>
+                </select>
+                <small class="form-text text-muted">
+                    ¿Necesitas otra? <a th:href="@{/usuarios/{id}/categorias(id=${usuario.id})}">Gestionar categorías</a>
+                </small>
+            </div>
+            <div class="form-group">
+                <label for="color">Color:</label>
+                <select class="form-control" name="color" id="color" th:field="*{color}">
+                    <option th:replace="fragments :: opcionesColor"></option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="fechaLimite">Fecha límite (opcional):</label>
+                <input class="form-control" id="fechaLimite" name="fechaLimite" type="datetime-local"
+                       th:field="*{fechaLimite}"/>
+                <small class="form-text text-muted">Déjala vacía si la tarea no tiene fecha y hora asignada.</small>
+            </div>
+
+            <div class="form-group">
+                <label for="duracionMinutos">Duración estimada (minutos):</label>
+                <input type="number" class="form-control" id="duracionMinutos" name="duracionMinutos"
+                       min="1" max="1440" step="1" placeholder="Sin duración"
+                       th:field="*{duracionMinutos}"/>
+                <small class="form-text text-muted">Déjala vacía si no quieres estimar la duración.</small>
+                <small class="text-danger" th:if="${#fields.hasErrors('duracionMinutos')}"
+                       th:errors="*{duracionMinutos}"></small>
             </div>
 
             <div class="form-actions">

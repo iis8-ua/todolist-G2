@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Concentración')"></head>
+
+<body>
+
+<div th:replace="fragments :: iconos"></div>
+<div th:replace="fragments :: menu"></div>
+
+<div class="container py-4">
+
+    <div class="page-header">
+        <h2 th:text="${tarea.titulo}">Tarea</h2>
+        <p class="page-subtitle mb-0">Concéntrate en una sola tarea. El tiempo real se guardará al finalizar.</p>
+    </div>
+
+    <div class="panel concentracion-card"
+         th:attr="data-tarea-id=${tarea.id},data-duracion-minutos=${duracionMinutos},data-tipo=${tarea.duracionMinutos == null ? 'POMODORO' : 'TIEMPO_ESTIMADO'},data-minutos-trabajo=${configuracionPomodoro.minutosTrabajo},data-minutos-descanso=${configuracionPomodoro.minutosDescanso},data-minutos-descanso-largo=${configuracionPomodoro.minutosDescansoLargo},data-pomodoros-largo=${configuracionPomodoro.pomodorosHastaDescansoLargo}">
+
+        <p class="concentracion-duracion">
+            <strong>Duración:</strong>
+            <span th:text="${duracionTexto}">25 min</span>
+            <span th:if="${duracionPorDefecto}">(según tu configuración de Pomodoro)</span>
+        </p>
+
+        <p class="concentracion-pomodoro">
+            Pomodoro:
+            <span th:text="${configuracionPomodoro.minutosTrabajo} + ' min trabajo'">25 min trabajo</span> ·
+            <span th:text="${configuracionPomodoro.minutosDescanso} + ' min descanso'">5 min descanso</span> ·
+            <span th:text="${configuracionPomodoro.minutosDescansoLargo} + ' min descanso largo'">15 min descanso largo</span>
+            cada <span th:text="${configuracionPomodoro.pomodorosHastaDescansoLargo} + ' pomodoros'">4 pomodoros</span>
+        </p>
+
+        <div class="concentracion-modo" id="selectorModo">
+            <label class="concentracion-modo-opcion">
+                <input type="radio" name="modo" value="ESTIMADO" checked/>
+                Tiempo estimado
+            </label>
+            <label class="concentracion-modo-opcion">
+                <input type="radio" name="modo" value="POMODORO"/>
+                Pomodoro
+            </label>
+        </div>
+
+        <div class="tarea-widget-meta concentracion-meta">
+            <span class="proyecto-tarea" th:if="${tarea.proyecto != null}"
+                  th:text="${tarea.proyecto.nombre}">Proyecto</span>
+            <span class="texto-sin-proyecto" th:if="${tarea.proyecto == null}">Sin proyecto</span>
+            <span class="tarea-widget-dato"
+                  th:text="${tarea.prioridad != null ? tarea.prioridad : 'Sin prioridad'}">Media</span>
+            <span th:replace="fragments :: badgeEstado(estado=${tarea.estado})"></span>
+        </div>
+
+        <div id="temporizador" class="concentracion-tiempo">--:--</div>
+        <p id="estadoTemporizador" class="concentracion-estado">Listo para empezar</p>
+
+        <div class="concentracion-ciclo">
+            <span id="faseTemporizador">Trabajo</span>
+            <span id="cicloActual">Ciclo 1</span>
+            <span id="pomodorosCompletados">0 pomodoros completados</span>
+        </div>
+
+        <div id="avisoFin" class="alert alert-success concentracion-aviso" style="display:none">
+            ¡Tiempo terminado! Pulsa Finalizar para guardar la sesión.
+        </div>
+
+        <div class="concentracion-controles">
+            <button id="btnIniciar" type="button" class="btn btn-primary">Iniciar concentración</button>
+            <button id="btnPausar" type="button" class="btn btn-secondary" disabled>Pausar</button>
+            <button id="btnReanudar" type="button" class="btn btn-secondary" disabled>Reanudar</button>
+            <button id="btnFinalizar" type="button" class="btn btn-success" disabled>Finalizar</button>
+        </div>
+
+        <a class="btn btn-link" th:href="@{/tareas/{id}(id=${tarea.id})}">Volver al detalle</a>
+    </div>
+
+</div>
+
+<div th:replace="fragments::javascript"/>
+
+<script th:src="@{/js/concentracion.js}"></script>
+
+</body>
+</html>

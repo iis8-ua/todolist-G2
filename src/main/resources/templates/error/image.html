@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Imagen no válida')"></head>
+
+<body>
+
+<div class="container py-5">
+
+    <div class="alert alert-danger" role="alert" th:text="${mensaje}">
+        La imagen no es válida.
+    </div>
+
+    <div class="page-actions">
+        <a class="btn btn-primary" th:href="@{/cuenta}">Volver a mi cuenta</a>
+        <a class="btn btn-link" th:href="@{/equipos}">Volver a equipos</a>
+    </div>
+
+</div>
+
+</body>
+</html>

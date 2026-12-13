@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Horario')"></head>
+
+<body>
+
+<div th:replace="fragments :: iconos"></div>
+<div th:replace="fragments :: menu"></div>
+
+<div class="container py-4">
+
+    <div class="page-header">
+        <h2>Horario de trabajo</h2>
+        <p class="page-subtitle mb-0">Define tu jornada para comprobar si las tareas caben en el día.</p>
+    </div>
+
+    <div class="flash-messages">
+        <div class="alert alert-success alert-dismissible fade show" role="alert"
+             th:if="${!#strings.isEmpty(mensaje)}">
+            <span th:text="${mensaje}"></span>
+            <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="form-card">
+        <form method="post" th:action="@{/cuenta/horario}" th:object="${horarioData}">
+
+            <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
+                <p th:each="error : ${#fields.globalErrors()}" th:text="${error}" class="mb-0"></p>
+            </div>
+
+            <div class="form-group">
+                <label for="horaInicioJornada">Hora de inicio de la jornada:</label>
+                <input type="time" class="form-control" id="horaInicioJornada"
+                       required th:field="*{horaInicioJornada}"/>
+                <small class="text-danger" th:if="${#fields.hasErrors('horaInicioJornada')}"
+                       th:errors="*{horaInicioJornada}"></small>
+            </div>
+
+            <div class="form-group">
+                <label for="horaFinJornada">Hora de fin de la jornada:</label>
+                <input type="time" class="form-control" id="horaFinJornada"
+                       required th:field="*{horaFinJornada}"/>
+                <small class="text-danger" th:if="${#fields.hasErrors('horaFinJornada')}"
+                       th:errors="*{horaFinJornada}"></small>
+            </div>
+
+            <p class="text-muted small">Valores por defecto: 08:00 / 22:00.</p>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    <svg class="icono" aria-hidden="true" focusable="false">
+                        <use href="#icono-guardar"></use>
+                    </svg>
+                    Guardar horario
+                </button>
+                <a class="btn btn-link" th:href="@{/cuenta}">Cancelar</a>
+            </div>
+        </form>
+    </div>
+
+</div>
+
+<div th:replace="fragments::javascript"></div>
+
+</body>
+</html>

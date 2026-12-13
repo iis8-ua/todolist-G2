@@ -12,13 +12,17 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.server.ResponseStatusException;
+import madstodolist.dto.HorarioData;
 import madstodolist.dto.PerfilData;
+import madstodolist.dto.PasswordData;
 import madstodolist.service.UsuarioServiceException;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import javax.validation.Valid;
 import java.util.List;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 
 @Controller
 public class UsuarioController {
@@ -107,6 +111,125 @@ public class UsuarioController {
         return "cuenta";
     }
 
+    @GetMapping("/cuenta/horario")
+    public String formHorario(Model model) {
+        Long idUsuario = managerUserSession.usuarioLogeado();
+
+        if (idUsuario == null) {
+            return "redirect:/login";
+        }
+
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+        if (usuario == null) {
+            return "redirect:/login";
+        }
+
+        HorarioData horarioData = new HorarioData();
+        horarioData.setHoraInicioJornada(usuario.getHoraInicioJornada());
+        horarioData.setHoraFinJornada(usuario.getHoraFinJornada());
+
+        model.addAttribute("usuarioLogueado", usuario);
+        model.addAttribute("horarioData", horarioData);
+        return "formHorario";
+    }
+
+    @PostMapping("/cuenta/horario")
+    public String guardarHorario(@Valid @ModelAttribute("horarioData") HorarioData horarioData,
+            BindingResult result, Model model, RedirectAttributes flash) {
+        Long idUsuario = managerUserSession.usuarioLogeado();
+
+        if (idUsuario == null) {
+            return "redirect:/login";
+        }
+
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+        if (usuario == null) {
+            return "redirect:/login";
+        }
+
+        model.addAttribute("usuarioLogueado", usuario);
+
+        if (!result.hasErrors() && (horarioData.getHoraInicioJornada() == null
+                || horarioData.getHoraFinJornada() == null
+                || !horarioData.getHoraInicioJornada().isBefore(horarioData.getHoraFinJornada()))) {
+            result.rejectValue("horaFinJornada", "horario.invalido",
+                    "La hora de inicio debe ser anterior a la hora de fin");
+        }
+
+        if (result.hasErrors()) {
+            return "formHorario";
+        }
+
+        try {
+            usuarioService.actualizarHorario(idUsuario,
+                    horarioData.getHoraInicioJornada(),
+                    horarioData.getHoraFinJornada());
+            flash.addFlashAttribute("mensaje", "Horario guardado correctamente");
+            return "redirect:/cuenta/horario";
+        } catch (UsuarioServiceException e) {
+            result.reject("errorHorario", e.getMessage());
+            return "formHorario";
+        }
+    }
+
+    @GetMapping("/cuenta/password")
+    public String formCambiarPassword(Model model) {
+        Long idUsuario = managerUserSession.usuarioLogeado();
+
+        if (idUsuario == null) {
+            return "redirect:/login";
+        }
+
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+        if (usuario == null) {
+            return "redirect:/login";
+        }
+
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("usuarioLogueado", usuario);
+        model.addAttribute("passwordData", new PasswordData());
+        return "formCambiarPassword";
+    }
+
+    @PostMapping("/cuenta/password")
+    public String cambiaPassword(@Valid @ModelAttribute("passwordData") PasswordData passwordData,
+            BindingResult result, Model model, RedirectAttributes flash) {
+        Long idUsuario = managerUserSession.usuarioLogeado();
+
+        if (idUsuario == null) {
+            return "redirect:/login";
+        }
+
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+        if (usuario == null) {
+            return "redirect:/login";
+        }
+
+        if (!result.hasErrors()
+                && passwordData.getPasswordNueva() != null
+                && !passwordData.getPasswordNueva().equals(passwordData.getPasswordRepetida())) {
+            result.rejectValue("passwordRepetida", "password.noCoinciden",
+                    "Las contraseñas no coinciden");
+        }
+
+        if (result.hasErrors()) {
+            model.addAttribute("usuario", usuario);
+            model.addAttribute("usuarioLogueado", usuario);
+            return "formCambiarPassword";
+        }
+
+        try {
+            usuarioService.cambiaPassword(idUsuario, passwordData.getPasswordActual(), passwordData.getPasswordNueva());
+            flash.addFlashAttribute("mensaje", "Contraseña cambiada correctamente");
+            return "redirect:/cuenta";
+        } catch (UsuarioServiceException e) {
+            result.reject("password.error", e.getMessage());
+            model.addAttribute("usuario", usuario);
+            model.addAttribute("usuarioLogueado", usuario);
+            return "formCambiarPassword";
+        }
+    }
+
     @GetMapping("/cuenta/editar")
     public String formEditarPerfil(Model model) {
         Long idUsuario = managerUserSession.usuarioLogeado();
@@ -132,7 +255,13 @@ public class UsuarioController {
     }
 
     @PostMapping("/cuenta/editar")
-    public String editarPerfil(@Valid @ModelAttribute PerfilData perfilData, BindingResult result, Model model, RedirectAttributes flash) {
+    public String editarPerfil(@Valid @ModelAttribute PerfilData perfilData,
+                               BindingResult result,
+                               @RequestParam(value = "archivoImagen", required = false) MultipartFile archivoImagen,
+                               @RequestParam(value = "eliminarImagen", required = false, defaultValue = "false") boolean eliminarImagen,
+                               Model model,
+                               RedirectAttributes flash) {
+
         Long idUsuario = managerUserSession.usuarioLogeado();
 
         if (idUsuario == null) {
@@ -144,13 +273,20 @@ public class UsuarioController {
             return "redirect:/login";
         }
 
-        if (result.hasErrors()) { //si la validacion de pefilData tuvo errores para no actualizar pero seguir mostranndo la plantilla de editar perfil
+        if (result.hasErrors()) {
             model.addAttribute("usuarioLogueado", usuario);
             return "formEditarPerfil";
         }
 
         try {
-            usuarioService.actualizarPerfil(idUsuario, perfilData.getEmail(), perfilData.getNombre(), perfilData.getFechaNacimiento());
+            usuarioService.actualizarPerfil(
+                    idUsuario,
+                    perfilData.getEmail(),
+                    perfilData.getNombre(),
+                    perfilData.getFechaNacimiento(),
+                    archivoImagen,
+                    eliminarImagen
+            );
         } catch (UsuarioServiceException e) {
             model.addAttribute("usuarioLogueado", usuario);
             model.addAttribute("error", e.getMessage());

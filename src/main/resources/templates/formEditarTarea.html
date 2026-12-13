@@ -12,8 +12,10 @@
 
     <div class="page-header">
         <h2 th:text="'Modificación de la tarea ' + ${tarea.getId()}">Modificación de la tarea</h2>
-        <p class="page-subtitle mb-0">Actualiza el título o la prioridad de la tarea.</p>
+        <p class="page-subtitle mb-0">Actualiza el título, la prioridad, el estado o el color de la tarea.</p>
     </div>
+
+    <div class="alert alert-danger" th:if="${errorFecha != null}" th:text="${errorFecha}"></div>
 
     <div class="form-card">
         <form method="post" th:action="@{/tareas/{id}/editar(id=${tarea.id})}" th:object="${tareaData}">
@@ -30,6 +32,80 @@
                     <option value="ALTO">Alta</option>
                     <option value="CRITICO">Crítica</option>
                 </select>
+            </div>
+
+            <div class="form-group">
+                <label for="estado">Estado:</label>
+                <select class="form-control" name="estado" id="estado" th:field="*{estado}">
+                    <option value="TODO">Por hacer</option>
+                    <option value="IN_PROGRESS">En progreso</option>
+                    <option value="DONE">Terminada</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="categoriaId">Categoría:</label>
+                <select class="form-control" name="categoriaId" id="categoriaId" th:field="*{categoriaId}">
+                    <option value="">Sin categoría</option>
+                    <option th:each="cat : ${categorias}" th:value="${cat.id}" th:text="${cat.nombre}"></option>
+                </select>
+                <small class="form-text text-muted">
+                    <a th:href="@{/usuarios/{id}/categorias(id=${tarea.usuarioId})}">Gestionar categorías</a>
+                </small>
+            </div>
+            <div class="form-group">
+                <label for="color">Color:</label>
+                <select class="form-control" name="color" id="color" th:field="*{color}">
+                    <option th:replace="fragments :: opcionesColor"></option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="fechaLimite">Fecha límite (opcional):</label>
+                <input class="form-control" id="fechaLimite" name="fechaLimite" type="datetime-local"
+                       th:field="*{fechaLimite}"/>
+                <small class="form-text text-muted">Déjala vacía si la tarea no tiene fecha y hora asignada.</small>
+            </div>
+
+            <div class="form-group">
+                <label for="duracionMinutos">Duración estimada (minutos):</label>
+                <input type="number" class="form-control" id="duracionMinutos" name="duracionMinutos"
+                       min="1" max="1440" step="1" placeholder="Sin duración"
+                       th:field="*{duracionMinutos}"/>
+                <small class="form-text text-muted">Déjala vacía si no quieres estimar la duración.</small>
+                <small class="text-danger" th:if="${#fields.hasErrors('duracionMinutos')}"
+                       th:errors="*{duracionMinutos}"></small>
+            </div>
+
+            <div class="form-group">
+                <label for="proyectoNombre">Proyecto:</label>
+                <input class="form-control" id="proyectoNombre" name="proyectoNombre" type="text"
+                       list="proyectosDisponibles"
+                       th:value="${tarea.proyecto != null ? tarea.proyecto.nombre : ''}"
+                       placeholder="Sin proyecto: elige uno o escribe uno nuevo"/>
+                <datalist id="proyectosDisponibles">
+                    <option th:each="proyecto : ${proyectos}" th:value="${proyecto.nombre}"></option>
+                </datalist>
+                <small class="form-text text-muted">
+                    Déjalo vacío para no asignar proyecto. Si escribes un nombre que no existe, se creará.
+                </small>
+            </div>
+
+            <div class="form-group">
+                <label for="destinoId">Miembro asignado:</label>
+                <select class="form-control" id="destinoId" name="destinoId"
+                        th:disabled="${#lists.isEmpty(companerosEquipo)}">
+                    <option value="">Sin cambios</option>
+                    <option th:each="companero : ${companerosEquipo}"
+                            th:value="${companero.id}"
+                            th:text="${companero.nombre != null and !#strings.isEmpty(companero.nombre) ? companero.nombre + ' (' + companero.email + ')' : companero.email}">
+                    </option>
+                </select>
+                <small class="form-text text-muted" th:if="${#lists.isEmpty(companerosEquipo)}">
+                    No perteneces a ningún equipo con otros miembros disponibles para asignar tareas.
+                </small>
+                <small class="form-text text-muted" th:if="${!#lists.isEmpty(companerosEquipo)}">
+                    Si seleccionas un miembro, la tarea se le asignará y dejará de estar en tu lista.
+                </small>
             </div>
 
             <div class="form-actions">

@@ -3,6 +3,7 @@ package madstodolist.model;
 import javax.persistence.*;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
+import java.time.LocalTime;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.Objects;
@@ -26,14 +27,25 @@ public class Usuario implements Serializable {
     private Date fechaNacimiento;
     private boolean administrador;
     private boolean bloqueado;
+    @Column(name = "confirmado")
+    private boolean confirmado = false;
+
+    @Column(name = "imagen")
+    private String imagen;
+
+    @Column(name = "hora_inicio_jornada")
+    private LocalTime horaInicioJornada = LocalTime.of(8, 0);
+
+    @Column(name = "hora_fin_jornada")
+    private LocalTime horaFinJornada = LocalTime.of(22, 0);
 
     // La relación es lazy por defecto,
     // es necesario acceder a la lista de tareas para que se carguen
     @OneToMany(mappedBy = "usuario")
     Set<Tarea> tareas = new HashSet<>();
 
-    @ManyToMany(mappedBy = "usuarios")
-    Set<Equipo> equipos = new HashSet<>();
+    @OneToMany(mappedBy = "usuario")
+    Set<EquipoUsuario> membresias = new HashSet<>();
 
     // Constructor vacío necesario para JPA/Hibernate.
     // No debe usarse desde la aplicación.
@@ -102,13 +114,29 @@ public class Usuario implements Serializable {
         this.bloqueado = bloqueado;
     }
 
+    public boolean isConfirmado() {
+        return confirmado;
+    }
+
+    public void setConfirmado(boolean confirmado) {
+        this.confirmado = confirmado;
+    }
+
     // Getters y setters de la relación
 
     public Set<Tarea> getTareas() {
         return tareas;
     }
 
+    public Set<EquipoUsuario> getMembresias() {
+        return membresias;
+    }
+
     public Set<Equipo> getEquipos() {
+        Set<Equipo> equipos = new HashSet<>();
+        for (EquipoUsuario membresia : membresias) {
+            equipos.add(membresia.getEquipo());
+        }
         return equipos;
     }
 
@@ -140,5 +168,29 @@ public class Usuario implements Serializable {
     public int hashCode() {
         // Generamos un hash basado en los campos obligatorios
         return Objects.hash(email);
+    }
+
+    public String getImagen() {
+        return imagen;
+    }
+
+    public void setImagen(String imagen) {
+        this.imagen = imagen;
+    }
+
+    public LocalTime getHoraInicioJornada() {
+        return horaInicioJornada != null ? horaInicioJornada : LocalTime.of(8, 0);
+    }
+
+    public void setHoraInicioJornada(LocalTime horaInicioJornada) {
+        this.horaInicioJornada = horaInicioJornada;
+    }
+
+    public LocalTime getHoraFinJornada() {
+        return horaFinJornada != null ? horaFinJornada : LocalTime.of(22, 0);
+    }
+
+    public void setHoraFinJornada(LocalTime horaFinJornada) {
+        this.horaFinJornada = horaFinJornada;
     }
 }

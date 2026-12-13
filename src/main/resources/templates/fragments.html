@@ -6,6 +6,9 @@
     <title th:text="${titulo}"></title>
     <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}">
     <link rel="stylesheet" th:href="@{/css/estilos.css}">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap');
+    </style>
 </head>
 
 <nav th:fragment="menuAnonimo" class="navbar navbar-expand-lg navbar-light bg-light">
@@ -39,7 +42,8 @@
 <nav th:fragment="menu" class="navbar navbar-expand-lg navbar-light bg-light">
     <div class="container">
 
-        <a class="navbar-brand" th:href="@{/about}">
+        <a class="navbar-brand"
+           th:href="@{/usuarios/{id}/tareas(id=${usuarioLogueado.id})}">
             <svg class="icono icono-marca" aria-hidden="true" focusable="false">
                 <use href="#icono-guardar"></use>
             </svg>
@@ -48,11 +52,26 @@
 
         <div class="navbar-nav">
             <a class="nav-item nav-link"
-               th:href="@{/usuarios/{id}/tareas(id=${usuarioLogueado.id})}">
+               th:href="@{/usuarios/{id}/planificador(id=${usuarioLogueado.id})}">
                 <svg class="icono" aria-hidden="true" focusable="false">
-                    <use href="#icono-tareas"></use>
+                    <use href="#icono-reloj"></use>
                 </svg>
-                Tareas
+                Planificador
+            </a>
+
+            <a class="nav-item nav-link" th:href="@{/usuarios/{id}/calendario(id=${usuarioLogueado.id})}">
+                <svg class="icono" aria-hidden="true" focusable="false">
+                    <use href="#icono-calendario"></use>
+                </svg>
+                Calendario
+            </a>
+
+            <a class="nav-item nav-link"
+               th:href="@{/usuarios/{id}/tareas/archivadas(id=${usuarioLogueado.id})}">
+                <svg class="icono" aria-hidden="true" focusable="false">
+                    <use href="#icono-ver"></use>
+                </svg>
+                Archivadas
             </a>
 
             <a class="nav-item nav-link" th:href="@{/equipos}">
@@ -61,9 +80,23 @@
                 </svg>
                 Equipos
             </a>
+
+            <a class="nav-item nav-link" th:href="@{/usuarios/{id}/categorias(id=${usuarioLogueado.id})}">
+                <svg class="icono" aria-hidden="true" focusable="false">
+                    <use href="#icono-filtro"></use>
+                </svg>
+                Categorías
+            </a>
         </div>
 
         <div class="navbar-nav ml-auto">
+            <a id="concentracionNavbar" class="nav-item nav-link concentracion-navbar"
+               href="#" style="display:none">
+                <svg class="icono" aria-hidden="true" focusable="false">
+                    <use href="#icono-reloj"></use>
+                </svg>
+                <span id="concentracionNavbarTiempo">--:--</span>
+            </a>
             <div class="nav-item dropdown">
 
                 <a class="nav-link dropdown-toggle"
@@ -73,9 +106,10 @@
                    data-toggle="dropdown"
                    aria-haspopup="true"
                    aria-expanded="false">
-                    <svg class="icono" aria-hidden="true" focusable="false">
-                        <use href="#icono-cuenta"></use>
-                    </svg>
+                    <img class="avatar avatar-navbar"
+                         th:src="${!#strings.isEmpty(usuarioLogueado.imagen)} ? @{/imagenes/{nombre}(nombre=${usuarioLogueado.imagen})} : @{/img/avatar-usuario.svg}"
+                         th:alt="${usuarioLogueado.nombre}">
+
                     <span th:text="${usuarioLogueado.nombre}">Usuario</span>
                 </a>
 
@@ -101,6 +135,85 @@
             </div>
         </div>
     </div>
+
+    <script>
+        (function () {
+            var enlace = document.getElementById('concentracionNavbar');
+            var tiempo = document.getElementById('concentracionNavbarTiempo');
+            if (!enlace || !tiempo) {
+                return;
+            }
+
+            function formatear(segundos) {
+                var horas = Math.floor(segundos / 3600);
+                var minutos = Math.floor((segundos % 3600) / 60);
+                var seg = segundos % 60;
+                var mm = String(minutos).padStart(2, '0');
+                var ss = String(seg).padStart(2, '0');
+                return horas > 0 ? horas + ':' + mm + ':' + ss : mm + ':' + ss;
+            }
+
+            function activo() {
+                var mejor = null;
+                for (var i = 0; i < localStorage.length; i++) {
+                    var clave = localStorage.key(i);
+                    if (!clave || clave.indexOf('concentracion_tarea_') !== 0) {
+                        continue;
+                    }
+                    try {
+                        var estado = JSON.parse(localStorage.getItem(clave));
+                        if (!estado || (estado.estado !== 'en_marcha'
+                                && estado.estado !== 'pausado'
+                                && estado.estado !== 'terminado')) {
+                            continue;
+                        }
+                        var duracion = estado.duracionFaseSegundos
+                            || ((estado.duracionMinutos || 25) * 60);
+                        var ms = estado.faseAcumuladoMs != null
+                            ? estado.faseAcumuladoMs
+                            : (estado.acumuladoMs || 0);
+                        var reanudado = estado.faseReanudadoEn || estado.reanudadoEn;
+                        if (estado.estado === 'en_marcha' && reanudado) {
+                            ms += Date.now() - reanudado;
+                        }
+                        ms = Math.min(ms, duracion * 1000);
+                        var restante = Math.max(0, duracion - Math.floor(ms / 1000));
+                        var etiqueta = estado.fase === 'DESCANSO'
+                            ? 'Descanso '
+                            : (estado.fase === 'DESCANSO_LARGO' ? 'Descanso largo ' : '');
+                        if (!mejor || restante < mejor.restante) {
+                            mejor = {
+                                tareaId: estado.tareaId,
+                                restante: restante,
+                                estado: estado.estado,
+                                etiqueta: etiqueta
+                            };
+                        }
+                    } catch (e) {
+                        continue;
+                    }
+                }
+                return mejor;
+            }
+
+            function actualizar() {
+                var concentracion = activo();
+                if (!concentracion) {
+                    enlace.style.display = 'none';
+                    return;
+                }
+                enlace.style.display = 'inline-flex';
+                enlace.href = '/tareas/' + concentracion.tareaId + '/concentracion';
+                var prefijo = concentracion.estado === 'pausado'
+                    ? 'Pausa '
+                    : (concentracion.etiqueta || '');
+                tiempo.textContent = prefijo + formatear(concentracion.restante);
+            }
+
+            actualizar();
+            setInterval(actualizar, 1000);
+        })();
+    </script>
 </nav>
 
 <div th:fragment="javascript">
@@ -111,6 +224,13 @@
 
 <!-- Iconos SVG reutilizables (Bootstrap Icons, licencia MIT) -->
 <svg th:fragment="iconos" xmlns="http://www.w3.org/2000/svg" class="iconos-sprite" aria-hidden="true" focusable="false">
+    <symbol id="icono-calendario" viewBox="0 0 16 16">
+        <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5M1 4v1h14V4a1 1 0 0 0-1-1h-1v1a.5.5 0 0 1-1 0V3H4v1a.5.5 0 0 1-1 0V3H2a1 1 0 0 0-1 1m13 2H2v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1z"/>
+    </symbol>
+    <symbol id="icono-reloj" viewBox="0 0 16 16">
+        <path d="M8 3.5a.5.5 0 0 0-1 0V9a.5.5 0 0 0 .252.434l3.5 2a.5.5 0 0 0 .496-.868L8 8.71z"/>
+        <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16m7-8A7 7 0 1 1 1 8a7 7 0 0 1 14 0"/>
+    </symbol>
     <symbol id="icono-tareas" viewBox="0 0 16 16">
         <path fill-rule="evenodd" d="M2 2.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5V3a.5.5 0 0 0-.5-.5zM3 3H2v1h1z"/>
         <path d="M5 3.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5M5.5 7a.5.5 0 0 0 0 1h9a.5.5 0 0 0 0-1zm0 4a.5.5 0 0 0 0 1h9a.5.5 0 0 0 0-1z"/>
@@ -172,6 +292,223 @@
     <symbol id="icono-inicio" viewBox="0 0 16 16">
         <path d="M8.354 1.146a.5.5 0 0 0-.708 0l-6 6A.5.5 0 0 0 1.5 7.5v7a.5.5 0 0 0 .5.5h4.5a.5.5 0 0 0 .5-.5v-4h2v4a.5.5 0 0 0 .5.5H14a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.146-.354L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293zM2.5 14V7.707l5.5-5.5 5.5 5.5V14H10v-4a.5.5 0 0 0-.5-.5h-3a.5.5 0 0 0-.5.5v4z"/>
     </symbol>
+    <symbol id="icono-estrella" viewBox="0 0 16 16">
+        <path d="M2.866 14.85c-.078.444.36.791.746.593l4.39-2.256 4.389 2.256c.386.198.824-.149.746-.592l-.83-4.73 3.522-3.356c.33-.314.16-.888-.282-.95l-4.898-.696L8.465.792a.513.513 0 0 0-.927 0L5.354 5.12l-4.898.696c-.441.062-.612.636-.283.95l3.523 3.356-.83 4.73zm4.905-2.767-3.686 1.894.694-3.957a.56.56 0 0 0-.163-.505L1.71 6.745l4.052-.576a.53.53 0 0 0 .393-.288L8 2.223l1.847 3.658a.53.53 0 0 0 .393.288l4.052.575-2.906 2.77a.56.56 0 0 0-.163.506l.694 3.957-3.686-1.894a.5.5 0 0 0-.461 0z"/>
+    </symbol>
+    <symbol id="icono-estrella-llena" viewBox="0 0 16 16">
+        <path d="M3.612 15.443c-.386.198-.824-.149-.746-.592l.83-4.73L.173 6.765c-.329-.314-.158-.888.283-.95l4.898-.696L7.538.792c.197-.39.73-.39.927 0l2.184 4.327 4.898.696c.441.062.612.636.282.95l-3.522 3.356.83 4.73c.078.443-.36.79-.746.592L8 13.187l-4.389 2.256z"/>
+    </symbol>
+    <symbol id="icono-filtro" viewBox="0 0 16 16">
+        <path d="M6 2a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5V3a.5.5 0 0 0-.5-.5H6zm0 3a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5V6a.5.5 0 0 0-.5-.5H6zm0 3a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5V9a.5.5 0 0 0-.5-.5H6zm3-5a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5V3a.5.5 0 0 1 .5-.5h1zm0 3a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5V6a.5.5 0 0 1 .5-.5h1zm0 3a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5V9a.5.5 0 0 1 .5-.5h1zm3-5a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5V3a.5.5 0 0 1 .5-.5h1zm0 3a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5V6a.5.5 0 0 1 .5-.5h1zm0 3a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5V9a.5.5 0 0 1 .5-.5h1z"/>
+    </symbol>
 </svg>
+
+<th:block th:fragment="opcionesColor">
+    <option value="">Sin color</option>
+    <option th:each="color : ${colores}" th:value="${color}"
+            th:text="${#messages.msg('color.' + color.name())}"></option>
+</th:block>
+
+<th:block th:fragment="opcionesDuracion">
+    <option value="">Sin duración</option>
+    <option value="30">30 min</option>
+    <option value="60">1 h</option>
+    <option value="90">1 h 30 min</option>
+    <option value="120">2 h</option>
+    <option value="180">3 h</option>
+    <option value="240">4 h</option>
+</th:block>
+
+<div th:fragment="comentario(comentario, usuarioLogueado)" class="comentario" th:if="${comentario != null}">
+    <div class="comentario-cabecera">
+        <strong th:text="${comentario.autor}">Autor</strong>
+        <span th:text="${comentario.fechaCreacion != null ? #dates.format(comentario.fechaCreacion, 'dd/MM/yyyy HH:mm') : ''}">Fecha</span>
+    </div>
+
+    <p class="comentario-texto" th:text="${comentario.texto}">Texto</p>
+
+    <div class="comentario-acciones" th:if="${usuarioLogueado != null and comentario.usuarioId == usuarioLogueado.id}">
+        <button type="button" class="btn btn-secondary btn-xs"
+                th:onclick="|toggleEdicionComentario(${comentario.id})|">Editar</button>
+        <form method="post" th:action="@{/comentarios/{id}/borrar(id=${comentario.id})}"
+              onsubmit="return confirm('¿Seguro que quieres borrar el comentario?');">
+            <button type="submit" class="btn btn-danger btn-xs">Borrar</button>
+        </form>
+    </div>
+
+    <form th:if="${usuarioLogueado != null and comentario.usuarioId == usuarioLogueado.id}"
+          th:id="${'editarComentario' + comentario.id}"
+          th:action="@{/comentarios/{id}/editar(id=${comentario.id})}"
+          method="post" class="form-editar-comentario" style="display:none">
+        <textarea class="form-control" name="texto" maxlength="500" required
+                  th:text="${comentario.texto}"></textarea>
+        <div class="form-actions mt-2">
+            <button type="submit" class="btn btn-primary btn-sm">Guardar</button>
+            <button type="button" class="btn btn-link btn-sm"
+                    th:onclick="|toggleEdicionComentario(${comentario.id})|">Cancelar</button>
+        </div>
+    </form>
+</div>
+
+<div th:fragment="subtarea(subtarea, usuarioLogueadoId)" class="subtarea-item"
+     th:if="${subtarea != null}">
+    <div class="subtarea-cabecera">
+        <form method="post" th:action="@{/subtareas/{id}/completar(id=${subtarea.id})}"
+              class="subtarea-completar-form"
+              th:classappend="${subtarea.completada ? 'subtarea-completada' : ''}">
+            <input type="hidden" name="completada"
+                   th:value="${!subtarea.completada}"/>
+            <input type="checkbox" th:checked="${subtarea.completada}"
+                   onchange="this.form.submit()"
+                   th:attr="aria-label=${subtarea.completada ? 'Marcar como pendiente' : 'Marcar como completada'}"/>
+            <span class="sr-only">Completada</span>
+        </form>
+
+        <span class="subtarea-titulo"
+              th:id="${'subtarea-titulo-' + subtarea.id}"
+              th:text="${subtarea.titulo}">Título subtarea</span>
+
+        <div class="subtarea-acciones" th:if="${usuarioLogueadoId != null}">
+            <form method="post" th:action="@{/subtareas/{id}/editar(id=${subtarea.id})}"
+                  th:id="${'subtarea-editar-' + subtarea.id}"
+                  class="subtarea-editar-form"
+                  style="display:none"
+                  th:onsubmit="return toggleEdicionSubtarea(${subtarea.id}, this);">
+                <input type="text" name="titulo" class="subtarea-titulo-input"
+                       th:value="${subtarea.titulo}" maxlength="100" required/>
+                <button type="submit" class="btn btn-primary btn-xs">Guardar</button>
+                <button type="button" class="btn btn-link btn-xs"
+                        th:onclick="|cancelarEdicionSubtarea(${subtarea.id})|">Cancelar</button>
+            </form>
+
+            <button type="button" class="btn btn-link btn-xs subtarea-editar-btn"
+                    th:onclick="|toggleEdicionSubtarea(${subtarea.id}, document.getElementById('subtarea-editar-' + ${subtarea.id}))|">Editar</button>
+
+            <form method="post" th:action="@{/subtareas/{id}/eliminar(id=${subtarea.id})}"
+                  style="display:inline"
+                  onsubmit="return confirm('¿Seguro que quieres eliminar esta subtarea?');">
+                <button type="submit" class="btn btn-danger btn-xs">Eliminar</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<span th:fragment="badgeEstado(estado)" class="badge"
+      th:if="${estado != null}"
+      th:classappend="${'estado-' + #strings.replace(#strings.toLowerCase(estado.name()), '_', '-')}"
+      th:text="${#messages.msg('estado.' + estado.name())}">Estado</span>
+
+<span th:fragment="badgeCategoria(tarea)" class="badge badge-categoria"
+      th:if="${tarea != null and tarea.categoriaNombre != null}"
+      th:style="'background-color:' + ${tarea.categoriaColor} + '; color: #1f2937;'"
+      th:text="${tarea.categoriaNombre}">Categoría</span>
+
+<span th:fragment="badgeCategoria(tarea)" class="badge badge-categoria badge-categoria-sin"
+      th:if="${tarea != null and tarea.categoriaNombre == null}"
+      th:text="'Sin categoría'">Sin categoría</span>
+
+<span th:fragment="tituloTarea(tarea)" th:if="${tarea != null}">
+    <span class="color-dot" th:if="${tarea.color != null}"
+          th:classappend="${'color-' + #strings.toLowerCase(tarea.color.name())}"></span>
+    <span th:classappend="${tarea.estado.name() == 'DONE' ? 'tarea-finalizada' : ''}"
+          th:text="${tarea.titulo}"></span>
+</span>
+
+<div th:fragment="historialEntrada(entrada)" class="historial-entrada" th:if="${entrada != null}">
+    <div class="historial-cabecera">
+        <strong th:text="${#messages.msg('historial.' + entrada.tipo.name())}">Tipo</strong>
+        <span th:text="${#dates.format(entrada.fecha, 'dd/MM/yyyy HH:mm')}">Fecha</span>
+    </div>
+    <p class="historial-descripcion" th:text="${entrada.descripcion}">Descripción</p>
+</div>
+<div th:fragment="widgetTarea(tarea, mostrarHora)" class="tarea-widget" th:if="${tarea != null}"
+     th:classappend="|${tarea.color != null ? 'tarea-widget-color-' + #strings.toLowerCase(tarea.color.name()) : ''} ${tarea.destacada ? 'tarea-widget-destacada' : ''} ${tarea.estado != null and tarea.estado.name() == 'DONE' ? 'tarea-widget-finalizada' : ''}|"
+     th:attr="data-href=@{/tareas/{id}(id=${tarea.id})}"
+     role="link" tabindex="0">
+    <div class="tarea-widget-principal">
+        <form method="post" th:action="@{/tareas/{id}/estado(id=${tarea.id})}" class="tarea-widget-completar">
+            <input type="hidden" name="estado"
+                   th:value="${tarea.estado.name() == 'DONE' ? 'TODO' : 'DONE'}"/>
+            <input type="checkbox" th:checked="${tarea.estado.name() == 'DONE'}"
+                   onchange="this.form.submit()"
+                   th:attr="aria-label=${tarea.estado.name() == 'DONE' ? 'Marcar como pendiente' : 'Marcar como completada'}"/>
+            <span class="sr-only">Finalizada</span>
+        </form>
+
+        <h4 class="tarea-widget-titulo">
+            <span th:replace="fragments :: tituloTarea(tarea=${tarea})"></span>
+        </h4>
+
+        <form method="post" th:action="@{/tareas/{id}/destacar(id=${tarea.id})}" class="tarea-widget-destacar">
+            <button type="submit"
+                    class="btn btn-destacar"
+                    th:classappend="${tarea.destacada ? 'destacada' : ''}"
+                    th:attr="aria-label=${tarea.destacada ? 'Quitar destacado' : 'Destacar tarea'},title=${tarea.destacada ? 'Quitar destacado' : 'Destacar tarea'}">
+                <svg class="icono" aria-hidden="true" focusable="false">
+                    <use th:href="${tarea.destacada ? '#icono-estrella-llena' : '#icono-estrella'}"></use>
+                </svg>
+            </button>
+        </form>
+    </div>
+
+    <div class="tarea-widget-meta">
+        <span th:replace="fragments :: badgeCategoria(tarea=${tarea})"></span>
+        <span class="tarea-widget-hora" th:if="${mostrarHora}"
+              th:text="${#dates.format(tarea.fechaLimite, 'HH:mm')}">10:30</span>
+        <span class="proyecto-tarea" th:if="${tarea.proyecto != null}"
+              th:text="${tarea.proyecto.nombre}">Proyecto</span>
+        <span class="texto-sin-proyecto" th:if="${tarea.proyecto == null}">Sin proyecto</span>
+        <span class="tarea-widget-dato" th:if="${tarea.fechaLimite != null}">
+            <span th:text="${#dates.format(tarea.fechaLimite, 'dd/MM/yyyy HH:mm')}">15/12/2026 10:30</span>
+            <span class="badge badge-vencida" th:if="${tarea.vencida}">Vencida</span>
+        </span>
+        <span class="tarea-widget-dato texto-sin-fecha" th:if="${tarea.fechaLimite == null}">Sin fecha</span>
+        <span class="tarea-widget-dato" th:if="${tarea.duracionTexto != null and !#strings.isEmpty(tarea.duracionTexto)}"
+              th:text="${tarea.duracionTexto}"></span>
+        <span class="tarea-widget-dato"
+              th:text="${tarea.prioridad != null ? tarea.prioridad : 'Sin prioridad'}"></span>
+        <span th:replace="fragments :: badgeEstado(estado=${tarea.estado})"></span>
+    </div>
+
+    <div class="tarea-widget-asignada" th:if="${tarea.asignadaPorNombre != null}">
+        Asignada por <span th:text="${tarea.asignadaPorNombre}">usuario</span>
+    </div>
+
+    <div class="tarea-widget-acciones">
+        <form method="post"
+              th:action="@{/tareas/{id}/estado(id=${tarea.id})}"
+              class="estado-form">
+            <select class="form-control form-control-sm" name="estado" aria-label="Cambiar estado" onchange="this.form.submit()">
+                <option value="TODO" th:selected="${tarea.estado.name() == 'TODO'}">Por hacer</option>
+                <option value="IN_PROGRESS" th:selected="${tarea.estado.name() == 'IN_PROGRESS'}">En progreso</option>
+                <option value="DONE" th:selected="${tarea.estado.name() == 'DONE'}">Terminada</option>
+            </select>
+            <noscript>
+                <button class="btn btn-primary btn-xs" type="submit">Cambiar</button>
+            </noscript>
+        </form>
+
+        <form method="post" th:if="${tarea.estado.name() == 'DONE'}"
+              th:action="@{/tareas/{id}/archivar(id=${tarea.id})}" class="form-archivar">
+            <button type="submit" class="btn btn-secondary btn-xs">Archivar</button>
+        </form>
+
+        <a class="btn btn-primary btn-xs"
+           th:href="@{/tareas/{id}/editar(id=${tarea.id})}">
+            <svg class="icono" aria-hidden="true" focusable="false">
+                <use href="#icono-editar"></use>
+            </svg>
+            Editar
+        </a>
+
+        <button class="btn btn-danger btn-xs"
+                th:onclick="'del(\'/tareas/' + ${tarea.id} + '\')'">
+            <svg class="icono" aria-hidden="true" focusable="false">
+                <use href="#icono-borrar"></use>
+            </svg>
+            Borrar
+        </button>
+    </div>
+</div>
 
 </html>

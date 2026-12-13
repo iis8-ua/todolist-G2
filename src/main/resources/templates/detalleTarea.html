@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head(titulo='Detalle de tarea')"></head>
+
+<body>
+
+<div th:replace="fragments :: iconos"></div>
+<div th:replace="fragments :: menu"></div>
+
+<div class="container py-4">
+
+    <div class="page-header">
+        <h2>
+            <span th:replace="fragments :: tituloTarea(tarea=${tarea})"></span>
+        </h2>
+        <p class="page-subtitle mb-0">Consulta los datos de la tarea y sus comentarios.</p>
+    </div>
+
+    <div id="flashMessages" class="flash-messages">
+        <div class="alert alert-success alert-dismissible fade show" role="alert"
+             th:if="${!#strings.isEmpty(mensaje)}">
+            <span th:text="${mensaje}"></span>
+            <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
+
+        <div class="alert alert-danger alert-dismissible fade show" role="alert"
+             th:if="${!#strings.isEmpty(error)}">
+            <span th:text="${error}"></span>
+            <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
+
+        <div class="alert alert-warning" th:if="${!#strings.isEmpty(avisoReajuste)}">
+            <span th:text="${avisoReajuste}"></span>
+            <a th:href="@{/usuarios/{id}/planificador/reajustar(id=${usuarioLogueado.id}, fecha=${fechaReajuste})}">
+                Reajustar el día
+            </a>
+        </div>
+    </div>
+
+    <div class="panel info-card">
+        <dl class="row info-list mb-0">
+            <dt class="col-sm-4">Categoría</dt>
+            <dd class="col-sm-8">
+                <span th:replace="fragments :: badgeCategoria(tarea=${tarea})"></span>
+            </dd>
+
+            <dt class="col-sm-4">Prioridad</dt>
+            <dd class="col-sm-8" th:text="${tarea.prioridad != null ? tarea.prioridad : 'Sin prioridad'}"></dd>
+
+            <dt class="col-sm-4">Estado</dt>
+            <dd class="col-sm-8">
+                <span th:replace="fragments :: badgeEstado(estado=${tarea.estado})"></span>
+            </dd>
+
+            <dt class="col-sm-4">Proyecto</dt>
+            <dd class="col-sm-8" th:text="${tarea.proyecto != null ? tarea.proyecto.nombre : 'Sin proyecto'}"></dd>
+
+            <dt class="col-sm-4">Fecha límite</dt>
+            <dd class="col-sm-8">
+                <span th:if="${tarea.fechaLimite != null}"
+                      th:text="${#dates.format(tarea.fechaLimite, 'dd/MM/yyyy HH:mm')}">15/12/2026 10:30</span>
+                <span th:if="${tarea.fechaLimite == null}">Sin fecha límite</span>
+                <span class="badge badge-vencida" th:if="${tarea.vencida}">Vencida</span>
+            </dd>
+
+            <dt class="col-sm-4">Duración estimada</dt>
+            <dd class="col-sm-8" th:text="${tarea.duracionTexto}"></dd>
+
+            <dt class="col-sm-4">Tiempo real</dt>
+            <dd class="col-sm-8" th:text="${tiempoRealTexto}">0 min</dd>
+
+            <dt class="col-sm-4">Asignada por</dt>
+            <dd class="col-sm-8" th:text="${tarea.asignadaPorNombre != null ? tarea.asignadaPorNombre : '—'}"></dd>
+
+            <dt class="col-sm-4">Creada</dt>
+            <dd class="col-sm-8" th:text="${#dates.format(tarea.fechaCreacion, 'dd/MM/yyyy HH:mm')}"></dd>
+
+            <dt class="col-sm-4">Última modificación</dt>
+            <dd class="col-sm-8" th:text="${#dates.format(tarea.fechaUltimaModificacion, 'dd/MM/yyyy HH:mm')}"></dd>
+        </dl>
+    </div>
+
+    <div class="page-actions mt-3">
+        <form th:if="${tarea.estado.name() == 'TODO'}" method="post"
+              th:action="@{/tareas/{id}/concentracion/iniciar(id=${tarea.id})}">
+            <button type="submit" class="btn btn-success">Iniciar concentración</button>
+        </form>
+        <a th:if="${tarea.estado.name() == 'IN_PROGRESS'}" class="btn btn-success"
+           th:href="@{/tareas/{id}/concentracion(id=${tarea.id})}">Continuar concentración</a>
+        <a class="btn btn-primary" th:href="@{/tareas/{id}/editar(id=${tarea.id})}">Editar tarea</a>
+        <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}">Volver al listado</a>
+    </div>
+
+    <div class="page-header mt-5">
+        <h3>Sesiones de trabajo</h3>
+    </div>
+
+    <div class="panel">
+        <div class="table-responsive">
+            <table class="table table-striped mb-0">
+                <thead>
+                <tr>
+                    <th>Inicio</th>
+                    <th>Fin</th>
+                    <th>Duración</th>
+                    <th>Tipo</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="sesion : ${sesiones}">
+                    <td th:text="${#dates.format(sesion.inicio, 'dd/MM/yyyy HH:mm')}">09/12/2026 10:00</td>
+                    <td th:text="${#dates.format(sesion.fin, 'dd/MM/yyyy HH:mm')}">09/12/2026 11:30</td>
+                    <td th:text="${sesion.duracionTexto}">1 h 30 min</td>
+                    <td th:text="${sesion.tipoTexto}">Pomodoro</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <p th:if="${#lists.isEmpty(sesiones)}" class="empty-state mb-0">
+            Todavía no hay sesiones registradas.
+        </p>
+    </div>
+
+    <div class="page-header mt-5">
+        <h3>Subtareas</h3>
+    </div>
+
+    <div class="panel subtareas-panel">
+        <div class="subtarea-progreso" th:if="${tarea.progresoSubtareas != null}">
+            <span class="subtarea-progreso-texto"
+                  th:text="${tarea.progresoSubtareas.completadas} + ' de ' + ${tarea.progresoSubtareas.total} + ' subtareas completadas'">
+                0 de 0 subtareas completadas
+            </span>
+            <div class="progress subtarea-progreso-barra" th:if="${tarea.progresoSubtareas.total > 0}">
+                <div class="progress-bar"
+                     th:classappend="${tarea.progresoSubtareas.porcentaje >= 100 ? 'bg-success' : 'bg-info'}"
+                     role="progressbar"
+                     th:attr="aria-valuenow=${tarea.progresoSubtareas.porcentaje}"
+                     aria-valuemin="0" aria-valuemax="100"
+                     th:style="'width: ' + ${tarea.progresoSubtareas.porcentaje} + '%'"></div>
+            </div>
+            <span class="subtarea-progreso-porcentaje" th:if="${tarea.progresoSubtareas.total > 0}"
+                  th:text="${tarea.progresoSubtareas.porcentaje} + '%'">0%</span>
+        </div>
+
+        <div class="subtarea-nueva-form" th:if="${tarea.progresoSubtareas.total == 0 or true}">
+            <form method="post" th:action="@{/tareas/{id}/subtareas(id=${tarea.id})}" class="form-inline-subtarea">
+                <div class="form-group d-inline">
+                    <input class="form-control form-control-sm" id="nuevaSubtareaTitulo" name="titulo"
+                           type="text" maxlength="100" required placeholder="Nueva subtarea..."/>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Añadir</button>
+            </form>
+        </div>
+
+        <div id="listaSubtareas" class="subtareas-lista">
+            <p th:if="${#lists.isEmpty(tarea.subtareas)}" class="empty-state mb-0">
+                No hay subtareas todavía. Añade una para dividir el trabajo en pasos.
+            </p>
+
+            <th:block th:if="${!#lists.isEmpty(tarea.subtareas)}">
+                <th:block th:each="subtarea : ${tarea.subtareas}">
+                    <div th:replace="fragments :: subtarea(subtarea=${subtarea}, usuarioLogueadoId=${usuarioLogueado.id})"></div>
+                </th:block>
+            </th:block>
+        </div>
+    </div>
+
+    <div class="page-header mt-5">
+        <h3>Comentarios</h3>
+    </div>
+
+    <div id="listaComentarios" class="panel comentarios-panel">
+        <p th:if="${#lists.isEmpty(comentarios)}" class="empty-state mb-0">Todavía no hay comentarios.</p>
+
+        <th:block th:each="comentario : ${comentarios}">
+            <div th:replace="fragments :: comentario(comentario=${comentario}, usuarioLogueado=${usuarioLogueado})"></div>
+        </th:block>
+    </div>
+
+    <div class="form-card form-comentario">
+        <form id="formComentario" method="post" th:action="@{/tareas/{id}/comentarios(id=${tarea.id})}">
+            <div class="form-group">
+                <label for="texto">Nuevo comentario:</label>
+                <textarea class="form-control" id="texto" name="texto" rows="3" maxlength="500" required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Añadir comentario</button>
+        </form>
+    </div>
+
+    <div class="page-header mt-5">
+        <h3>Historial</h3>
+    </div>
+
+    <div class="panel historial-panel">
+        <p th:if="${#lists.isEmpty(historial)}" class="empty-state mb-0">Todavía no hay cambios registrados.</p>
+
+        <th:block th:each="entrada : ${historial}">
+            <div th:replace="fragments :: historialEntrada(entrada=${entrada})"></div>
+        </th:block>
+    </div>
+
+</div>
+
+<div th:replace="fragments::javascript"/>
+
+<script type="text/javascript">
+    function toggleEdicionComentario(id) {
+        var form = document.getElementById('editarComentario' + id);
+        if (form) {
+            form.style.display = form.style.display === 'none' ? 'block' : 'none';
+        }
+    }
+
+    (function () {
+        var form = document.getElementById('formComentario');
+        if (!form) {
+            return;
+        }
+
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+
+            var textarea = form.querySelector('textarea[name="texto"]');
+            if (!textarea.value.trim()) {
+                alert('El comentario no puede estar vacío');
+                return;
+            }
+
+            fetch(form.action, { method: 'POST', body: new FormData(form) })
+                .then(function (response) {
+                    return response.text();
+                })
+                .then(function (html) {
+                    var doc = new DOMParser().parseFromString(html, 'text/html');
+                    var nuevaLista = doc.getElementById('listaComentarios');
+                    if (nuevaLista) {
+                        document.getElementById('listaComentarios').innerHTML = nuevaLista.innerHTML;
+                    }
+                    var nuevosMensajes = doc.getElementById('flashMessages');
+                    if (nuevosMensajes) {
+                        document.getElementById('flashMessages').innerHTML = nuevosMensajes.innerHTML;
+                    }
+                    form.reset();
+                });
+        });
+    })();
+
+    function toggleEdicionSubtarea(id, form) {
+        var tituloInput = form.querySelector('input[name="titulo"]');
+        var mostrarSpan = document.getElementById('subtarea-titulo-' + id);
+        var editarDiv = document.getElementById('subtarea-editar-' + id);
+        if (mostrarSpan && editarDiv) {
+            if (form.style.display === 'none') {
+                form.style.display = 'inline';
+                if (mostrarSpan) mostrarSpan.style.display = 'none';
+                if (tituloInput) tituloInput.focus();
+            } else {
+                form.style.display = 'none';
+                if (mostrarSpan) mostrarSpan.style.display = 'inline';
+            }
+        }
+    }
+
+    function cancelarEdicionSubtarea(id) {
+        var form = document.getElementById('subtarea-editar-' + id);
+        var mostrarSpan = document.getElementById('subtarea-titulo-' + id);
+        if (form) form.style.display = 'none';
+        if (mostrarSpan) mostrarSpan.style.display = 'inline';
+    }
+</script>
+
+</body>
+</html>

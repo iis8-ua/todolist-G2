@@ -15,6 +15,12 @@
         <p class="page-subtitle mb-0">Consulta y actualiza los datos de tu perfil.</p>
     </div>
 
+    <div class="text-center mb-4">
+        <img class="avatar avatar-lg"
+             th:src="${!#strings.isEmpty(usuario.imagen)} ? @{/imagenes/{nombre}(nombre=${usuario.imagen})} : @{/img/avatar-usuario.svg}"
+             th:alt="'Imagen de ' + ${usuario.nombre}">
+    </div>
+
     <div class="flash-messages">
         <div class="alert alert-success alert-dismissible fade show" role="alert"
              th:if="${!#strings.isEmpty(mensaje)}">
@@ -48,6 +54,24 @@
                 <use href="#icono-editar"></use>
             </svg>
             Editar perfil
+        </a>
+        <a th:href="@{/cuenta/password}" class="btn btn-secondary">
+            <svg class="icono" aria-hidden="true" focusable="false">
+                <use href="#icono-bloquear"></use>
+            </svg>
+            Cambiar contraseña
+        </a>
+        <a th:href="@{/cuenta/horario}" class="btn btn-secondary">
+            <svg class="icono" aria-hidden="true" focusable="false">
+                <use href="#icono-reloj"></use>
+            </svg>
+            Configurar horario
+        </a>
+        <a th:href="@{/cuenta/pomodoro}" class="btn btn-secondary">
+            <svg class="icono" aria-hidden="true" focusable="false">
+                <use href="#icono-reloj"></use>
+            </svg>
+            Configuración Pomodoro
         </a>
         <a th:href="@{/usuarios/{id}/tareas(id=${usuarioLogueado.id})}" class="btn btn-primary">
             <svg class="icono" aria-hidden="true" focusable="false">

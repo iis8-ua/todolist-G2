@@ -16,7 +16,44 @@
     </div>
 
     <div class="form-card">
-        <form method="post" th:action="@{/equipos/{id}/editar(id=${equipoData.id})}" th:object="${equipoData}">
+        <form method="post" th:action="@{/equipos/{id}/editar(id=${equipoData.id})}" th:object="${equipoData}"
+              enctype="multipart/form-data">
+            <div class="form-group">
+                <label>Imagen actual</label>
+
+                <div class="imagen-actual">
+                    <img class="team-logo team-logo-sm"
+                         th:src="${!#strings.isEmpty(equipo.imagen)} ? @{/imagenes/{nombre}(nombre=${equipo.imagen})} : @{/img/equipo.svg}"
+                         th:alt="'Imagen actual de ' + ${equipo.nombre}">
+                </div>
+
+                <label for="archivoImagen">Cambiar imagen (opcional)</label>
+
+                <input class="form-control-file"
+                       id="archivoImagen"
+                       name="archivoImagen"
+                       type="file"
+                       accept="image/jpeg,image/png,image/gif">
+
+                <small class="form-text text-muted">
+                    Formatos permitidos: JPG, PNG o GIF. Tamaño máximo: 2 MB.
+                </small>
+
+                <div class="form-check mt-2"
+                     th:if="${!#strings.isEmpty(equipo.imagen)}">
+
+                    <input class="form-check-input"
+                           id="eliminarImagen"
+                           name="eliminarImagen"
+                           type="checkbox"
+                           value="true">
+
+                    <label class="form-check-label" for="eliminarImagen">
+                        Eliminar imagen actual
+                    </label>
+                </div>
+            </div>
+
             <div class="form-group">
                 <label for="nombre">Nombre del equipo:</label>
                 <input class="form-control" id="nombre" name="nombre" required

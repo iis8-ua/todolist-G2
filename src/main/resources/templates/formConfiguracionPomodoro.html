@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Configuración Pomodoro')"></head>
+
+<body>
+
+<div th:replace="fragments :: iconos"></div>
+<div th:replace="fragments :: menu"></div>
+
+<div class="container py-4">
+
+    <div class="page-header">
+        <h2>Configuración Pomodoro</h2>
+        <p class="page-subtitle mb-0">Ajusta tus intervalos de trabajo y descanso.</p>
+    </div>
+
+    <div class="flash-messages">
+        <div class="alert alert-success alert-dismissible fade show" role="alert"
+             th:if="${!#strings.isEmpty(mensaje)}">
+            <span th:text="${mensaje}"></span>
+            <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="form-card">
+        <form method="post" th:action="@{/cuenta/pomodoro}" th:object="${configuracion}">
+
+            <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
+                <p th:each="error : ${#fields.globalErrors()}" th:text="${error}" class="mb-0"></p>
+            </div>
+
+            <div class="form-group">
+                <label for="minutosTrabajo">Minutos de trabajo:</label>
+                <input type="number" class="form-control" id="minutosTrabajo"
+                       min="1" max="120" required th:field="*{minutosTrabajo}"/>
+                <small class="text-danger" th:if="${#fields.hasErrors('minutosTrabajo')}"
+                       th:errors="*{minutosTrabajo}"></small>
+            </div>
+
+            <div class="form-group">
+                <label for="minutosDescanso">Minutos de descanso:</label>
+                <input type="number" class="form-control" id="minutosDescanso"
+                       min="1" max="60" required th:field="*{minutosDescanso}"/>
+                <small class="text-danger" th:if="${#fields.hasErrors('minutosDescanso')}"
+                       th:errors="*{minutosDescanso}"></small>
+            </div>
+
+            <div class="form-group">
+                <label for="minutosDescansoLargo">Minutos de descanso largo:</label>
+                <input type="number" class="form-control" id="minutosDescansoLargo"
+                       min="1" max="120" required th:field="*{minutosDescansoLargo}"/>
+                <small class="text-danger" th:if="${#fields.hasErrors('minutosDescansoLargo')}"
+                       th:errors="*{minutosDescansoLargo}"></small>
+            </div>
+
+            <div class="form-group">
+                <label for="pomodorosHastaDescansoLargo">Pomodoros hasta el descanso largo:</label>
+                <input type="number" class="form-control" id="pomodorosHastaDescansoLargo"
+                       min="1" max="12" required th:field="*{pomodorosHastaDescansoLargo}"/>
+                <small class="text-danger" th:if="${#fields.hasErrors('pomodorosHastaDescansoLargo')}"
+                       th:errors="*{pomodorosHastaDescansoLargo}"></small>
+            </div>
+
+            <p class="text-muted small">Valores por defecto: 25 / 5 / 15 / 4.</p>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    <svg class="icono" aria-hidden="true" focusable="false">
+                        <use href="#icono-guardar"></use>
+                    </svg>
+                    Guardar configuración
+                </button>
+                <a class="btn btn-link" th:href="@{/cuenta}">Cancelar</a>
+            </div>
+        </form>
+    </div>
+
+</div>
+
+<div th:replace="fragments::javascript"></div>
+
+</body>
+</html>

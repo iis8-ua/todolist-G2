@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Date;
 
@@ -20,6 +21,12 @@ public class UsuarioServiceTest {
     @Autowired
     private UsuarioService usuarioService;
 
+    @Autowired
+    private madstodolist.repository.UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private madstodolist.repository.VerificacionCuentaRepository verificacionCuentaRepository;
+
     // Método para inicializar los datos de prueba en la BD
     // Devuelve el identificador del usuario de la BD
     Long addUsuarioBD() {
@@ -28,7 +35,16 @@ public class UsuarioServiceTest {
         usuario.setNombre("Usuario Ejemplo");
         usuario.setPassword("123");
         UsuarioData nuevoUsuario = usuarioService.registrar(usuario);
+        confirmarUsuario(nuevoUsuario.getId());
         return nuevoUsuario.getId();
+    }
+
+    private void confirmarUsuario(Long usuarioId) {
+        madstodolist.model.Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
+        if (usuario != null) {
+            usuario.setConfirmado(true);
+            usuarioRepository.save(usuario);
+        }
     }
 
     @Test
@@ -77,6 +93,7 @@ public class UsuarioServiceTest {
         UsuarioData usuarioBaseDatos = usuarioService.findByEmail("usuario.prueba2@gmail.com");
         assertThat(usuarioBaseDatos).isNotNull();
         assertThat(usuarioBaseDatos.getEmail()).isEqualTo("usuario.prueba2@gmail.com");
+        assertThat(usuarioBaseDatos.isConfirmado()).isFalse();
     }
 
     @Test
@@ -136,6 +153,77 @@ public class UsuarioServiceTest {
 
         UsuarioData usuarioBD = usuarioService.findById(usuarioNuevo.getId());
         assertThat(usuarioBD).isEqualTo(usuarioNuevo);
+        assertThat(usuarioBD.isConfirmado()).isFalse();
+    }
+
+    @Test
+    public void servicioLoginUsuarioNoConfirmado() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("noconfirmado@ua");
+        usuario.setPassword("123");
+        usuarioService.registrar(usuario);
+
+        UsuarioService.LoginStatus loginStatus = usuarioService.login("noconfirmado@ua", "123");
+
+        assertThat(loginStatus).isEqualTo(UsuarioService.LoginStatus.USER_NOT_CONFIRMED);
+    }
+
+    @Test
+    public void confirmarCuentaActivaUsuarioYPermiteLogin() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("confirmar@ua");
+        usuario.setPassword("123");
+        UsuarioData registrado = usuarioService.registrar(usuario);
+
+        java.util.List<madstodolist.model.VerificacionCuenta> verificaciones = new java.util.ArrayList<>();
+        for (madstodolist.model.VerificacionCuenta v : verificacionCuentaRepository.findAll()) verificaciones.add(v);
+        madstodolist.model.VerificacionCuenta verificacion = verificaciones.get(0);
+
+        UsuarioService.ConfirmResult resultado = usuarioService.confirmarCuenta(verificacion.getToken());
+
+        assertThat(resultado.getStatus()).isEqualTo(UsuarioService.ConfirmStatus.OK);
+        assertThat(usuarioService.findById(registrado.getId()).isConfirmado()).isTrue();
+        assertThat(usuarioService.login("confirmar@ua", "123")).isEqualTo(UsuarioService.LoginStatus.LOGIN_OK);
+    }
+
+    @Test
+    public void confirmarCuentaConTokenInvalidoOCaducadoOYaUsado() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("caduca@ua");
+        usuario.setPassword("123");
+        UsuarioData registrado = usuarioService.registrar(usuario);
+
+        java.util.List<madstodolist.model.VerificacionCuenta> verificaciones = new java.util.ArrayList<>();
+        for (madstodolist.model.VerificacionCuenta v : verificacionCuentaRepository.findAll()) verificaciones.add(v);
+        madstodolist.model.VerificacionCuenta verificacion = verificaciones.get(0);
+
+        // caducado
+        verificacion.setFechaExpiracion(new java.util.Date(System.currentTimeMillis() - 1000));
+        verificacionCuentaRepository.save(verificacion);
+        UsuarioService.ConfirmResult caducado = usuarioService.confirmarCuenta(verificacion.getToken());
+        assertThat(caducado.getStatus()).isEqualTo(UsuarioService.ConfirmStatus.EXPIRED);
+        assertThat(usuarioService.findById(registrado.getId()).isConfirmado()).isFalse();
+
+        // reenviar genera nuevo token y el antiguo ya usado no confirma
+        usuarioService.reenviarConfirmacion("caduca@ua");
+        UsuarioService.ConfirmResult usado = usuarioService.confirmarCuenta(verificacion.getToken());
+        assertThat(usado.getStatus()).isEqualTo(UsuarioService.ConfirmStatus.ALREADY_USED);
+
+        java.util.List<madstodolist.model.VerificacionCuenta> nuevas = new java.util.ArrayList<>();
+        for (madstodolist.model.VerificacionCuenta v : verificacionCuentaRepository.findAll()) nuevas.add(v);
+        madstodolist.model.VerificacionCuenta nueva = null;
+        for (madstodolist.model.VerificacionCuenta v : nuevas) {
+            if (!v.isUsado()) { nueva = v; break; }
+        }
+        assertThat(nueva).isNotNull();
+        UsuarioService.ConfirmResult ok = usuarioService.confirmarCuenta(nueva.getToken());
+        assertThat(ok.getStatus()).isEqualTo(UsuarioService.ConfirmStatus.OK);
+
+        UsuarioService.ConfirmResult otraVez = usuarioService.confirmarCuenta(nueva.getToken());
+        assertThat(otraVez.getStatus()).isEqualTo(UsuarioService.ConfirmStatus.ALREADY_USED);
+
+        UsuarioService.ConfirmResult invalido = usuarioService.confirmarCuenta("no-existe");
+        assertThat(invalido.getStatus()).isEqualTo(UsuarioService.ConfirmStatus.INVALID);
     }
 
     @Test
@@ -347,5 +435,75 @@ public class UsuarioServiceTest {
 
         UsuarioData usuario1BD = usuarioService.findById(id1);
         assertThat(usuario1BD.getEmail()).isEqualTo("user@ua");
+    }
+
+    @Test
+    public void cambiaPasswordCorrectamente() {
+        Long id = addUsuarioBD();
+
+        usuarioService.cambiaPassword(id, "123", "nueva123");
+
+        assertThat(usuarioService.login("user@ua", "nueva123"))
+                .isEqualTo(UsuarioService.LoginStatus.LOGIN_OK);
+        assertThat(usuarioService.login("user@ua", "123"))
+                .isEqualTo(UsuarioService.LoginStatus.ERROR_PASSWORD);
+    }
+
+    @Test
+    public void cambiaPasswordConActualIncorrectaLanzaExcepcion() {
+        Long id = addUsuarioBD();
+
+        assertThatThrownBy(() -> usuarioService.cambiaPassword(id, "incorrecta", "nueva123"))
+                .isInstanceOf(UsuarioServiceException.class)
+                .hasMessageContaining("actual");
+
+        assertThat(usuarioService.login("user@ua", "123"))
+                .isEqualTo(UsuarioService.LoginStatus.LOGIN_OK);
+    }
+
+    @Test
+    public void cambiaPasswordConNuevaVaciaLanzaExcepcion() {
+        Long id = addUsuarioBD();
+
+        assertThatThrownBy(() -> usuarioService.cambiaPassword(id, "123", "   "))
+                .isInstanceOf(UsuarioServiceException.class);
+    }
+
+    @Test
+    public void cambiaPasswordConNuevaCortaLanzaExcepcion() {
+        Long id = addUsuarioBD();
+
+        assertThatThrownBy(() -> usuarioService.cambiaPassword(id, "123", "12345"))
+                .isInstanceOf(UsuarioServiceException.class)
+                .hasMessageContaining("6");
+    }
+
+    @Test
+    public void cambiaPasswordIgualALaActualLanzaExcepcion() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("user6@ua");
+        usuario.setPassword("123456");
+        Long id = usuarioService.registrar(usuario).getId();
+
+        assertThatThrownBy(() -> usuarioService.cambiaPassword(id, "123456", "123456"))
+                .isInstanceOf(UsuarioServiceException.class)
+                .hasMessageContaining("distinta");
+    }
+
+    @Test
+    public void cambiaPasswordDeUsuarioInexistenteLanzaExcepcion() {
+        assertThatThrownBy(() -> usuarioService.cambiaPassword(999L, "123", "nueva123"))
+                .isInstanceOf(UsuarioServiceException.class);
+    }
+
+    @Test
+    public void actualizarHorarioGuardaLaJornadaDelUsuario() {
+        Long id = addUsuarioBD();
+
+        usuarioService.actualizarHorario(id, LocalTime.of(8, 0), LocalTime.of(22, 0));
+
+        UsuarioData usuario = usuarioService.findById(id);
+        assertThat(usuario.getHoraInicioJornada()).isEqualTo(LocalTime.of(8, 0));
+        assertThat(usuario.getHoraFinJornada()).isEqualTo(LocalTime.of(22, 0));
     }
 }

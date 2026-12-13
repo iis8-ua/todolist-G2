@@ -16,11 +16,27 @@
     </div>
 
     <div class="form-card">
-        <form method="post" th:action="@{/equipos/nueva}" th:object="${equipoData}">
+        <form method="post" th:action="@{/equipos/nueva}" th:object="${equipoData}"
+              enctype="multipart/form-data">
             <div class="form-group">
                 <label for="nombre">Nombre del equipo:</label>
                 <input class="form-control" id="nombre" name="nombre" required
                        th:field="*{nombre}" type="text"/>
+            </div>
+
+            <div class="form-group">
+                <label for="archivoImagen">Imagen del equipo (opcional)</label>
+
+                <input class="form-control-file"
+                       id="archivoImagen"
+                       name="archivoImagen"
+                       type="file"
+                       accept="image/jpeg,image/png,image/gif">
+
+                <small class="form-text text-muted">
+                    Formatos permitidos: JPG, PNG o GIF. Tamaño máximo: 2 MB.
+                    Si no seleccionas ninguna, se usará la imagen por defecto.
+                </small>
             </div>
 
             <div class="form-actions">

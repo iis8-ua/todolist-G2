@@ -1,4 +1,13 @@
+DELETE FROM verificaciones_cuenta;
 DELETE FROM equipo_usuario;
+DELETE FROM comentarios;
+DELETE FROM historial;
+DELETE FROM sesiones_trabajo;
+DELETE FROM configuraciones_pomodoro;
+DELETE FROM subtareas;
 DELETE FROM tareas;
+DELETE FROM categorias;
+DELETE FROM proyectos;
 DELETE FROM equipos;
+DELETE FROM cuentas_externas;
 DELETE FROM usuarios;

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Categorías')"></head>
+
+<body>
+
+<div th:replace="fragments :: iconos"></div>
+<div th:replace="fragments :: menu"></div>
+
+<div class="container py-4">
+
+    <div class="page-header">
+        <h2 th:text="'Categorías de ' + ${usuario.nombre}">Categorías</h2>
+        <p class="page-subtitle mb-0">Crea categorías personalizadas para organizar tus tareas por color.</p>
+    </div>
+
+    <div class="flash-messages">
+        <div class="alert alert-success alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
+            <span th:text="${mensaje}"></span>
+            <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar"><span aria-hidden="true">&times;</span></button>
+        </div>
+        <div class="alert alert-danger alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(error)}">
+            <span th:text="${error}"></span>
+            <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar"><span aria-hidden="true">&times;</span></button>
+        </div>
+    </div>
+
+    <div class="panel form-card mb-4">
+        <h3>Nueva categoría</h3>
+        <form method="post" th:action="@{/usuarios/{id}/categorias(id=${usuario.id})}" class="form-inline-categorias">
+            <div class="form-group mr-2 mb-2">
+                <label class="mr-2" for="nombre">Nombre</label>
+                <input class="form-control" id="nombre" name="nombre" type="text" maxlength="50" required placeholder="Ej. Trabajo"/>
+            </div>
+            <div class="form-group mr-2 mb-2">
+                <label class="mr-2" for="color">Color</label>
+                <select class="form-control" id="color" name="color" required>
+                    <option th:each="c : ${coloresDisponibles}" th:value="${c}" th:text="${c}" th:style="'background-color:' + ${c}"></option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary mb-2">Crear categoría</button>
+        </form>
+        <small class="text-muted">Colores disponibles: puedes elegir uno de la paleta.</small>
+    </div>
+
+    <div class="panel">
+        <h3>Mis categorías</h3>
+        <div th:if="${#lists.isEmpty(categorias)}" class="empty-state">
+            No tienes categorías todavía. Crea una para empezar a organizar tus tareas.
+        </div>
+
+        <div class="table-responsive" th:if="${!#lists.isEmpty(categorias)}">
+            <table class="table table-striped mb-0">
+                <thead>
+                <tr>
+                    <th>Categoría</th>
+                    <th>Color</th>
+                    <th class="text-right">Acciones</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="cat : ${categorias}">
+                    <td>
+                        <span class="badge-categoria" th:style="'background-color:' + ${cat.color} + ';color:#1f2937;'"
+                              th:text="${cat.nombre}">Nombre</span>
+                    </td>
+                    <td>
+                        <span class="categoria-color-muestra" th:style="'background-color:' + ${cat.color}"></span>
+                        <span th:text="${cat.color}"></span>
+                    </td>
+                    <td class="text-right">
+                        <a class="btn btn-sm btn-outline-primary"
+                           th:href="@{/usuarios/{id}/categorias/{cid}/editar(id=${usuario.id},cid=${cat.id})}">Editar</a>
+                        <form method="post" th:action="@{/usuarios/{id}/categorias/{cid}/eliminar(id=${usuario.id},cid=${cat.id})}"
+                              style="display:inline"
+                              onsubmit="return confirm('¿Eliminar esta categoría? Las tareas asociadas quedarán sin categoría.');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="page-actions mt-3">
+        <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Volver a tareas</a>
+    </div>
+
+</div>
+
+<div th:replace="fragments::javascript"/>
+
+</body>
+</html>
