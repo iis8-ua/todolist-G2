@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict FDT16R185JPc4VruHx0LlUXWOo7fducQT0C7uoBDc2xJsNjKZiF35aI5XWWU555
+\restrict RiDbNQgDcnHzZvcrOs4D5x8aC2RQxrorJrYgp7ioQyNAPdmx5fLm4jNMUYBWYXX
 
 -- Dumped from database version 13.23 (Debian 13.23-1.pgdg13+1)
 -- Dumped by pg_dump version 13.23 (Debian 13.23-1.pgdg13+1)
@@ -172,11 +172,34 @@ ALTER SEQUENCE public.cuentas_externas_id_seq OWNED BY public.cuentas_externas.i
 
 CREATE TABLE public.equipo_usuario (
     fk_equipo bigint NOT NULL,
-    fk_usuario bigint NOT NULL
+    fk_usuario bigint NOT NULL,
+    id bigint NOT NULL,
+    rol character varying(20) DEFAULT 'MIEMBRO'::character varying NOT NULL
 );
 
 
 ALTER TABLE public.equipo_usuario OWNER TO mads;
+
+--
+-- Name: equipo_usuario_id_seq; Type: SEQUENCE; Schema: public; Owner: mads
+--
+
+CREATE SEQUENCE public.equipo_usuario_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER TABLE public.equipo_usuario_id_seq OWNER TO mads;
+
+--
+-- Name: equipo_usuario_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: mads
+--
+
+ALTER SEQUENCE public.equipo_usuario_id_seq OWNED BY public.equipo_usuario.id;
+
 
 --
 -- Name: equipos; Type: TABLE; Schema: public; Owner: mads
@@ -510,6 +533,13 @@ ALTER TABLE ONLY public.cuentas_externas ALTER COLUMN id SET DEFAULT nextval('pu
 
 
 --
+-- Name: equipo_usuario id; Type: DEFAULT; Schema: public; Owner: mads
+--
+
+ALTER TABLE ONLY public.equipo_usuario ALTER COLUMN id SET DEFAULT nextval('public.equipo_usuario_id_seq'::regclass);
+
+
+--
 -- Name: equipos id; Type: DEFAULT; Schema: public; Owner: mads
 --
 
@@ -605,14 +635,14 @@ COPY public.cuentas_externas (id, email, provider, provider_user_id, usuario_id)
 -- Data for Name: equipo_usuario; Type: TABLE DATA; Schema: public; Owner: mads
 --
 
-COPY public.equipo_usuario (fk_equipo, fk_usuario) FROM stdin;
-1	3
-2	2
-3	2
-4	5
-4	6
-5	5
-6	7
+COPY public.equipo_usuario (fk_equipo, fk_usuario, id, rol) FROM stdin;
+1	3	1	MIEMBRO
+2	2	2	MIEMBRO
+3	2	3	MIEMBRO
+4	5	4	MIEMBRO
+4	6	5	MIEMBRO
+5	5	6	MIEMBRO
+6	7	7	ADMIN
 \.
 
 
@@ -834,6 +864,13 @@ SELECT pg_catalog.setval('public.cuentas_externas_id_seq', 1, false);
 
 
 --
+-- Name: equipo_usuario_id_seq; Type: SEQUENCE SET; Schema: public; Owner: mads
+--
+
+SELECT pg_catalog.setval('public.equipo_usuario_id_seq', 7, true);
+
+
+--
 -- Name: equipos_id_seq; Type: SEQUENCE SET; Schema: public; Owner: mads
 --
 
@@ -930,11 +967,19 @@ ALTER TABLE ONLY public.cuentas_externas
 
 
 --
+-- Name: equipo_usuario equipo_usuario_equipo_usuario_uk; Type: CONSTRAINT; Schema: public; Owner: mads
+--
+
+ALTER TABLE ONLY public.equipo_usuario
+    ADD CONSTRAINT equipo_usuario_equipo_usuario_uk UNIQUE (fk_equipo, fk_usuario);
+
+
+--
 -- Name: equipo_usuario equipo_usuario_pkey; Type: CONSTRAINT; Schema: public; Owner: mads
 --
 
 ALTER TABLE ONLY public.equipo_usuario
-    ADD CONSTRAINT equipo_usuario_pkey PRIMARY KEY (fk_equipo, fk_usuario);
+    ADD CONSTRAINT equipo_usuario_pkey PRIMARY KEY (id);
 
 
 --
@@ -1194,5 +1239,5 @@ ALTER TABLE ONLY public.verificaciones_cuenta
 -- PostgreSQL database dump complete
 --
 
-\unrestrict FDT16R185JPc4VruHx0LlUXWOo7fducQT0C7uoBDc2xJsNjKZiF35aI5XWWU555
+\unrestrict RiDbNQgDcnHzZvcrOs4D5x8aC2RQxrorJrYgp7ioQyNAPdmx5fLm4jNMUYBWYXX
 

@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict e68bxq6DhgrF8eZUYc6Tcf8Y5FPC8kw8FozI5PTA9NcfTMtWB7KfpSykrd5YKfY
+\restrict X0sdt3MUDO2yzlnE6zGKiUR3xWSOaLJUe5rei52wyqdHC5ottodzGw9FBVGMu1Z
 
 -- Dumped from database version 13.23 (Debian 13.23-1.pgdg13+1)
 -- Dumped by pg_dump version 13.23 (Debian 13.23-1.pgdg13+1)
@@ -172,11 +172,34 @@ ALTER SEQUENCE public.cuentas_externas_id_seq OWNED BY public.cuentas_externas.i
 
 CREATE TABLE public.equipo_usuario (
     fk_equipo bigint NOT NULL,
-    fk_usuario bigint NOT NULL
+    fk_usuario bigint NOT NULL,
+    id bigint NOT NULL,
+    rol character varying(20) DEFAULT 'MIEMBRO'::character varying NOT NULL
 );
 
 
 ALTER TABLE public.equipo_usuario OWNER TO mads;
+
+--
+-- Name: equipo_usuario_id_seq; Type: SEQUENCE; Schema: public; Owner: mads
+--
+
+CREATE SEQUENCE public.equipo_usuario_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER TABLE public.equipo_usuario_id_seq OWNER TO mads;
+
+--
+-- Name: equipo_usuario_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: mads
+--
+
+ALTER SEQUENCE public.equipo_usuario_id_seq OWNED BY public.equipo_usuario.id;
+
 
 --
 -- Name: equipos; Type: TABLE; Schema: public; Owner: mads
@@ -510,6 +533,13 @@ ALTER TABLE ONLY public.cuentas_externas ALTER COLUMN id SET DEFAULT nextval('pu
 
 
 --
+-- Name: equipo_usuario id; Type: DEFAULT; Schema: public; Owner: mads
+--
+
+ALTER TABLE ONLY public.equipo_usuario ALTER COLUMN id SET DEFAULT nextval('public.equipo_usuario_id_seq'::regclass);
+
+
+--
 -- Name: equipos id; Type: DEFAULT; Schema: public; Owner: mads
 --
 
@@ -606,11 +636,19 @@ ALTER TABLE ONLY public.cuentas_externas
 
 
 --
+-- Name: equipo_usuario equipo_usuario_equipo_usuario_uk; Type: CONSTRAINT; Schema: public; Owner: mads
+--
+
+ALTER TABLE ONLY public.equipo_usuario
+    ADD CONSTRAINT equipo_usuario_equipo_usuario_uk UNIQUE (fk_equipo, fk_usuario);
+
+
+--
 -- Name: equipo_usuario equipo_usuario_pkey; Type: CONSTRAINT; Schema: public; Owner: mads
 --
 
 ALTER TABLE ONLY public.equipo_usuario
-    ADD CONSTRAINT equipo_usuario_pkey PRIMARY KEY (fk_equipo, fk_usuario);
+    ADD CONSTRAINT equipo_usuario_pkey PRIMARY KEY (id);
 
 
 --
@@ -870,5 +908,5 @@ ALTER TABLE ONLY public.verificaciones_cuenta
 -- PostgreSQL database dump complete
 --
 
-\unrestrict e68bxq6DhgrF8eZUYc6Tcf8Y5FPC8kw8FozI5PTA9NcfTMtWB7KfpSykrd5YKfY
+\unrestrict X0sdt3MUDO2yzlnE6zGKiUR3xWSOaLJUe5rei52wyqdHC5ottodzGw9FBVGMu1Z
 
